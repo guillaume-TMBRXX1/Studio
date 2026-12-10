@@ -1,0 +1,138 @@
+/* Style d'interface : épuré, typographie fine, boutons ronds et doux. */
+:root {
+  --encre: #1f1c19;
+  --encre-douce: #6b645c;
+  --papier: #f6f3ee;
+  --trait: rgba(31, 28, 25, 0.1);
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 300;
+  color: var(--encre);
+  -webkit-font-smoothing: antialiased;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body { background: var(--papier); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+
+/* ---------- Sommaire ---------- */
+.sommaire { padding: 64px 32px; max-width: 560px; }
+.sommaire h1 { font-weight: 200; font-size: 40px; margin: 8px 0 32px; }
+.sommaire li { list-style: none; border-top: 1px solid var(--trait); }
+.sommaire a { display: block; padding: 16px 0; color: inherit; text-decoration: none; }
+
+.surtitre { font-size: 11px; letter-spacing: 0.42em; font-weight: 400; }
+
+/* ---------- Écran mobile (390 × 844) ---------- */
+.ecran { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+.ecran > canvas, .plein { position: absolute !important; inset: 0; }
+
+/* ---------- Boutons ---------- */
+.bouton {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  height: 56px; border-radius: 28px; padding: 0 28px;
+  font-size: 16px; font-weight: 400; letter-spacing: 0.01em;
+}
+.bouton.plein-encre { background: var(--encre); color: #fff; }
+.bouton.contour { background: #fff; color: var(--encre); box-shadow: inset 0 0 0 1px var(--trait); }
+.bouton.large { width: 100%; }
+
+/* Bouton rond d'instrument */
+.rond {
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #fff; display: grid; place-items: center; color: var(--encre);
+}
+.rond.actif { background: var(--encre); color: #fff; }
+.rond svg { width: 26px; height: 26px; }
+.instrument { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.instrument span { font-size: 11px; font-weight: 400; letter-spacing: 0.02em; }
+
+/* Pastilles de couleur de studio */
+.pastilles { display: flex; gap: 12px; padding: 10px 14px; background: #fff; border-radius: 30px; }
+.pastille { width: 26px; height: 26px; border-radius: 50%; position: relative; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.06); }
+.pastille.active::after {
+  content: ''; position: absolute; inset: -5px; border-radius: 50%;
+  box-shadow: 0 0 0 1.5px var(--encre);
+}
+
+/* Pastilles de boucles */
+.boucles { display: flex; flex-wrap: wrap; gap: 8px; }
+.boucle {
+  height: 36px; padding: 0 15px; border-radius: 18px; font-size: 13.5px; font-weight: 400;
+  background: #f2efe9; color: var(--encre); display: flex; align-items: center; gap: 8px;
+}
+.boucle.active { background: var(--encre); color: #fff; }
+.boucle .point { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: 0.5; }
+
+/* ---------- Planche des personnages ---------- */
+.planche-entete { position: absolute; top: 56px; left: 64px; pointer-events: none; }
+.planche-entete h1 { font-weight: 200; font-size: 52px; letter-spacing: -0.01em; margin-top: 14px; }
+.planche-accroche { margin-top: 12px; font-size: 13px; letter-spacing: 0.2em; color: var(--encre-douce); text-transform: uppercase; font-weight: 300; }
+.planche-pied {
+  position: absolute; left: 64px; right: 64px; bottom: 40px; display: flex; justify-content: space-between;
+  font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--encre-douce); font-weight: 400;
+}
+.etiquette {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 11px; letter-spacing: 0.38em; font-weight: 400; color: var(--encre); padding-left: 0.38em;
+}
+.etiquette .numero { font-size: 9px; color: var(--encre-douce); letter-spacing: 0.2em; }
+
+/* ---------- Accueil ---------- */
+.accueil-scene { position: absolute; left: 0; right: 0; top: 0; height: 560px; }
+.accueil-texte { position: absolute; top: 540px; left: 0; right: 0; text-align: center; padding: 0 32px; }
+.titre-studio { font-weight: 200; font-size: 52px; letter-spacing: 0.24em; padding-left: 0.24em; color: #2b1d14; }
+.accroche { margin-top: 14px; font-size: 15.5px; line-height: 1.55; color: #5c4535; font-weight: 300; }
+.accueil-bas { position: absolute; left: 24px; right: 24px; bottom: 40px; text-align: center; }
+.accueil-bas .bouton.plein-encre { background: #2b1d14; }
+.mention { margin-top: 16px; font-size: 13px; color: #7a5e4a; }
+
+/* ---------- Studio ---------- */
+.barre-haut { position: absolute; top: 56px; left: 20px; right: 20px; display: flex; align-items: center; justify-content: space-between; }
+.rond.petit { width: 46px; height: 46px; }
+.rond.petit svg { width: 22px; height: 22px; }
+.studio-bas { position: absolute; left: 0; right: 0; bottom: 0; padding: 22px 18px 38px; background: #fff; border-radius: 28px 28px 0 0; }
+.consigne { text-align: center; font-size: 14px; color: var(--encre-douce); margin-bottom: 20px; }
+.rangee-instruments { display: flex; justify-content: space-between; padding: 0 4px; }
+.rangee-instruments .rond { background: #f2efe9; }
+.rangee-instruments .rond.actif { background: var(--encre); }
+
+/* ---------- Studio complet ---------- */
+.zone-scene { position: absolute; left: 0; right: 0; top: 0; height: 500px; }
+.rangee-instruments.flottante { position: absolute; left: 18px; right: 18px; top: 372px; }
+.rangee-instruments.flottante .rond { background: #fff; }
+.rangee-instruments.flottante .rond.actif { background: var(--encre); }
+.rangee-instruments.flottante .instrument span { color: #fff; }
+.panneau { position: absolute; left: 0; right: 0; bottom: 0; top: 472px; background: #fff; border-radius: 28px 28px 0 0; padding: 24px 20px 30px; display: flex; flex-direction: column; }
+.panneau-titre { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.panneau-titre h2 { font-weight: 300; font-size: 22px; }
+.panneau-titre p { font-size: 13px; color: var(--encre-douce); margin-top: 3px; }
+.bouton.petit { height: 40px; padding: 0 16px 0 12px; font-size: 14px; gap: 8px; }
+.bouton.petit svg { width: 18px; height: 18px; }
+.generer { margin-top: auto; }
+
+/* ---------- Clip ---------- */
+.image-clip { position: absolute; inset: 0; overflow: hidden; }
+.signature {
+  position: absolute; bottom: 4.2%; left: 0; right: 0; text-align: center;
+  font-size: clamp(8px, 1.6vw, 22px); letter-spacing: 0.5em; padding-left: 0.5em; font-weight: 400;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* ---------- Partage ---------- */
+.partage { background: var(--papier); display: flex; flex-direction: column; align-items: center; }
+.partage-haut { width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 54px 20px 0; }
+.partage-haut p { font-size: 16px; font-weight: 400; }
+.rond.clair { background: #fff; box-shadow: inset 0 0 0 1px var(--trait); }
+.apercu { position: relative; width: 300px; aspect-ratio: 9 / 16; border-radius: 24px; overflow: hidden; margin-top: 22px; }
+.lecture {
+  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92); display: grid; place-items: center; color: var(--encre);
+}
+.lecture svg { width: 26px; height: 26px; margin-left: 3px; }
+.duree {
+  position: absolute; right: 14px; bottom: 14px; padding: 5px 10px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.92); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums;
+}
+.partage-bas { width: 100%; padding: 0 24px 34px; margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.bouton svg { width: 20px; height: 20px; }
