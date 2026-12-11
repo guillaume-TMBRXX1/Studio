@@ -8,7 +8,7 @@ import { nuance } from '../theme'
 type V3 = [number, number, number]
 
 /** Sol infini : un très grand plan qui se fond dans le brouillard (aucune arête visible), avec un reflet discret. */
-function Sol({ color, reflet }: { color: string; reflet: boolean }) {
+function Sol({ color, reflet, force = 0.22 }: { color: string; reflet: boolean; force?: number }) {
   return (
     <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
       <planeGeometry args={[400, 400]} />
@@ -20,7 +20,7 @@ function Sol({ color, reflet }: { color: string; reflet: boolean }) {
           blur={[700, 260]}
           resolution={1024}
           mixBlur={1.2}
-          mixStrength={0.22}
+          mixStrength={force}
           mixContrast={1}
           depthScale={1.4}
           minDepthThreshold={0.15}
@@ -92,6 +92,8 @@ export interface PropsStudio {
   reflet?: boolean
   /** Force d'éclairage globale (pour compenser les fonds clairs/sombres). */
   lumiere?: number
+  /** Intensité du reflet au sol (plus fort sur fond sombre, pour refléter les néons). */
+  refletForce?: number
   /** Si présent, la caméra se déplace entre deux vues (voir Travelling). */
   travelling?: { de: VueCamera; a: VueCamera }
   children?: ReactNode
@@ -100,7 +102,7 @@ export interface PropsStudio {
 }
 
 /** Scène complète : canvas + studio + lumière + ombres. */
-export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, travelling, children, className, style }: PropsStudio) {
+export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, refletForce, travelling, children, className, style }: PropsStudio) {
   const ombre = nuance(couleur, 0, 0.05, -0.38)
   // Le brouillard commence juste derrière le groupe : le sol se fond dans le fond, sans horizon.
   const dist = Math.hypot(...camera.position)
@@ -141,7 +143,7 @@ export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, trave
       <directionalLight position={[0, 0.6, 10]} intensity={0.55 * lumiere} />
       <directionalLight position={[0, 5, -8]} intensity={0.35 * lumiere} />
 
-      <Sol color={couleur} reflet={reflet} />
+      <Sol color={couleur} reflet={reflet} force={refletForce} />
       <ContactShadows position={[0, 0.004, 0]} scale={18} resolution={1024} blur={2.6} far={3} opacity={0.55} color={ombre} />
 
       {children}

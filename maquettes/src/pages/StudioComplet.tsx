@@ -1,12 +1,12 @@
-// Studio complet : les 5 musiciens jouent, la batterie est sélectionnée, choix des boucles.
+// Studio complet : les 5 robots jouent, la batterie est sélectionnée, choix des boucles.
 import { SceneStudio } from '../three/Studio'
-import { Groupe } from '../three/Groupe'
-import { STUDIOS, type StudioId } from '../theme'
+import { GroupeRobots, DecorNeon } from '../three/Scene'
+import { NEONS, NUIT, type NeonId } from '../theme'
 import { INSTRUMENTS, IconeRetour, IconeDes } from '../ui/Icones'
-import { SelecteurCouleur } from './StudioVide'
+import { SelecteurNeon } from './StudioVide'
 
-const ACTIF: StudioId = 'bleu'
-const FOND = STUDIOS[ACTIF].hex
+const ACTIF: NeonId = 'bleu'
+const NEON = NEONS[ACTIF].hex
 
 const BOUCLES = [
   'Groove du dimanche',
@@ -23,19 +23,17 @@ const BOUCLES = [
 
 export function PageStudioComplet() {
   return (
-    <div className="ecran" style={{ background: FOND }}>
+    <div className="ecran nuit" style={{ background: NUIT, ['--neon' as string]: NEON }}>
       <div className="zone-scene">
-        <SceneStudio
-          couleur={FOND}
-          camera={{ position: [0, 4.4, 12.6], cible: [0, 0.6, -0.3], fov: 37 }}
-        >
-          <Groupe studio={FOND} selection="batterie" />
+        <SceneStudio couleur={NUIT} refletForce={0.6} camera={{ position: [0, 4.9, 11.8], cible: [0, 0.65, -0.4], fov: 39 }}>
+          <DecorNeon neon={NEON} />
+          <GroupeRobots neon={NEON} selection="pogo" />
         </SceneStudio>
       </div>
 
       <header className="barre-haut">
         <button className="rond petit" aria-label="Retour"><IconeRetour /></button>
-        <SelecteurCouleur actif={ACTIF} />
+        <SelecteurNeon actif={ACTIF} />
       </header>
 
       <div className="rangee-instruments flottante">
@@ -50,7 +48,7 @@ export function PageStudioComplet() {
       <section className="panneau">
         <div className="panneau-titre">
           <div>
-            <h2>Batterie</h2>
+            <h2>Batterie <em>· Pogo</em></h2>
             <p>Choisis une boucle</p>
           </div>
           <button className="bouton contour petit"><IconeDes />Surprends-moi</button>
@@ -63,7 +61,7 @@ export function PageStudioComplet() {
             </button>
           ))}
         </div>
-        <button className="bouton plein-encre large generer">Générer le clip</button>
+        <button className="bouton neon large generer">Générer le clip</button>
       </section>
     </div>
   )

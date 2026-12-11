@@ -1021,3 +1021,14 @@ export function Robot({ def, pose = 'repos', yeux }: { def: DefRobot; pose?: Pos
     </Ctx.Provider>
   )
 }
+
+/** Pied de micro seul (studio vide), dans la couleur de néon du studio. */
+export function MicroSeul({ neon }: { neon: string }) {
+  return (
+    <Ctx.Provider value={{ ...ROBOTS[4].c, neon, neonClair: neon }}>
+      <group position={[-0.02, 0, -0.5]}>
+        <PiedMicro />
+      </group>
+    </Ctx.Provider>
+  )
+}

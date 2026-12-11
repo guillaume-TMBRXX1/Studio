@@ -44,3 +44,15 @@ export function tonsInstruments(studioHex: string) {
     cymbale: nuance(studioHex, 0.03, 0.12, 0.12),
   }
 }
+
+/** Nouvelle direction : studio de nuit, l'utilisateur choisit la couleur des néons. */
+export const NUIT = '#1D1613'
+export const NEONS = {
+  ambre: { nom: 'Ambre', hex: '#FF8A00' },
+  corail: { nom: 'Corail', hex: '#FF5A4E' },
+  rose: { nom: 'Rose', hex: '#FF4FA3' },
+  violet: { nom: 'Violet', hex: '#A24BFF' },
+  bleu: { nom: 'Bleu', hex: '#3D7BFF' },
+  turquoise: { nom: 'Turquoise', hex: '#00D1C1' },
+} as const
+export type NeonId = keyof typeof NEONS

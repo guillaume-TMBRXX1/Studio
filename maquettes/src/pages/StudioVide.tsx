@@ -1,18 +1,19 @@
-// Studio vide : fond bleu, le micro seul, couleurs en haut, instruments en bas.
+// Studio vide : scène de nuit, un pied de micro qui attend, couleur des néons en haut, instruments en bas.
 import { SceneStudio } from '../three/Studio'
-import { MICRO_LOCAL } from '../three/Groupe'
-import { Micro } from '../three/Instruments'
-import { STUDIOS, type StudioId } from '../theme'
+import { DecorNeon } from '../three/Scene'
+import { MicroSeul } from '../three/Robots'
+import { NEONS, NUIT, type NeonId } from '../theme'
 import { INSTRUMENTS, IconeRetour } from '../ui/Icones'
 
-const ACTIF: StudioId = 'bleu'
-const FOND = STUDIOS[ACTIF].hex
+const ACTIF: NeonId = 'bleu'
+const NEON = NEONS[ACTIF].hex
 
-export function SelecteurCouleur({ actif }: { actif: StudioId }) {
+/** Choix de la couleur des néons du studio. */
+export function SelecteurNeon({ actif }: { actif: NeonId }) {
   return (
-    <div className="pastilles" aria-label="Couleur du studio">
-      {(Object.keys(STUDIOS) as StudioId[]).map((id) => (
-        <span key={id} className={'pastille' + (id === actif ? ' active' : '')} style={{ background: STUDIOS[id].hex }} title={STUDIOS[id].nom} />
+    <div className="pastilles" aria-label="Couleur des néons">
+      {(Object.keys(NEONS) as NeonId[]).map((id) => (
+        <span key={id} className={'pastille' + (id === actif ? ' active' : '')} style={{ background: NEONS[id].hex }} title={NEONS[id].nom} />
       ))}
     </div>
   )
@@ -20,21 +21,15 @@ export function SelecteurCouleur({ actif }: { actif: StudioId }) {
 
 export function PageStudioVide() {
   return (
-    <div className="ecran" style={{ background: FOND }}>
-      <SceneStudio
-        className="plein"
-        couleur={FOND}
-        camera={{ position: [0, 1.7, 6.2], cible: [0, 1.35, 0], fov: 40 }}
-      >
-        {/* Seul le micro attend, au centre de la pièce */}
-        <group position={[0, MICRO_LOCAL[1] - 0.35, 0]}>
-          <Micro studio={FOND} />
-        </group>
+    <div className="ecran nuit" style={{ background: NUIT, ['--neon' as string]: NEON }}>
+      <SceneStudio className="plein" couleur={NUIT} refletForce={0.6} camera={{ position: [0, 1.9, 7.4], cible: [0, 1.15, 0], fov: 42 }}>
+        <DecorNeon neon={NEON} rayon={3.6} devant={2.2} />
+        <MicroSeul neon={NEON} />
       </SceneStudio>
 
       <header className="barre-haut">
         <button className="rond petit" aria-label="Retour"><IconeRetour /></button>
-        <SelecteurCouleur actif={ACTIF} />
+        <SelecteurNeon actif={ACTIF} />
       </header>
 
       <footer className="studio-bas">

@@ -1,17 +1,17 @@
-// Accueil mobile : le groupe qui joue sur fond pêche, titre, accroche, un seul bouton.
+// Accueil mobile : le groupe de robots joue sur scène de nuit, titre, accroche, un seul bouton.
 import { SceneStudio } from '../three/Studio'
-import { Groupe } from '../three/Groupe'
-import { STUDIOS } from '../theme'
+import { GroupeRobots, DecorNeon } from '../three/Scene'
+import { NEONS, NUIT } from '../theme'
 
-const FOND = STUDIOS.peche.hex
+const NEON = NEONS.ambre.hex
 
 export function PageAccueil() {
   return (
-    <div className="ecran" style={{ background: FOND }}>
-      {/* La scène occupe le haut de l'écran ; le fil du micro monte librement hors du cadre. */}
+    <div className="ecran nuit" style={{ background: NUIT, ['--neon' as string]: NEON }}>
       <div className="accueil-scene">
-        <SceneStudio couleur={FOND} camera={{ position: [0, 3.4, 15.5], cible: [0, 0.85, -0.2], fov: 31 }}>
-          <Groupe studio={FOND} />
+        <SceneStudio couleur={NUIT} refletForce={0.6} camera={{ position: [0, 4.6, 13.6], cible: [0, 1.25, -0.5], fov: 33 }}>
+          <DecorNeon neon={NEON} />
+          <GroupeRobots neon={NEON} />
         </SceneStudio>
       </div>
 
@@ -25,7 +25,7 @@ export function PageAccueil() {
       </section>
 
       <footer className="accueil-bas">
-        <button className="bouton plein-encre large">Créer mon clip</button>
+        <button className="bouton neon large">Créer mon clip</button>
         <p className="mention">Un clip d’une minute, prêt à partager.</p>
       </footer>
     </div>

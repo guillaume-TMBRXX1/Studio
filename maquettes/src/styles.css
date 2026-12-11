@@ -153,3 +153,29 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fiche-sombre .surtitre, .fiche-sombre .planche-pied { color: #A8988D; }
 .fiche-sombre .etiquette { color: #E9DED5; }
 .fiche-sombre .fiche-palette li span { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); }
+
+/* ---------- Thème de nuit (robots, néons au choix) ---------- */
+.nuit { --neon: #FF8A00; --nuit-panneau: #161210; --nuit-surface: rgba(255, 255, 255, 0.07); --nuit-trait: rgba(255, 255, 255, 0.12); color: #F2EAE3; }
+.nuit .bouton.neon { background: var(--neon); color: #160F0B; font-weight: 500; }
+.nuit .bouton.contour { background: transparent; color: #F2EAE3; box-shadow: inset 0 0 0 1px var(--nuit-trait); }
+.nuit .rond { background: var(--nuit-surface); color: #F2EAE3; box-shadow: inset 0 0 0 1px var(--nuit-trait); backdrop-filter: blur(8px); }
+.nuit .rond.actif { background: var(--neon); color: #160F0B; box-shadow: none; }
+.nuit .pastilles { background: rgba(22, 18, 16, 0.72); box-shadow: inset 0 0 0 1px var(--nuit-trait); }
+.nuit .pastille { box-shadow: none; }
+.nuit .pastille.active::after { box-shadow: 0 0 0 1.5px #F2EAE3; }
+.nuit .titre-studio { color: #F6EFE8; }
+.nuit .accroche { color: #BBAEA4; }
+.nuit .mention { color: #8E8076; }
+.nuit .studio-bas, .nuit .panneau { background: var(--nuit-panneau); box-shadow: inset 0 1px 0 var(--nuit-trait); }
+.nuit .consigne, .nuit .panneau-titre p { color: #9C8F86; }
+.nuit .panneau-titre h2 em { font-style: normal; color: var(--neon); }
+.nuit .rangee-instruments .rond { background: var(--nuit-surface); }
+.nuit .rangee-instruments .rond.actif { background: var(--neon); }
+.nuit .instrument span { color: #CFC3BA; }
+.nuit .boucle { background: var(--nuit-surface); color: #E6DCD4; }
+.nuit .boucle.active { background: #F2EAE3; color: #160F0B; }
+.nuit .boucle.active .point { background: var(--neon); opacity: 1; }
+.nuit.partage .partage-haut p { color: #F2EAE3; }
+.nuit .lecture { background: rgba(242, 234, 227, 0.92); color: #160F0B; }
+.nuit .duree { background: rgba(22, 18, 16, 0.8); color: #F2EAE3; }
+.nuit .apercu { box-shadow: 0 0 0 1px var(--nuit-trait); }
