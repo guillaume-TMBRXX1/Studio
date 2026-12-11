@@ -1,7 +1,8 @@
-// Fiche sombre d'un personnage robot (nouvelle direction artistique).
+// Fiches sombres des robots musiciens (nouvelle direction artistique) + planche du groupe.
 import { Html } from '@react-three/drei'
+import { useParams } from 'react-router-dom'
 import { SceneStudio } from '../three/Studio'
-import { Nebule, NEBULE, type PoseRobot } from '../three/Nebule'
+import { Robot, ROBOTS, type PoseRobot } from '../three/Robots'
 
 const FOND = '#241A17'
 const VUES: { nom: string; pose: PoseRobot; ry: number }[] = [
@@ -12,6 +13,8 @@ const VUES: { nom: string; pose: PoseRobot; ry: number }[] = [
 ]
 
 export function PageRobot() {
+  const { id } = useParams()
+  const r = ROBOTS.find((x) => x.id === id) ?? ROBOTS[0]
   const ecart = 1.5
   return (
     <div className="ecran fiche-sombre" style={{ background: FOND }}>
@@ -19,10 +22,9 @@ export function PageRobot() {
         {VUES.map((v, i) => (
           <group key={v.nom} position={[(i - 1.5) * ecart - 0.3, 0, 0]}>
             <group rotation={[0, v.ry, 0]}>
-              <Nebule pose={v.pose} />
+              <Robot def={r} pose={v.pose} />
             </group>
-            {/* Contre-jour néon */}
-            <pointLight position={[0, 1.5, -0.9]} color={NEBULE.neon} intensity={5} distance={3} decay={2} />
+            <pointLight position={[0, 1.5, -0.9]} color={r.c.neon} intensity={5} distance={3} decay={2} />
             <Html position={[0, 0, 0.3]} center>
               <div className="etiquette" style={{ transform: 'translateY(40px)' }}>
                 <span>{v.nom.toUpperCase()}</span>
@@ -35,22 +37,22 @@ export function PageRobot() {
       <header className="planche-entete">
         <p className="surtitre">STUDIO · PERSONNAGES</p>
         <h1>
-          <span className="fiche-numero">01</span> Nébule
+          <span className="fiche-numero">{r.numero}</span> {r.nom}
         </h1>
-        <p className="planche-accroche" style={{ color: NEBULE.neon }}>Guitare</p>
+        <p className="planche-accroche" style={{ color: r.c.neon }}>{r.role}</p>
       </header>
 
       <aside className="fiche-notes">
         <dl>
           <dt>Forme</dt>
-          <dd>Petit robot, grosse tête-écran aux yeux lumineux</dd>
+          <dd>{r.notes.forme}</dd>
           <dt>Tenue</dt>
-          <dd>Veste à capuche et sangles, cargo, grosses baskets</dd>
+          <dd>{r.notes.tenue}</dd>
           <dt>Détails</dt>
-          <dd>Casque audio à anneaux néon, antenne lumineuse</dd>
+          <dd>{r.notes.details}</dd>
         </dl>
         <ul className="fiche-palette">
-          {[['Néon', NEBULE.neon], ['Crème', NEBULE.creme], ['Brun', NEBULE.brun], ['Noir', NEBULE.noir]].map(([nom, hex]) => (
+          {[['Néon', r.c.neon], ['Crème', r.c.coque], ['Sombre', r.c.brun], ['Noir', r.c.noir]].map(([nom, hex]) => (
             <li key={nom}>
               <span style={{ background: hex }} />
               {nom} <em>{hex.toUpperCase()}</em>
@@ -60,7 +62,41 @@ export function PageRobot() {
       </aside>
       <footer className="planche-pied">
         <span>Essai en code · d'après la planche</span>
-        <span>01 / 05</span>
+        <span>{r.numero} / 05</span>
+      </footer>
+    </div>
+  )
+}
+
+/** Le groupe au complet, chacun avec son instrument. */
+export function PageRobots() {
+  const ecart = 1.9
+  return (
+    <div className="ecran fiche-sombre" style={{ background: FOND }}>
+      <SceneStudio couleur={FOND} lumiere={1.05} camera={{ position: [0, 1.7, 14.5], cible: [0, 1.05, 0], fov: 24 }}>
+        {ROBOTS.map((r, i) => (
+          <group key={r.id} position={[(i - 2) * ecart, 0, i % 2 ? -0.4 : 0]}>
+            <group rotation={[0, (2 - i) * 0.1, 0]}>
+              <Robot def={r} pose="joue" />
+            </group>
+            <pointLight position={[0, 1.5, -0.9]} color={r.c.neon} intensity={5} distance={3} decay={2} />
+            <Html position={[0, 0, 0.6]} center>
+              <div className="etiquette" style={{ transform: 'translateY(40px)' }}>
+                <small>{r.numero}</small>
+                <span style={{ color: r.c.neon }}>{r.nom.toUpperCase()}</span>
+              </div>
+            </Html>
+          </group>
+        ))}
+      </SceneStudio>
+      <header className="planche-entete">
+        <p className="surtitre">STUDIO</p>
+        <h1>Le groupe</h1>
+        <p className="planche-accroche">Cinq robots, cinq instruments.</p>
+      </header>
+      <footer className="planche-pied">
+        <span>Essai en code · d'après la planche</span>
+        <span>Personnages</span>
       </footer>
     </div>
   )
