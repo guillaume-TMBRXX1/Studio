@@ -141,6 +141,13 @@ class MoteurAudio {
     }
   }
 
+  /** État d'une piste pour l'animation, sans erreur si le moteur n'est pas encore prêt. */
+  infoPiste(inst: Instrument) {
+    const p = this.pistes[inst]
+    if (!p) return null
+    return { boucle: p.boucle, entree: p.entree, coupe: p.canal.mute, niveau: this.niveau(inst) }
+  }
+
   etatPiste(inst: Instrument) {
     const p = this.piste(inst)
     return { boucle: p.boucle, entree: p.entree, coupe: p.canal.mute, volume: p.canal.volume.value }

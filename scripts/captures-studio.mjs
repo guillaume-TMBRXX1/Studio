@@ -28,16 +28,19 @@ for (const c of cas) {
   page.on('console', (m) => { if (m.type() === 'error') { erreurs++; console.log('console', m.text()) } })
   await page.goto(`${BASE}/?qualite=${c.qualite}`)
   await page.waitForFunction(() => window.__rendu, null, { timeout: 120000 })
-  await attendre(1500)
+  // Les cinq musiciens entrent en scène (le dernier touché ouvre son panneau).
+  for (const nom of ['Pogo', 'Brutus', 'Nébule', 'Pixel', 'Mellow']) await page.getByRole('button', { name: new RegExp('^' + nom) }).click()
+  await page.waitForFunction(() => Object.values(window.__anim ?? {}).filter((a) => a.etat === 'attente').length === 5, null, { timeout: 60000 })
+  await attendre(2500)
   const r = await page.evaluate(() => window.__rendu)
   console.log(c.nom, JSON.stringify(r))
   await page.screenshot({ path: `scripts/captures/studio-${c.nom}.png` })
   if (c.nom === 'telephone') {
     // Changement de néon et sortie d'un robot : la scène doit suivre sans erreur.
     await page.getByRole('radio', { name: 'Bleu' }).click()
-    await page.getByRole('button', { name: /Pogo/ }).click()
+    await page.getByRole('button', { name: 'Retirer' }).click() // Mellow sort
     await attendre(2500)
-    await page.screenshot({ path: `scripts/captures/studio-${c.nom}-bleu-sans-pogo.png` })
+    await page.screenshot({ path: `scripts/captures/studio-${c.nom}-bleu-sans-mellow.png` })
   }
   await ctx.close()
 }

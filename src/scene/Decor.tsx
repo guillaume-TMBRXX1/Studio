@@ -6,7 +6,7 @@ import { Fusion } from '../characters/Fusion'
 
 // Texture de halo partagée (dégradé radial), utilisée en mélange additif pour simuler la lueur.
 let texHalo: THREE.Texture | null = null
-function halo() {
+export function halo() {
   if (texHalo) return texHalo
   const cv = document.createElement('canvas')
   cv.width = cv.height = 128

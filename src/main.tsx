@@ -5,6 +5,7 @@ import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import './ui/styles.css'
 import { App } from './ui/App'
+import './ui/accesTests'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

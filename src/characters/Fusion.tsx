@@ -36,7 +36,13 @@ export function Fusion({ children, actif = true }: { children: ReactNode; actif?
     g.updateWorldMatrix(true, true)
     const inverse = g.matrixWorld.clone().invert()
     const lots = new Map<string, { matiere: THREE.Material; morceaux: THREE.BufferGeometry[]; ombre: boolean; recoit: boolean; sources: THREE.Mesh[] }>()
-    g.traverse((o) => {
+    // Parcours de l'arbre, en sautant les sous-parties animées (userData.horsFusion).
+    const parcourir = (o: THREE.Object3D, f: (o: THREE.Object3D) => void) => {
+      if (o !== g && o.userData.horsFusion) return
+      f(o)
+      for (const enfant of o.children) parcourir(enfant, f)
+    }
+    parcourir(g, (o) => {
       const m = o as THREE.Mesh
       if (!m.isMesh || !o.visible || Array.isArray(m.material)) return
       const mat = m.material as THREE.Material

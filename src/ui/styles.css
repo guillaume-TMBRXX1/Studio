@@ -74,7 +74,7 @@ html, body, #root { height: 100%; }
 .studio-haut > *, .studio-bas > * { pointer-events: auto; }
 .studio-haut { top: 0; padding-top: max(20px, env(safe-area-inset-top)); }
 .studio-haut .lien-discret { display: inline-block; margin-top: 6px; }
-.studio-bas { bottom: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); align-items: flex-end; }
+.studio-bas { bottom: 0; padding-bottom: max(20px, env(safe-area-inset-bottom)); flex-direction: column; align-items: stretch; gap: 12px; max-width: 820px; margin: 0 auto; }
 
 .pastilles-neon { display: flex; gap: 8px; padding: 8px; border-radius: 24px; background: rgba(29, 22, 19, 0.7); box-shadow: inset 0 0 0 1px var(--trait); backdrop-filter: blur(8px); }
 .pastille-neon { width: 28px; height: 28px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px -2px var(--c); position: relative; }
@@ -94,12 +94,37 @@ html, body, #root { height: 100%; }
 
 @media (max-width: 640px) {
   .studio-haut { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; }
-  .studio-bas { flex-direction: column; align-items: stretch; gap: 10px; padding: 16px; }
+  .studio-bas { gap: 10px; padding: 16px; }
   .choix-robots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
   .choix-robot { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: 10px 4px; row-gap: 5px; }
   .choix-robot i { grid-row: auto; }
   .choix-robot span { font-size: 12.5px; }
   .choix-robot small { display: none; }
-  .qualite { align-self: flex-end; }
 }
 .secours-3d { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; padding: 24px; font-size: 15px; }
+
+/* ——— Phase 3 : panneau du musicien, barre de lecture ——— */
+.choix-robot.choisi { background: color-mix(in srgb, var(--c) 22%, rgba(29, 22, 19, 0.85)); }
+.barre-lecture { display: flex; align-items: center; gap: 14px; }
+.barre-lecture .bouton-lecture { height: 48px; padding: 0 26px; border-radius: 24px; }
+.barre-lecture .qualite { margin-left: auto; }
+.pulsation { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--doux); font-variant-numeric: tabular-nums; }
+.pulsation i { width: 8px; height: 8px; border-radius: 50%; background: var(--trait); }
+.pulsation i.actif { background: var(--neon); box-shadow: 0 0 8px var(--neon); }
+.pulsation span { margin-left: 6px; }
+.panneau-studio { padding: 14px 14px 12px; border-radius: 22px; background: rgba(29, 22, 19, 0.82); box-shadow: inset 0 0 0 1px var(--trait); backdrop-filter: blur(10px); display: flex; flex-direction: column; gap: 10px; }
+.panneau-studio header { display: flex; align-items: center; gap: 8px; }
+.panneau-studio h2 { font-weight: 400; font-size: 16px; margin-right: auto; }
+.panneau-studio h2 em { font-style: normal; color: var(--c); }
+.mini { height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--trait); }
+.mini.actif { background: var(--texte); color: #160f0b; }
+.defilant { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 14px; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; }
+.defilant::-webkit-scrollbar { display: none; }
+.defilant > button { flex: none; scroll-snap-align: start; height: 38px; padding: 0 16px; border-radius: 19px; font-size: 14px; background: var(--surface); }
+.defilant > button.active { background: var(--texte); color: #160f0b; }
+@media (max-width: 640px) {
+  .barre-lecture { gap: 10px; }
+  .barre-lecture .bouton-lecture { padding: 0 20px; }
+  .pulsation span { display: none; }
+  .qualite { padding: 8px 10px; gap: 6px; }
+}

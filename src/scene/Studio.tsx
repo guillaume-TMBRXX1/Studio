@@ -35,31 +35,64 @@ function Sol({ reflet }: { reflet: boolean }) {
   )
 }
 
+/** Marges (px) occupées par l'interface en haut et en bas de l'écran, au-dessus de la scène. */
+export interface Marges {
+  haut: number
+  bas: number
+}
+
 /**
- * Caméra en plan fixe. Sur un écran étroit (téléphone en portrait), elle recule
- * juste assez pour que tout le groupe tienne dans la largeur.
+ * Caméra en plan fixe. Elle garde son angle, se place à la distance qui fait tenir le groupe
+ * dans la zone laissée libre par l'interface, et décale le cadre pour l'y centrer.
  */
-function CameraFixe() {
+function CameraFixe({ marges }: { marges: Marges }) {
   const { camera, size, scene } = useThree()
   useLayoutEffect(() => {
     const cam = camera as THREE.PerspectiveCamera
-    const aspect = size.width / size.height
-    const demiAngle = THREE.MathUtils.degToRad(CAMERA.fov / 2)
-    const distanceLargeur = CAMERA.demiLargeurGroupe / (Math.tan(demiAngle) * aspect)
-    const distance = Math.max(CAMERA.distancePaysage, distanceLargeur)
+    const { width: W, height: H } = size
+    const libreH = Math.max(120, H - marges.haut - marges.bas)
     const dir = new THREE.Vector3(...CAMERA.direction).normalize()
-    cam.position.set(...CAMERA.cible).addScaledVector(dir, distance)
+    const cible = new THREE.Vector3(...CAMERA.cible)
+    const { min, max } = CAMERA.boiteGroupe
+    const coins = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? max[0] : min[0], i & 2 ? max[1] : min[1], i & 4 ? max[2] : min[2]))
     cam.fov = CAMERA.fov
+    cam.aspect = W / H
+    cam.clearViewOffset()
+    const projeter = (d: number) => {
+      cam.position.copy(cible).addScaledVector(dir, d)
+      cam.lookAt(cible)
+      cam.updateMatrixWorld()
+      cam.updateProjectionMatrix()
+      const b = new THREE.Box2()
+      for (const c of coins) {
+        const p = c.clone().project(cam)
+        b.expandByPoint(new THREE.Vector2(p.x, p.y))
+      }
+      return b
+    }
+    // Quelques itérations suffisent : la taille apparente varie presque comme 1 / distance.
+    let d = 12
+    for (let i = 0; i < 5; i++) {
+      const b = projeter(d)
+      const largeurPx = ((b.max.x - b.min.x) / 2) * W
+      const hauteurPx = ((b.max.y - b.min.y) / 2) * H
+      const k = Math.max(largeurPx / (W * CAMERA.remplissage[0]), hauteurPx / (libreH * CAMERA.remplissage[1]))
+      d = Math.max(CAMERA.distanceMin, d * k)
+    }
+    const b = projeter(d)
+    // Décalage vertical du cadre : le centre de la boîte va au centre de la zone libre.
+    const centrePx = ((1 - (b.min.y + b.max.y) / 2) / 2) * H
+    const voulu = marges.haut + libreH / 2
+    cam.setViewOffset(W, H, 0, centrePx - voulu, W, H)
     cam.near = 0.1
-    cam.far = distance + 60
-    cam.lookAt(...CAMERA.cible)
+    cam.far = d + 60
     cam.updateProjectionMatrix()
     // Le brouillard commence juste derrière le groupe : le sol se fond dans le fond, sans horizon.
     if (scene.fog instanceof THREE.Fog) {
-      scene.fog.near = distance + 4
-      scene.fog.far = distance + 34
+      scene.fog.near = d + 4
+      scene.fog.far = d + 34
     }
-  }, [camera, size, scene])
+  }, [camera, size, scene, marges.haut, marges.bas])
   return null
 }
 
@@ -103,10 +136,12 @@ export interface PropsStudio {
   surRalentissement?: () => void
   /** Change quand le groupe change (entrée/sortie d'un robot) : recalcule les ombres de contact figées. */
   cleOmbres?: string
+  /** Place prise par l'interface en haut et en bas (px) : le groupe est cadré dans l'espace restant. */
+  marges?: Marges
   children?: ReactNode
 }
 
-export function Studio({ qualite, surRalentissement, cleOmbres = '', children }: PropsStudio) {
+export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { haut: 0, bas: 0 }, children }: PropsStudio) {
   const q = QUALITES[qualite]
   return (
     <Canvas
@@ -118,7 +153,7 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', children }:
       <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />
       <color attach="background" args={[NUIT]} />
       <fog attach="fog" args={[NUIT, 17, 48]} />
-      <CameraFixe />
+      <CameraFixe marges={marges} />
 
       {/* Lumière douce : ciel + lumière principale + débouchage frontal */}
       <hemisphereLight args={['#ffffff', NUIT, 1.0]} />

@@ -1,0 +1,10 @@
+// Accès pour les tests automatisés (scripts/test-audio.mjs, scripts/test-animation.mjs).
+import { moteur } from '../audio/moteur'
+import { useAudio } from '../audio/etat'
+import * as catalogue from '../audio/catalogue'
+import { rendreBoucle } from '../audio/verif'
+import { lireHorloge } from '../director/horloge'
+import { partition, derniere } from '../director/partitions'
+import * as gestes from '../director/gestes'
+
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes }

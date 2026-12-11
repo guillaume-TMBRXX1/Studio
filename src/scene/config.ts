@@ -11,7 +11,14 @@ export const NEONS = donnees.neons as Record<NeonId, { nom: string; hex: string 
 export const NEON_DEFAUT = donnees.neonDefaut as NeonId
 export const PLACES = donnees.places as Record<IdRobot, { p: V3; ry: number }>
 export const ROBOT_PAR_INSTRUMENT = donnees.robotParInstrument as Record<Instrument, IdRobot>
-export const CAMERA = donnees.camera as { cible: V3; direction: V3; distancePaysage: number; fov: number; demiLargeurGroupe: number }
+export const CAMERA = donnees.camera as {
+  cible: V3
+  direction: V3
+  fov: number
+  boiteGroupe: { min: V3; max: V3 }
+  remplissage: [number, number]
+  distanceMin: number
+}
 
 /** Point exprimé dans le repère d'un robot → coordonnées du monde (pour cadrer la caméra). */
 export function repere(id: IdRobot, local: V3): V3 {
