@@ -1,0 +1,73 @@
+{
+  "tempo": 100,
+  "mesures": 4,
+  "tonalite": "la mineur",
+  "grille": [
+    { "nom": "Am", "fondamentale": "A1", "notes": ["A3", "C4", "E4"] },
+    { "nom": "F", "fondamentale": "F1", "notes": ["F3", "A3", "C4"] },
+    { "nom": "C", "fondamentale": "C2", "notes": ["G3", "C4", "E4"] },
+    { "nom": "G", "fondamentale": "G1", "notes": ["G3", "B3", "D4"] }
+  ],
+  "legende": {
+    "batterie": "16 pas par mesure, répétés sur 4 mesures. x = frappe, o = frappe légère, . = silence. « remplissage » remplace la 4e mesure.",
+    "basse": "16 pas par mesure, appliqués à l'accord de chaque mesure. R = fondamentale, 3 = tierce, 5 = quinte, O = octave, - = note tenue, . = silence.",
+    "guitare/piano": "16 pas par mesure. jeu « accord » : x = accord plaqué. jeu « arpege » : 1 à 3 = notes de l'accord, 4 = fondamentale à l'octave. - = tenue, . = silence.",
+    "chant": "Une chaîne par mesure, 8 croches séparées par des espaces : nom de note, - = tenue, . = silence."
+  },
+  "boucles": [
+    { "id": "bat-01", "instrument": "batterie", "nom": "Groove du dimanche", "fichier": null, "intensite": 2, "motif": { "kick": "x.....x.x.......", "snare": "....x.......x...", "hihat": "x.x.x.x.x.x.x.x." } },
+    { "id": "bat-02", "instrument": "batterie", "nom": "Pluie fine", "fichier": null, "intensite": 1, "motif": { "kick": "x.......x.......", "snare": "....o.......x...", "hihat": "xoxoxoxoxoxoxoxo" } },
+    { "id": "bat-03", "instrument": "batterie", "nom": "Cœur battant", "fichier": null, "intensite": 2, "motif": { "kick": "x..x....x..x....", "snare": "....x.......x...", "hihat": "x...x...x...x..." } },
+    { "id": "bat-04", "instrument": "batterie", "nom": "Marche lente", "fichier": null, "intensite": 1, "motif": { "kick": "x.......x.......", "snare": "............x...", "hihat": "x...x...x...x..." } },
+    { "id": "bat-05", "instrument": "batterie", "nom": "Petit galop", "fichier": null, "intensite": 3, "motif": { "kick": "x..x..x.x..x..x.", "snare": "....x.......x..x", "hihat": "xxoxxxoxxxoxxxox", "remplissage": { "kick": "x..x..x.x.......", "snare": "....x...x.xxxxxx", "hihat": "x.x.x.x........." } } },
+    { "id": "bat-06", "instrument": "batterie", "nom": "Ressac", "fichier": null, "intensite": 2, "motif": { "kick": "x.........x.....", "snare": "....x.......x...", "hihat": "x.xox.xox.xox.xo" } },
+    { "id": "bat-07", "instrument": "batterie", "nom": "Tambour de ville", "fichier": null, "intensite": 3, "motif": { "kick": "x...x...x...x...", "snare": "....x.......x.x.", "hihat": "x.x.x.x.x.x.x.x.", "remplissage": { "kick": "x...x...x...x...", "snare": "....x...xx.xx.xx", "hihat": "x.x.x.x.x......." } } },
+    { "id": "bat-08", "instrument": "batterie", "nom": "Nuit claire", "fichier": null, "intensite": 1, "motif": { "kick": "x.........x.....", "snare": "....o.......o...", "hihat": "..x...x...x...x." } },
+    { "id": "bat-09", "instrument": "batterie", "nom": "Pas chassés", "fichier": null, "intensite": 2, "motif": { "kick": "x..x..x...x.....", "snare": "....x..o....x...", "hihat": "x.xxx.xxx.xxx.xx" } },
+    { "id": "bat-10", "instrument": "batterie", "nom": "Grand air", "fichier": null, "intensite": 3, "motif": { "kick": "x...x...x...x...", "snare": "....x.......x...", "hihat": "xoxoxoxoxoxoxoxo", "remplissage": { "kick": "x...x...x.......", "snare": "....x.......xxxx", "hihat": "xoxoxoxoxoxo...." } } },
+
+    { "id": "bas-01", "instrument": "basse", "nom": "Pas feutrés", "fichier": null, "intensite": 1, "motif": { "rythme": "R-------R-------" } },
+    { "id": "bas-02", "instrument": "basse", "nom": "Fil rouge", "fichier": null, "intensite": 2, "motif": { "rythme": "R---..R-5---..R-" } },
+    { "id": "bas-03", "instrument": "basse", "nom": "Rebond", "fichier": null, "intensite": 2, "motif": { "rythme": "R..R..R.R..R..R." } },
+    { "id": "bas-04", "instrument": "basse", "nom": "Contrepoint", "fichier": null, "intensite": 2, "motif": { "rythme": "R---5---O---5---" } },
+    { "id": "bas-05", "instrument": "basse", "nom": "Grosse vague", "fichier": null, "intensite": 3, "motif": { "rythme": "R-.RR-.R5-.5O-.5" } },
+    { "id": "bas-06", "instrument": "basse", "nom": "Escalier", "fichier": null, "intensite": 2, "motif": { "rythme": "R-3-5-O-5-3-R-5-" } },
+    { "id": "bas-07", "instrument": "basse", "nom": "Balancier", "fichier": null, "intensite": 1, "motif": { "rythme": "R-----5-R-----5-" } },
+    { "id": "bas-08", "instrument": "basse", "nom": "Sous-sol", "fichier": null, "intensite": 3, "motif": { "rythme": "R.R.R.R.R.R.R.R." } },
+    { "id": "bas-09", "instrument": "basse", "nom": "Marée basse", "fichier": null, "intensite": 1, "motif": { "rythme": "R-------5-------" } },
+    { "id": "bas-10", "instrument": "basse", "nom": "Ligne droite", "fichier": null, "intensite": 2, "motif": { "rythme": "R-R-R-R-R-R-5-5-" } },
+
+    { "id": "gui-01", "instrument": "guitare", "nom": "Lumière d'été", "fichier": null, "intensite": 2, "motif": { "jeu": "accord", "son": "clair", "rythme": "x--.x-.x--.x-.x-" } },
+    { "id": "gui-02", "instrument": "guitare", "nom": "Carillon", "fichier": null, "intensite": 1, "motif": { "jeu": "arpege", "son": "clair", "rythme": "1.2.3.4.3.2.1.2." } },
+    { "id": "gui-03", "instrument": "guitare", "nom": "Éclats", "fichier": null, "intensite": 3, "motif": { "jeu": "accord", "son": "crunch", "rythme": "x.x.x.x.x.x.x.x." } },
+    { "id": "gui-04", "instrument": "guitare", "nom": "Route ouverte", "fichier": null, "intensite": 2, "motif": { "jeu": "accord", "son": "crunch", "rythme": "x-------x---x---" } },
+    { "id": "gui-05", "instrument": "guitare", "nom": "Pluie d'étoiles", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "son": "clair", "rythme": "1234123412341234" } },
+    { "id": "gui-06", "instrument": "guitare", "nom": "Petit matin", "fichier": null, "intensite": 1, "motif": { "jeu": "accord", "son": "clair", "rythme": "x---------------" } },
+    { "id": "gui-07", "instrument": "guitare", "nom": "Ciel orange", "fichier": null, "intensite": 2, "motif": { "jeu": "accord", "son": "crunch", "rythme": "..x...x...x...x." } },
+    { "id": "gui-08", "instrument": "guitare", "nom": "Ricochets", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "son": "clair", "rythme": "1.3.2.4.1.3.2.4." } },
+    { "id": "gui-09", "instrument": "guitare", "nom": "Vent de face", "fichier": null, "intensite": 3, "motif": { "jeu": "accord", "son": "crunch", "rythme": "x-.x-.x-x-.x-.x-" } },
+    { "id": "gui-10", "instrument": "guitare", "nom": "Néon", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "son": "crunch", "rythme": "4.3.1.3.4.3.1.3." } },
+
+    { "id": "pia-01", "instrument": "piano", "nom": "Nappe douce", "fichier": null, "intensite": 1, "motif": { "jeu": "accord", "rythme": "x---------------" } },
+    { "id": "pia-02", "instrument": "piano", "nom": "Valse lente", "fichier": null, "intensite": 1, "motif": { "jeu": "accord", "rythme": "x---..x-..x-...." } },
+    { "id": "pia-03", "instrument": "piano", "nom": "Gouttes", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "octave": 1, "rythme": "4...3...1...3..." } },
+    { "id": "pia-04", "instrument": "piano", "nom": "Rêverie", "fichier": null, "intensite": 1, "motif": { "jeu": "arpege", "rythme": "1-3-2-4-3-2-1-.." } },
+    { "id": "pia-05", "instrument": "piano", "nom": "Promenade", "fichier": null, "intensite": 2, "motif": { "jeu": "accord", "rythme": "x...x...x...x..." } },
+    { "id": "pia-06", "instrument": "piano", "nom": "Boîte à musique", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "octave": 1, "rythme": "4.3.2.1.4.3.2.1." } },
+    { "id": "pia-07", "instrument": "piano", "nom": "Brume", "fichier": null, "intensite": 1, "motif": { "jeu": "accord", "rythme": "x-------x-------" } },
+    { "id": "pia-08", "instrument": "piano", "nom": "Lueurs", "fichier": null, "intensite": 2, "motif": { "jeu": "arpege", "rythme": "1.2.3.4.1.2.3.4." } },
+    { "id": "pia-09", "instrument": "piano", "nom": "Grand salon", "fichier": null, "intensite": 3, "motif": { "jeu": "accord", "rythme": "x.x.x.x.x.x.x.x." } },
+    { "id": "pia-10", "instrument": "piano", "nom": "Plume", "fichier": null, "intensite": 1, "motif": { "jeu": "arpege", "octave": 1, "rythme": "1---3---4---3---" } },
+
+    { "id": "cha-01", "instrument": "chant", "nom": "Oh-oh", "fichier": null, "intensite": 1, "motif": { "melodie": ["E4 - - - C4 - - -", "A4 - - - F4 - - -", "G4 - - - E4 - - -", "D4 - - - B3 - - -"] } },
+    { "id": "cha-02", "instrument": "chant", "nom": "La-la", "fichier": null, "intensite": 2, "motif": { "melodie": ["A4 . C5 . B4 A4 - .", "A4 . C5 . A4 F4 - .", "G4 . E4 . G4 C5 - .", "B4 . D5 . B4 G4 - ."] } },
+    { "id": "cha-03", "instrument": "chant", "nom": "Écho lointain", "fichier": null, "intensite": 1, "motif": { "melodie": ["E5 - - - - - . .", "C5 - - - - - . .", "E5 - - - - - . .", "D5 - - - B4 - - ."] } },
+    { "id": "cha-04", "instrument": "chant", "nom": "Mélopée", "fichier": null, "intensite": 2, "motif": { "melodie": ["A4 B4 C5 - B4 A4 - .", "A4 G4 F4 - A4 C5 - .", "G4 F4 E4 - G4 C5 - .", "D5 C5 B4 - G4 - - ."] } },
+    { "id": "cha-05", "instrument": "chant", "nom": "Appel", "fichier": null, "intensite": 2, "motif": { "melodie": [". . E5 - - - A4 -", ". . C5 - - - A4 -", ". . E5 - - - G4 -", ". . D5 - - - B4 -"] } },
+    { "id": "cha-06", "instrument": "chant", "nom": "Refrain du soir", "fichier": null, "intensite": 3, "motif": { "melodie": ["C5 C5 B4 A4 - . E4 -", "F4 F4 A4 C5 - . A4 -", "G4 G4 E4 C5 - . G4 -", "B4 B4 D5 G4 - - - ."] } },
+    { "id": "cha-07", "instrument": "chant", "nom": "Murmure", "fichier": null, "intensite": 1, "motif": { "melodie": ["A3 - - . C4 - - .", "A3 - - . F3 - - .", "G3 - - . E3 - - .", "G3 - - . B3 - - ."] } },
+    { "id": "cha-08", "instrument": "chant", "nom": "Envolée", "fichier": null, "intensite": 3, "motif": { "melodie": ["A4 C5 E5 - - - . .", "F4 A4 C5 - - - . .", "E4 G4 C5 - - - . .", "D5 B4 G4 - - - D5 -"] } },
+    { "id": "cha-09", "instrument": "chant", "nom": "Comptine", "fichier": null, "intensite": 2, "motif": { "melodie": ["E4 E4 A4 A4 C5 - A4 .", "C5 C5 A4 A4 F4 - . .", "G4 G4 E4 E4 C4 - . .", "D4 D4 G4 G4 B4 - . ."] } },
+    { "id": "cha-10", "instrument": "chant", "nom": "Hymne", "fichier": null, "intensite": 3, "motif": { "melodie": ["E5 - D5 C5 - B4 A4 -", "C5 - A4 F4 - A4 C5 -", "C5 - G4 E4 - G4 C5 -", "D5 - B4 G4 - - - ."] } }
+  ]
+}
