@@ -7,6 +7,7 @@ import { PageClip } from './pages/Clip'
 import { PagePartage } from './pages/Partage'
 import { PageFiche } from './pages/Fiche'
 import { PageModele } from './pages/Modele'
+import { PageRobot } from './pages/Robot'
 
 /** Sommaire des maquettes. */
 function Sommaire() {
@@ -54,6 +55,7 @@ export function App() {
       <Route path="/partage" element={<PagePartage />} />
       <Route path="/personnage/:id" element={<PageFiche />} />
       <Route path="/modele/:id" element={<PageModele />} />
+      <Route path="/robot/nebule" element={<PageRobot />} />
     </Routes>
   )
 }

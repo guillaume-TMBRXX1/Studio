@@ -147,3 +147,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .fiche-palette li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
 .fiche-palette li span { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
 .fiche-palette em { font-style: normal; color: var(--encre-douce); font-size: 11px; letter-spacing: 0.08em; margin-left: auto; }
+
+/* Fiche sombre (direction robots néon) */
+.fiche-sombre { color: #F3EAE2; --encre-douce: #A8988D; }
+.fiche-sombre .surtitre, .fiche-sombre .planche-pied { color: #A8988D; }
+.fiche-sombre .etiquette { color: #E9DED5; }
+.fiche-sombre .fiche-palette li span { box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18); }
