@@ -15,7 +15,7 @@ export function PageRobot() {
   const ecart = 1.5
   return (
     <div className="ecran fiche-sombre" style={{ background: FOND }}>
-      <SceneStudio couleur={FOND} lumiere={1.05} camera={{ position: [0, 1.5, 12.2], cible: [0, 0.98, 0], fov: 24 }}>
+      <SceneStudio couleur={FOND} lumiere={1.05} camera={{ position: [0, 1.5, 12.2], cible: [0, 1.22, 0], fov: 24 }}>
         {VUES.map((v, i) => (
           <group key={v.nom} position={[(i - 1.5) * ecart - 0.3, 0, 0]}>
             <group rotation={[0, v.ry, 0]}>
