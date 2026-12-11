@@ -115,7 +115,7 @@ export function BancAudio() {
     <main className="banc">
       <header className="banc-entete">
         <div>
-          <p className="surtitre">STUDIO · PHASE 1</p>
+          <p className="surtitre">STUDIO · BANC AUDIO · <a className="lien-discret" href="#">Studio 3D →</a></p>
           <h1>Moteur audio</h1>
           <p className="aide">Boucles provisoires synthétisées. Un changement de boucle démarre au début de la mesure suivante.</p>
         </div>

@@ -26,7 +26,7 @@ page.on('pageerror', (e) => erreurs.push(e.message))
 page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
 
 try {
-  await page.goto(BASE)
+  await page.goto(BASE + '/#audio')
   await page.waitForFunction(() => window.__studio)
 
   console.log('Catalogue et rendu hors ligne')

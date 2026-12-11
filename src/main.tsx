@@ -4,10 +4,10 @@ import '@fontsource/inter/300.css'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import './ui/styles.css'
-import { BancAudio } from './ui/BancAudio'
+import { App } from './ui/App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BancAudio />
+    <App />
   </StrictMode>,
 )
