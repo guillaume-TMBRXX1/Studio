@@ -21,7 +21,7 @@ export const PLANS: {
   {
     nom: 'Gros plan sur la chanteuse',
     neon: NEONS.rose.hex,
-    camera: { position: repere('mellow', [-0.7, 1.35, 3.0]), cible: repere('mellow', [0, 1.45, 0.2]), fov: 36 },
+    camera: { position: repere('mellow', [1.25, 1.4, 2.8]), cible: repere('mellow', [0.12, 1.45, 0.2]), fov: 36 },
   },
   {
     nom: 'Plongée sur la batterie',

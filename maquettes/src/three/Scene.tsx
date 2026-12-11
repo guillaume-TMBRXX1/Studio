@@ -10,9 +10,9 @@ export type IdRobot = 'nebule' | 'brutus' | 'pixel' | 'pogo' | 'mellow'
 export const PLACES: Record<IdRobot, { p: V3; ry: number }> = {
   pogo: { p: [0, 0, -2.0], ry: 0 },
   brutus: { p: [-1.35, 0, -1.05], ry: 0.3 },
-  nebule: { p: [1.4, 0, -1.0], ry: -0.32 },
+  nebule: { p: [1.15, 0, -1.3], ry: -0.28 },
   pixel: { p: [-2.15, 0, 0.75], ry: 0.45 },
-  mellow: { p: [2.0, 0, 0.7], ry: -0.42 },
+  mellow: { p: [2.1, 0, 0.85], ry: -0.42 },
 }
 
 /** Instrument choisi dans l'interface → robot qui en joue. */

@@ -746,8 +746,9 @@ function Clavier() {
   const c = usePal()
   const { y, z, largeur } = CLAVIER
   const n = 22
+  // Tourné d'un demi-tour : les touches côté musicien, le panneau de commandes côté public.
   return (
-    <group position={[0, y, z]}>
+    <group position={[0, y, z]} rotation={[0, Math.PI, 0]}>
       <mesh position={[0, -0.03, 0]} castShadow>
         <boxGeometry args={[largeur + 0.08, 0.06, 0.3]} />
         <Plastique color={c.brun} rugosite={0.4} />
@@ -957,8 +958,8 @@ export function Robot({ def, pose = 'repos', yeux }: { def: DefRobot; pose?: Pos
       poleG = V(0.4, -1, 0.2)
       teteRot = [0.12, -0.12, 0.08]
     } else if (inst === 'clavier') {
-      mainD = V(-0.2, CLAVIER.y + 0.07, CLAVIER.z + 0.02)
-      mainG = V(0.14, CLAVIER.y + 0.07, CLAVIER.z + 0.04)
+      mainD = V(-0.2, CLAVIER.y + 0.07, CLAVIER.z - 0.03)
+      mainG = V(0.14, CLAVIER.y + 0.07, CLAVIER.z - 0.01)
       poleD = V(-1, -0.3, -0.2)
       poleG = V(1, -0.3, -0.2)
       teteRot = [0.22, 0.1, -0.05]
