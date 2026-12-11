@@ -6,6 +6,7 @@ import { PageStudioComplet } from './pages/StudioComplet'
 import { PageClip } from './pages/Clip'
 import { PagePartage } from './pages/Partage'
 import { PageFiche } from './pages/Fiche'
+import { PageModele } from './pages/Modele'
 
 /** Sommaire des maquettes. */
 function Sommaire() {
@@ -52,6 +53,7 @@ export function App() {
       <Route path="/clip/:plan" element={<PageClip />} />
       <Route path="/partage" element={<PagePartage />} />
       <Route path="/personnage/:id" element={<PageFiche />} />
+      <Route path="/modele/:id" element={<PageModele />} />
     </Routes>
   )
 }

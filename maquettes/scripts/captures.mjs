@@ -19,6 +19,7 @@ const ECRANS = [
   { fichier: 'fiche-03-guitariste.png', route: '/personnage/guitariste', ...FICHE },
   { fichier: 'fiche-04-pianiste.png', route: '/personnage/pianiste', ...FICHE },
   { fichier: 'fiche-05-chanteur.png', route: '/personnage/chanteur', ...FICHE },
+  { fichier: 'modele-nebule.png', route: '/modele/nebule', width: 1600, height: 800, dsf: 1.5 },
   { fichier: '01-personnages.png', route: '/personnages', width: 1600, height: 900, dsf: 1.5 },
   { fichier: '02-accueil.png', route: '/accueil', ...MOBILE },
   { fichier: '03-studio-vide.png', route: '/studio-vide', ...MOBILE },
