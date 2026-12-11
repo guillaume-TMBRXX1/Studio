@@ -8,7 +8,7 @@
 
 ## 1. Le concept en bref
 
-Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un morceau en quelques clics, puis obtient un **clip vidéo 3D d'environ 1 minute** : un petit groupe de personnages non humanoïdes joue le morceau dans un studio minimaliste, filmé avec des mouvements de caméra et des changements de plan automatiques. Le clip se télécharge et se partage sur les réseaux (Instagram Reels, TikTok…).
+Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un morceau en quelques clics, puis obtient un **clip vidéo 3D d'environ 1 minute** : un petit groupe de robots musiciens joue le morceau sur une scène de nuit éclairée aux néons, filmé avec des mouvements de caméra et des changements de plan automatiques. Le clip se télécharge et se partage sur les réseaux (Instagram Reels, TikTok…).
 
 **Public cible** : grand public, débutants. Ça doit sonner bien à tous les coups, être ludique et donner envie de partager.
 
@@ -17,18 +17,25 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Une **scène 3D** filmée comme un live session, pas une rangée de personnages en 2D face caméra.
 - Le **clip réalisé automatiquement** est le produit final : caméra, cadrages, montage.
 - On **choisit un instrument**, le musicien correspondant entre en scène et commence à jouer. On ne glisse pas d'icônes sur des personnages.
-- Pas de fond sombre, pas de silhouettes grises « en attente », pas de costumes à changer sur le personnage comme mécanique principale.
+- Pas de silhouettes grises « en attente », pas de costumes à changer sur le personnage comme mécanique principale.
 
 ---
 
 ## 2. Direction artistique
 
-- **Style** : épuré, minimaliste, coloré, rendu 3D doux (aspect pâte à modeler ou vinyle mat, ombres douces, légère réflexion au sol).
-- **Personnages** : **non humanoïdes**, formes simples (galet, goutte, cube arrondi, arche, haricot…), deux petits yeux, éventuellement une bouche minuscule, bras courts en forme de moignons. C'est la **signature visuelle** du site. Ils doivent avoir un style propre : ne pas recopier de personnages existants.
-- **Studio** : un sol et un fond d'**une seule couleur** (fond infini, sans arête visible), un micro pour le chanteur, les instruments. Rien d'autre.
-- **Instruments** : stylisés, simplifiés, de la même couleur que le décor ou dans une teinte complémentaire (ton sur ton).
-- **Palette** : chaque session a une couleur de studio (bleu, pêche, ocre, vert sauge…). L'utilisateur peut la choisir.
-- **Interface** : propre, beaucoup d'air, typographie fine et sobre, boutons ronds et doux. Aucune fioriture.
+> Mise à jour après validation des maquettes (dossier `maquettes/`, routes `/robots` et `/robot/:id`).
+
+- **Style** : scène de nuit, fond brun très sombre et infini, sol légèrement réfléchissant, éclairage néon. Rendu 3D doux et propre, matières mates (plastique satiné, toile), ombres douces.
+- **Personnages** : cinq **petits robots musiciens** à grosse tête-écran (yeux lumineux qui changent d'expression), casque audio, antenne lumineuse, tenues streetwear (veste, sweat, manteau, cargo, grosses baskets). Chacun a sa couleur néon, sa silhouette et sa tenue pour être reconnaissable même en petit :
+  - **Nébule** — guitare — orange `#FF6A3D`, gabarit standard, blouson à capuche.
+  - **Brutus** — basse — jaune `#FFC300`, le plus massif, sweat moutarde.
+  - **Pixel** — claviers — violet `#B245FF`, le plus petit, bomber, yeux en lunettes.
+  - **Pogo** — batterie — ambre `#FF8A00`, trapu, bretelles croisées, toujours souriant.
+  - **Mellow** — chant — turquoise `#00D1C1`, le plus grand, long manteau.
+- **Studio** : arc de tubes néon au fond, rampe de petites barres lumineuses au sol devant le groupe, les instruments. Rien d'autre.
+- **Palette** : l'utilisateur choisit la **couleur des néons** du studio (ambre, corail, rose, violet, bleu, turquoise). Les robots gardent leur couleur propre.
+- **Instruments** : stylisés, simplifiés, dans les couleurs de leur musicien (guitare crème, basse jaune, clavier sur pied en X, batterie à grosse caisse lumineuse, micro sur pied).
+- **Interface** : sombre et sobre, beaucoup d'air, typographie fine, boutons ronds translucides, accent à la couleur des néons choisie. Aucune fioriture.
 
 ---
 
@@ -83,10 +90,10 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - **Test** : on active et coupe des pistes, tout reste calé sur le tempo.
 
 ### Phase 2 — Studio et personnages 3D
-- Studio : fond infini d'une couleur, sol légèrement réfléchissant, éclairage doux (lumière principale + ambiance), ombres douces.
-- **Personnages construits en code** (formes géométriques arrondies : sphères déformées, capsules, cubes arrondis), matière mate type pâte à modeler. Ce choix évite toute dépendance à Blender. On remplacera éventuellement plus tard par des modèles générés via des outils IA de 3D, en vérifiant leurs conditions d'utilisation.
-- 5 personnages, chacun avec sa forme et sa couleur, associés à un instrument.
-- Instruments stylisés construits en code : batterie, guitare, basse, clavier, micro suspendu.
+- Studio de nuit : fond infini sombre, sol légèrement réfléchissant, décor néon à la couleur choisie, ombres douces.
+- **Robots construits en code** (repris des maquettes validées : `maquettes/src/three/Robots.tsx`). On les remplacera éventuellement par des modèles GLB riggés (Tripo, Meshy + Mixamo), en vérifiant leurs conditions d'utilisation.
+- 5 robots, chacun avec sa couleur, sa silhouette et sa tenue, associés à un instrument.
+- Instruments stylisés construits en code : batterie, guitare, basse, clavier, micro sur pied.
 - Placement en demi-cercle léger, face à la caméra.
 - **Test** : la scène est belle en plan fixe, fluide sur un téléphone récent.
 
@@ -101,7 +108,7 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - **Test** : les mouvements tombent sur le rythme, chaque personnage reste immobile quand sa piste est coupée.
 
 ### Phase 4 — Interface de création
-- Parcours : **choisir une couleur de studio → ajouter des instruments → choisir une boucle par instrument → écouter → générer le clip**.
+- Parcours : **choisir une couleur de néons → ajouter des instruments → choisir une boucle par instrument → écouter → générer le clip**.
 - Cliquer sur un instrument fait entrer le musicien en scène, et il commence à jouer immédiatement.
 - Pour chaque instrument, 10 boucles présentées comme des pastilles avec un nom évocateur (« Groove du dimanche », « Pluie fine »…), pas comme une liste technique.
 - Bouton « Surprends-moi » qui compose un mélange aléatoire qui sonne bien.

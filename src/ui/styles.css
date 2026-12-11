@@ -1,0 +1,65 @@
+/* Interface sombre et sobre (direction validée) : accent ambre par défaut. */
+:root {
+  --nuit: #1d1613;
+  --panneau: #241c18;
+  --surface: rgba(255, 255, 255, 0.07);
+  --trait: rgba(255, 255, 255, 0.12);
+  --texte: #f2eae3;
+  --doux: #a2958b;
+  --neon: #ff8a00;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 300;
+  color: var(--texte);
+  background: var(--nuit);
+  -webkit-font-smoothing: antialiased;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.surtitre { font-size: 11px; letter-spacing: 0.42em; font-weight: 400; color: var(--doux); }
+
+.banc { max-width: 760px; margin: 0 auto; padding: 48px 20px 80px; display: flex; flex-direction: column; gap: 14px; }
+.banc-entete { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 8px; }
+.banc-entete h1 { font-weight: 200; font-size: 40px; margin-top: 10px; }
+.aide { color: var(--doux); font-size: 13.5px; margin-top: 8px; max-width: 420px; line-height: 1.5; }
+.bouton-lecture { flex: none; height: 56px; padding: 0 30px; border-radius: 28px; background: var(--neon); color: #160f0b; font-weight: 500; font-size: 16px; }
+
+.position { display: flex; align-items: center; gap: 20px; padding: 14px 18px; border-radius: 20px; background: var(--panneau); box-shadow: inset 0 0 0 1px var(--trait); }
+.position p { margin-left: auto; color: var(--doux); font-size: 13px; }
+.position b { color: var(--texte); font-weight: 500; font-variant-numeric: tabular-nums; }
+.accords { display: flex; gap: 6px; }
+.accords span { width: 38px; height: 30px; border-radius: 15px; display: grid; place-items: center; font-size: 13px; background: var(--surface); color: var(--doux); }
+.accords span.actif { background: var(--texte); color: #160f0b; }
+.temps { display: flex; gap: 6px; }
+.temps i { width: 8px; height: 8px; border-radius: 50%; background: var(--trait); }
+.temps i.actif { background: var(--neon); }
+
+.piste { padding: 16px 18px 18px; border-radius: 22px; background: var(--panneau); box-shadow: inset 0 0 0 1px var(--trait); }
+.piste.coupee { opacity: 0.55; }
+.piste > header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.piste h2 { font-weight: 400; font-size: 17px; width: 78px; }
+.niveau { flex: 1; height: 6px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.niveau span { display: block; height: 100%; background: var(--neon); transform-origin: left; transform: scaleX(0); }
+.volume { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--doux); }
+.volume input { width: 110px; accent-color: var(--neon); }
+.bouton-coupe { height: 32px; padding: 0 14px; border-radius: 16px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--trait); }
+.bouton-coupe.actif { background: var(--texte); color: #160f0b; box-shadow: none; }
+
+.boucles { display: flex; flex-wrap: wrap; gap: 8px; }
+.boucle { height: 36px; padding: 0 14px; border-radius: 18px; font-size: 13.5px; font-weight: 400; background: var(--surface); display: flex; align-items: center; gap: 9px; }
+.boucle.active { background: var(--texte); color: #160f0b; }
+.intensite { display: flex; gap: 2px; }
+.intensite i { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.25; }
+.intensite i.plein { opacity: 0.8; }
+.boucle.active .intensite i.plein { background: var(--neon); opacity: 1; }
+
+.effets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--trait); }
+.effets > span { font-size: 12px; color: var(--doux); margin-right: 6px; }
+.effet { height: 32px; padding: 0 13px; border-radius: 16px; font-size: 13px; box-shadow: inset 0 0 0 1px var(--trait); }
+.effet.active { background: var(--neon); color: #160f0b; box-shadow: none; }
+
+@media (max-width: 560px) {
+  .piste > header { flex-wrap: wrap; }
+  .niveau { order: 5; flex-basis: 100%; }
+  .position { flex-wrap: wrap; }
+  .banc-entete { flex-direction: column; align-items: stretch; }
+}
