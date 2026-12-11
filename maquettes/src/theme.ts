@@ -40,6 +40,7 @@ export function tonsInstruments(studioHex: string) {
     peau: nuance(studioHex, 0.02, 0.05, 0.13),
     clair: nuance(studioHex, 0, -0.05, 0.22),
     sombre: nuance(studioHex, 0, -0.05, fonce - 0.2),
-    metal: nuance(studioHex, 0, -0.25, 0.18),
+    metal: nuance(studioHex, 0, -0.12, 0.1),
+    cymbale: nuance(studioHex, 0.03, 0.12, 0.12),
   }
 }

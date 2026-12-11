@@ -65,7 +65,10 @@ export function Groupe({
               <meshStandardMaterial color={nuance(studio, 0, 0, -0.22)} roughness={0.6} />
             </mesh>
             <group position={[0, 0.3, 0]}>
-              <Batteur pose={pose} baguettes />
+              {/* Batteur un peu réduit pour rester à l'échelle de sa batterie */}
+              <group scale={0.86}>
+                <Batteur pose={pose} baguettes />
+              </group>
             </group>
           </group>
           <group scale={1.12}>
@@ -95,7 +98,7 @@ export function Groupe({
       {a('piano') && (
         <group {...place('piano')}>
           <Pianiste pose={pose} />
-          <group position={[0, 0, 0.62]}>
+          <group position={[0, 0, 0.62]} rotation={[0, Math.PI, 0]}>
             <Clavier studio={studio} />
           </group>
           {selection === 'piano' && <Anneau r={1.0} />}

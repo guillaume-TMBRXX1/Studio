@@ -6,7 +6,15 @@ import { STUDIOS } from '../theme'
 
 type V3 = [number, number, number]
 
-export const PLANS: { nom: string; couleur: string; camera: { position: V3; cible: V3; fov: number }; lumiere?: number }[] = [
+type Vue = { position: V3; cible: V3 }
+
+export const PLANS: {
+  nom: string
+  couleur: string
+  camera: { position: V3; cible: V3; fov: number }
+  lumiere?: number
+  travelling?: { de: Vue; a: Vue }
+}[] = [
   {
     nom: 'Plan large du groupe',
     couleur: STUDIOS.peche.hex,
@@ -25,7 +33,12 @@ export const PLANS: { nom: string; couleur: string; camera: { position: V3; cibl
   {
     nom: 'Travelling latéral sur le clavier',
     couleur: STUDIOS.lilas.hex,
-    camera: { position: repere('piano', [-2.4, 1.6, 3.4]), cible: repere('piano', [0.35, 1.0, 0.4]), fov: 38 },
+    camera: { position: repere('piano', [-1.0, 1.55, 3.2]), cible: repere('piano', [0.1, 1.0, 0.35]), fov: 38 },
+    // Glissement latéral le long du clavier, de gauche à droite.
+    travelling: {
+      de: { position: repere('piano', [-2.7, 1.5, 2.9]), cible: repere('piano', [-0.45, 1.0, 0.35]) },
+      a: { position: repere('piano', [0.9, 1.6, 3.3]), cible: repere('piano', [0.6, 1.0, 0.35]) },
+    },
   },
 ]
 
@@ -34,7 +47,7 @@ export function ImageClip({ plan, signature = true }: { plan: number; signature?
   const p = PLANS[plan] ?? PLANS[0]
   return (
     <div className="image-clip" style={{ background: p.couleur }}>
-      <SceneStudio couleur={p.couleur} camera={p.camera} lumiere={p.lumiere}>
+      <SceneStudio couleur={p.couleur} camera={p.camera} lumiere={p.lumiere} travelling={p.travelling}>
         <Groupe studio={p.couleur} />
       </SceneStudio>
       {signature && <span className="signature">STUDIO</span>}

@@ -136,3 +136,14 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .partage-bas { width: 100%; padding: 0 24px 34px; margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
 .bouton svg { width: 20px; height: 20px; }
+
+/* ---------- Fiche personnage ---------- */
+.fiche-numero { color: var(--encre-douce); font-weight: 200; margin-right: 10px; }
+.fiche-notes { position: absolute; top: 60px; right: 64px; width: 340px; font-size: 13px; line-height: 1.5; }
+.fiche-notes dl { display: grid; grid-template-columns: 96px 1fr; row-gap: 8px; }
+.fiche-notes dt { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--encre-douce); font-weight: 400; padding-top: 3px; }
+.fiche-notes dd { font-weight: 300; }
+.fiche-palette { list-style: none; margin-top: 18px; display: flex; flex-direction: column; gap: 8px; }
+.fiche-palette li { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.fiche-palette li span { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08); }
+.fiche-palette em { font-style: normal; color: var(--encre-douce); font-size: 11px; letter-spacing: 0.08em; margin-left: auto; }

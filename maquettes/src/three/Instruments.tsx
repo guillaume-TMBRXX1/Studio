@@ -59,12 +59,19 @@ function Cymbale({ r, tons }: { r: number; tons: Tons }) {
   return (
     <group>
       <mesh castShadow scale={[1, 0.08, 1]}>
-        <sphereGeometry args={[r, 40, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        <MetalDoux color={tons.clair} />
+        <sphereGeometry args={[r, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshStandardMaterial color={tons.cymbale} roughness={0.45} metalness={0.35} side={2} />
       </mesh>
+      {/* Sillons concentriques, comme sur une vraie cymbale */}
+      {[0.45, 0.7].map((k) => (
+        <mesh key={k} position={[0, 0.0045 + (1 - k) * 0.012, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[r * k, 0.004, 4, 48]} />
+          <meshStandardMaterial color={tons.coque} roughness={0.5} metalness={0.3} />
+        </mesh>
+      ))}
       <mesh position={[0, 0.012, 0]}>
         <sphereGeometry args={[0.03, 12, 8]} />
-        <MetalDoux color={tons.clair} />
+        <meshStandardMaterial color={tons.cymbale} roughness={0.45} metalness={0.35} />
       </mesh>
     </group>
   )
@@ -269,7 +276,7 @@ export function Clavier({ studio, hauteur = 0.78 }: { studio: string; hauteur?: 
           <Satin color={t.coque} />
         </RoundedBox>
         {/* Panneau arrière légèrement relevé */}
-        <RoundedBox args={[largeur + 0.16, 0.06, 0.12]} radius={0.025} position={[0, 0.1, -0.17]} castShadow>
+        <RoundedBox args={[largeur + 0.16, 0.035, 0.1]} radius={0.015} position={[0, 0.09, -0.18]} castShadow>
           <Satin color={t.coque} />
         </RoundedBox>
         {/* Touches blanches */}

@@ -5,11 +5,17 @@ import { PageStudioVide } from './pages/StudioVide'
 import { PageStudioComplet } from './pages/StudioComplet'
 import { PageClip } from './pages/Clip'
 import { PagePartage } from './pages/Partage'
+import { PageFiche } from './pages/Fiche'
 
 /** Sommaire des maquettes. */
 function Sommaire() {
   const liens = [
     ['/personnages', 'Planche des personnages'],
+    ['/personnage/batteur', 'Fiche — batteur'],
+    ['/personnage/bassiste', 'Fiche — bassiste'],
+    ['/personnage/guitariste', 'Fiche — guitariste'],
+    ['/personnage/pianiste', 'Fiche — pianiste'],
+    ['/personnage/chanteur', 'Fiche — chanteur'],
     ['/accueil', 'Accueil (mobile)'],
     ['/studio-vide', 'Studio vide (mobile)'],
     ['/studio-complet', 'Studio complet (mobile)'],
@@ -45,6 +51,7 @@ export function App() {
       <Route path="/clip" element={<PageClip />} />
       <Route path="/clip/:plan" element={<PageClip />} />
       <Route path="/partage" element={<PagePartage />} />
+      <Route path="/personnage/:id" element={<PageFiche />} />
     </Routes>
   )
 }

@@ -12,7 +12,13 @@ const SORTIE = new URL('../captures/', import.meta.url).pathname
 mkdirSync(SORTIE, { recursive: true })
 
 const MOBILE = { width: 390, height: 844, dsf: 2 }
+const FICHE = { width: 1600, height: 1000, dsf: 1.5 }
 const ECRANS = [
+  { fichier: 'fiche-01-batteur.png', route: '/personnage/batteur', ...FICHE },
+  { fichier: 'fiche-02-bassiste.png', route: '/personnage/bassiste', ...FICHE },
+  { fichier: 'fiche-03-guitariste.png', route: '/personnage/guitariste', ...FICHE },
+  { fichier: 'fiche-04-pianiste.png', route: '/personnage/pianiste', ...FICHE },
+  { fichier: 'fiche-05-chanteur.png', route: '/personnage/chanteur', ...FICHE },
   { fichier: '01-personnages.png', route: '/personnages', width: 1600, height: 900, dsf: 1.5 },
   { fichier: '02-accueil.png', route: '/accueil', ...MOBILE },
   { fichier: '03-studio-vide.png', route: '/studio-vide', ...MOBILE },
@@ -48,6 +54,7 @@ try {
     // On attend que chaque scène 3D ait rendu plusieurs images.
     await page.waitForFunction(() => (window.__scenesPretes ?? 0) >= 1, null, { timeout: 180000 })
     await attendre(800)
+    if (process.env.DIAG) console.log('  images (ms) :', await page.evaluate(() => window.__tempsImages))
     await page.screenshot({ path: SORTIE + e.fichier })
     console.log(`${e.fichier}  (${((Date.now() - t0) / 1000).toFixed(1)} s)`)
     await page.close()

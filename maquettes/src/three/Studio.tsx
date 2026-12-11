@@ -1,5 +1,5 @@
 // Studio : fond infini d'une seule couleur, sol légèrement réfléchissant, lumière douce.
-import { useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, MeshReflectorMaterial } from '@react-three/drei'
@@ -39,7 +39,10 @@ function SignalPret() {
   const n = useRef(0)
   useFrame(() => {
     n.current++
-    if (n.current === 10) {
+    // Horodatage de chaque image (diagnostic des captures).
+    const w = window as unknown as { __tempsImages?: number[] }
+    ;(w.__tempsImages ??= []).push(Math.round(performance.now()))
+    if (n.current === 4) {
       ;(window as unknown as { __scenesPretes: number }).__scenesPretes =
         ((window as unknown as { __scenesPretes?: number }).__scenesPretes ?? 0) + 1
     }
@@ -62,19 +65,42 @@ function Camera({ position, cible, fov }: { position: V3; cible: V3; fov: number
   return null
 }
 
+/** Point de vue de caméra. */
+export interface VueCamera { position: V3; cible: V3 }
+
+/**
+ * Travelling : interpole la caméra entre deux vues selon window.__t (0 → 1, adouci).
+ * Le script de capture fait varier __t pour produire les images de la vidéo.
+ */
+function Travelling({ de, a }: { de: VueCamera; a: VueCamera }) {
+  const p = useMemo(() => new THREE.Vector3(), [])
+  const c = useMemo(() => new THREE.Vector3(), [])
+  useFrame(({ camera }) => {
+    const brut = (window as unknown as { __t?: number }).__t ?? 0.5
+    const t = brut * brut * (3 - 2 * brut)
+    p.set(...de.position).lerp(new THREE.Vector3(...a.position), t)
+    c.set(...de.cible).lerp(new THREE.Vector3(...a.cible), t)
+    camera.position.copy(p)
+    camera.lookAt(c)
+  }, -1)
+  return null
+}
+
 export interface PropsStudio {
   couleur: string
   camera: { position: V3; cible: V3; fov: number }
   reflet?: boolean
   /** Force d'éclairage globale (pour compenser les fonds clairs/sombres). */
   lumiere?: number
+  /** Si présent, la caméra se déplace entre deux vues (voir Travelling). */
+  travelling?: { de: VueCamera; a: VueCamera }
   children?: ReactNode
   className?: string
   style?: React.CSSProperties
 }
 
 /** Scène complète : canvas + studio + lumière + ombres. */
-export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, children, className, style }: PropsStudio) {
+export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, travelling, children, className, style }: PropsStudio) {
   const ombre = nuance(couleur, 0, 0.05, -0.38)
   // Le brouillard commence juste derrière le groupe : le sol se fond dans le fond, sans horizon.
   const dist = Math.hypot(...camera.position)
@@ -88,6 +114,7 @@ export function SceneStudio({ couleur, camera, reflet = true, lumiere = 1, child
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1, preserveDrawingBuffer: true }}
     >
       <Camera {...camera} />
+      {travelling && <Travelling {...travelling} />}
       <color attach="background" args={[couleur]} />
       <fog attach="fog" args={[couleur, ...brouillard]} />
 
