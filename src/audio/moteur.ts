@@ -2,10 +2,11 @@
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
 import { INSTRUMENTS, MESURES, TEMPO, boucle, type Instrument } from './catalogue'
-import { evenements, evenementsFinal, enTemps, type Evenement } from './motifs'
+import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
 import { boucleA, type Plan } from '../director/arrangeur'
-import { lireHorloge } from '../director/horloge'
+import { ARRET, brancherLecteur, lireHorloge, type Horloge } from '../director/horloge'
+import { brancherSourceParDefaut } from '../director/source'
 
 export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -5, guitare: -9, piano: -8, chant: -6 }
 
@@ -239,6 +240,11 @@ class MoteurAudio {
     this.piste('chant').synth.effet?.(e)
   }
 
+  /** Contexte audio du navigateur (sons de clic de l'interface). */
+  contexte() {
+    return Tone.getContext().rawContext as AudioContext
+  }
+
   /** Niveau imposé (export vidéo : la musique ne joue pas, on le déduit du plan). */
   niveauImpose: ((inst: Instrument) => number) | null = null
 
@@ -300,3 +306,18 @@ class MoteurAudio {
 
 export const moteur = new MoteurAudio()
 export type { MoteurAudio }
+
+// Position audible de la musique pour l'image : Tone.js programme les sons un peu à l'avance
+// (lookAhead) et la carte son ajoute sa latence ; on lit donc le transport à l'instant réellement entendu.
+brancherLecteur((): Horloge => {
+  const transport = Tone.getTransport()
+  if (transport.state !== 'started') return ARRET
+  const ctx = Tone.getContext()
+  const brut = ctx.rawContext as AudioContext
+  const latence = (brut.outputLatency || brut.baseLatency || 0) as number
+  const ticks = Math.max(0, transport.getTicksAtTime(ctx.currentTime - latence))
+  const temps = ticks / transport.PPQ
+  const pas = temps * 4
+  return { enLecture: true, pas, temps, mesure: Math.floor(pas / PAS_PAR_MESURE) }
+})
+brancherSourceParDefaut(moteur)

@@ -1,7 +1,7 @@
 // Sons de clic doux de l'interface : un petit « tic » feutré quand on touche un bouton.
 // Synthétisés à la volée (aucun fichier) et envoyés directement aux haut-parleurs : ils ne passent
 // pas par le mixage du morceau, donc n'apparaissent jamais dans la vidéo exportée.
-import * as Tone from 'tone'
+import { moteurCharge } from '../audio/etat'
 
 type Sorte = 'doux' | 'choix' | 'valider'
 
@@ -12,9 +12,9 @@ const NOTES: Record<Sorte, [number, number]> = {
 }
 
 function jouer(sorte: Sorte) {
-  const ctx = Tone.getContext().rawContext as AudioContext
+  const ctx = moteurCharge()?.contexte()
   // Avant le premier son de l'application, le navigateur garde le son coupé : on ne force rien.
-  if (ctx.state !== 'running') return
+  if (!ctx || ctx.state !== 'running') return
   const t = ctx.currentTime + 0.005
   const [de, vers] = NOTES[sorte]
   const osc = ctx.createOscillator()

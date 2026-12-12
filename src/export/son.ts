@@ -4,7 +4,7 @@
 import * as Tone from 'tone'
 import { INSTRUMENTS, TEMPO, type Instrument } from '../audio/catalogue'
 import { creerMixage, programmerMorceau, VOLUMES_DEFAUT } from '../audio/moteur'
-import type { EffetVoix } from '../audio/instruments'
+import type { EffetVoix } from '../audio/voix'
 import type { Plan } from '../director/arrangeur'
 
 export const FREQUENCE = 48000

@@ -1,6 +1,6 @@
 // Traduction des motifs (texte du catalogue) en évènements musicaux datés en pas de double-croche.
 // Fonctions pures : aucune dépendance au moteur audio, faciles à tester.
-import * as Tone from 'tone'
+import { transposer } from './notes'
 import { GRILLE, MESURES, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
 
 export const PAS_PAR_MESURE = 16
@@ -17,7 +17,7 @@ export interface Evenement {
   son?: string
 }
 
-const transpose = (note: string, demiTons: number) => Tone.Frequency(note).transpose(demiTons).toNote()
+const transpose = transposer
 
 /** Longueur d'une note : 1 pas + les « - » qui la suivent. */
 function tenue(rythme: string, i: number) {

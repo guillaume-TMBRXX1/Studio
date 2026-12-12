@@ -11,9 +11,8 @@ import { NEONS, ROBOT_PAR_INSTRUMENT, type NeonId } from '../scene/config'
 import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
-import { EFFETS_VOIX } from '../audio/instruments'
-import { useAudio } from '../audio/etat'
-import { moteur } from '../audio/moteur'
+import { EFFETS_VOIX } from '../audio/voix'
+import { moteurCharge, useAudio } from '../audio/etat'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
@@ -96,7 +95,7 @@ function RangeeInstruments() {
   useEffect(() => {
     let id = 0
     const boucle = () => {
-      for (const inst of INSTRUMENTS) boutons.current[inst]?.style.setProperty('--niveau', moteur.niveau(inst).toFixed(2))
+      for (const inst of INSTRUMENTS) boutons.current[inst]?.style.setProperty('--niveau', (moteurCharge()?.niveau(inst) ?? 0).toFixed(2))
       id = requestAnimationFrame(boucle)
     }
     id = requestAnimationFrame(boucle)

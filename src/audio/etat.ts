@@ -1,8 +1,8 @@
 // État de l'application côté audio (Zustand) : reflète et pilote le moteur.
 import { create } from 'zustand'
 import { INSTRUMENTS, bouclesDe, type Instrument } from './catalogue'
-import { moteur, VOLUMES_DEFAUT } from './moteur'
-import type { EffetVoix } from './instruments'
+import type { moteur as Moteur } from './moteur'
+import type { EffetVoix } from './voix'
 import { arranger, type Plan } from '../director/arrangeur'
 
 interface EtatPiste {
@@ -37,6 +37,24 @@ interface EtatAudio {
 
 const pistesInitiales = Object.fromEntries(INSTRUMENTS.map((i) => [i, { boucle: null, coupe: false, volume: 0 }])) as Record<Instrument, EtatPiste>
 
+/**
+ * Le moteur audio (Tone.js, environ un tiers du programme) est chargé à part : la page d'accueil
+ * s'affiche sans lui, puis il est préchargé en arrière-plan. Une fois là, on l'appelle sans attendre,
+ * pour que le son démarre dans le geste même du visiteur (exigence d'iOS).
+ */
+let moteur: typeof Moteur | null = null
+let volumesDefaut: Record<Instrument, number> | null = null
+let chargement: Promise<typeof Moteur> | null = null
+export function chargerMoteur() {
+  return (chargement ??= import('./moteur').then((m) => {
+    moteur = m.moteur
+    volumesDefaut = m.VOLUMES_DEFAUT
+    return m.moteur
+  }))
+}
+/** Le moteur, s'il est déjà chargé (null sinon). */
+export const moteurCharge = () => moteur
+
 /** Démarrage en cours (initialisation audio puis lecture), partagé par les appels simultanés. */
 let lancement: Promise<void> | null = null
 
@@ -53,6 +71,7 @@ export const useAudio = create<EtatAudio>((set, get) => ({
     if (lancement) return lancement
     if (get().enLecture) return Promise.resolve()
     lancement = (async () => {
+      const moteur = moteurCharge() ?? (await chargerMoteur())
       if (!get().pret) {
         await moteur.initialiser()
         // Rejoue dans le moteur les choix faits avant l'initialisation.
@@ -70,21 +89,21 @@ export const useAudio = create<EtatAudio>((set, get) => ({
     return lancement
   },
   arreter() {
-    moteur.arret()
+    moteur?.arret()
     set({ enLecture: false })
   },
   choisirBoucle(inst, id) {
-    if (get().pret) moteur.choisirBoucle(inst, id)
+    if (get().pret) moteur!.choisirBoucle(inst, id)
     set((e) => ({ pistes: { ...e.pistes, [inst]: { ...e.pistes[inst], boucle: id } } }))
   },
   basculerCoupe(inst) {
     const coupe = !get().pistes[inst].coupe
-    if (get().pret) moteur.couper(inst, coupe)
+    if (get().pret) moteur!.couper(inst, coupe)
     set((e) => ({ pistes: { ...e.pistes, [inst]: { ...e.pistes[inst], coupe } } }))
   },
   /** `db` est relatif au réglage de mixage par défaut de la piste. */
   reglerVolume(inst, db) {
-    if (get().pret) moteur.volume(inst, db + VOLUMES_DEFAUT[inst])
+    if (get().pret) moteur!.volume(inst, db + volumesDefaut![inst])
     set((e) => ({ pistes: { ...e.pistes, [inst]: { ...e.pistes[inst], volume: db } } }))
   },
   async ajouterInstrument(inst) {
@@ -103,6 +122,7 @@ export const useAudio = create<EtatAudio>((set, get) => ({
     const choix = Object.fromEntries(INSTRUMENTS.map((i) => [i, get().pistes[i].coupe ? null : get().pistes[i].boucle]))
     if (!Object.values(choix).some(Boolean)) return
     if (lancement) await lancement
+    const moteur = moteurCharge() ?? (await chargerMoteur())
     if (!get().pret) {
       // Initialise le moteur sans lancer la composition.
       await moteur.initialiser()
@@ -120,11 +140,11 @@ export const useAudio = create<EtatAudio>((set, get) => ({
     set({ morceau: plan, morceauFini: false, enLecture: true })
   },
   quitterMorceau() {
-    moteur.quitterMorceau()
+    moteur?.quitterMorceau()
     set({ morceau: null, morceauFini: false, enLecture: false })
   },
   choisirEffetVoix(effetVoix) {
-    if (get().pret) moteur.choisirEffetVoix(effetVoix)
+    if (get().pret) moteur!.choisirEffetVoix(effetVoix)
     set({ effetVoix })
   },
 }))

@@ -8,7 +8,7 @@
 //  2. le corps qui vit la musique (rebond, balancement, hochement), selon la personnalité du robot ;
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
-import type { EffetVoix } from '../audio/instruments'
+import type { EffetVoix } from '../audio/voix'
 import { BAGUETTE, DESSUS_TOUCHES, FRAPPE, POIGNEE_MICRO, POSTURES, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'

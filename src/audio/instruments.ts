@@ -4,15 +4,8 @@ import * as Tone from 'tone'
 import type { Instrument } from './catalogue'
 import type { Evenement } from './motifs'
 
-export type EffetVoix = 'aucun' | 'grave' | 'aigu' | 'robot' | 'echo' | 'cathedrale'
-export const EFFETS_VOIX: { id: EffetVoix; nom: string }[] = [
-  { id: 'aucun', nom: 'Naturelle' },
-  { id: 'grave', nom: 'Grave' },
-  { id: 'aigu', nom: 'Aiguë' },
-  { id: 'robot', nom: 'Robot' },
-  { id: 'echo', nom: 'Écho' },
-  { id: 'cathedrale', nom: 'Cathédrale' },
-]
+import type { EffetVoix } from './voix'
+export { EFFETS_VOIX, type EffetVoix } from './voix'
 
 export interface SynthPiste {
   sortie: Tone.ToneAudioNode

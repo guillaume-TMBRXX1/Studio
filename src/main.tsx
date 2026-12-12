@@ -5,8 +5,8 @@ import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import './ui/styles.css'
 import { App } from './ui/App'
-import './ui/accesTests'
 import { brancherClics } from './ui/clic'
+import { chargerMoteur } from './audio/etat'
 
 brancherClics()
 
@@ -15,3 +15,9 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+// Une fois la page affichée : préchargement du moteur audio (pour que le premier son parte
+// aussitôt), puis accès pour les tests automatisés.
+setTimeout(() => {
+  chargerMoteur().then(() => import('./ui/accesTests'))
+}, 600)

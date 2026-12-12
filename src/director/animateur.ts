@@ -3,7 +3,7 @@
 // Appelé à chaque image ; ne passe jamais par React (aucun rendu déclenché).
 import * as THREE from 'three'
 import type { Instrument } from '../audio/catalogue'
-import type { EffetVoix } from '../audio/instruments'
+import type { EffetVoix } from '../audio/voix'
 import type { RefsRobot } from '../characters/robots'
 import type { Horloge } from './horloge'
 import { partition, PAS_BOUCLE } from './partitions'

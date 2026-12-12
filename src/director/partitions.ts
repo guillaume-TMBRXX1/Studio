@@ -2,6 +2,7 @@
 // que le son (src/audio/motifs.ts). Les gestes sont ainsi calés exactement sur les notes.
 // (Quand les boucles viendront de fichiers WAV, on retombera sur le niveau sonore et les temps.)
 import { boucle, MESURES } from '../audio/catalogue'
+import { midi } from '../audio/notes'
 import { evenements, evenementsFinal, PAS_PAR_MESURE, type Evenement } from '../audio/motifs'
 
 export const PAS_BOUCLE = MESURES * PAS_PAR_MESURE
@@ -19,13 +20,7 @@ export interface Attaque {
   hauteur: number
 }
 
-const DEMI_TONS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
-/** « A3 », « C#4 », « Bb2 » → numéro MIDI (sans passer par Tone, pour rester léger et testable). */
-export function midi(note: string): number {
-  const m = /^([A-G])([#b]?)(-?\d+)$/.exec(note)
-  if (!m) return 0
-  return 12 * (Number(m[3]) + 1) + DEMI_TONS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
-}
+export { midi } from '../audio/notes'
 
 export interface Partition {
   id: string

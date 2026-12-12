@@ -6,9 +6,22 @@
     <meta name="theme-color" content="#1D1613" />
     <title>STUDIO</title>
     <meta name="claude:search" content="STUDIO, plateforme pour composer de la musique avec un groupe de cinq robots musiciens en 3D sur une scène de nuit éclairée de néons. On choisit la couleur des néons, les robots présents, et des boucles musicales synchronisées (batterie, basse, guitare, claviers, chant). Prototype en cours de développement." />
+    <style>
+      /* Écran affiché instantanément, avant le chargement du programme (remplacé par l'application). */
+      html, body { margin: 0; background: #1d1613; height: 100%; }
+      .attente { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+        padding: max(28px, env(safe-area-inset-top)) 24px max(40px, env(safe-area-inset-bottom)); color: #f2eae3;
+        font: 300 30px/1.2 'Inter', system-ui, sans-serif; }
+      .attente b { font-weight: 300; letter-spacing: 0.42em; margin-right: -0.42em; display: flex; align-items: center; }
+      .attente b::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ff8a00; box-shadow: 0 0 12px #ff8a00; margin: 0 0.42em 0 14px; }
+      .attente i { width: 120px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.08); overflow: hidden; position: relative; }
+      .attente i::after { content: ''; position: absolute; inset: 0; width: 40%; border-radius: 2px; background: #ff8a00; animation: attente 1.1s ease-in-out infinite alternate; }
+      @keyframes attente { from { transform: translateX(-20%); } to { transform: translateX(170%); } }
+      @media (prefers-reduced-motion: reduce) { .attente i::after { animation: none; transform: translateX(75%); } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="attente" role="status" aria-label="Chargement du studio"><b>STUDIO</b><i></i></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
