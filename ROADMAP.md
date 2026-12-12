@@ -147,6 +147,8 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
   Mediabunny ; encodeur AAC de secours chargé seulement si besoin). Barre de progression, Annuler, aperçu des images.
   Signature « STUDIO » discrète sur les 3 dernières secondes, puis fondu au noir. Partager (menu du téléphone) ou
   Télécharger (ordinateur) ; sur la page de test claude.ai, « Enregistrer la vidéo » passe par la plateforme.
+  Vérifié : clip complet de 62,7 s (1881 images) fabriqué sans blocage ; sur un serveur sans carte graphique il faut
+  ~21 min, un téléphone récent avec GPU est bien plus rapide. Tests : `npm run test:export` (`COMPLET=1` pour le clip entier).
 
 ### Phase 8 — Finitions et page d'accueil
 - **Reprise des animations de chaque personnage** (demandée après la phase 3, le prototype actuel étant une première base) : gestes plus propres, plus esthétiques et plus variés, une vraie personnalité de mouvement par robot.
