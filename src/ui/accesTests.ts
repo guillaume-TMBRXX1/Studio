@@ -13,6 +13,7 @@ import * as cadrage from '../director/cadrage'
 import * as config from '../scene/config'
 import * as THREE from 'three'
 import { useExport } from '../export/etatExport'
+import * as melodie from '../director/melodie'
 import { etatScene } from '../export/scene'
 
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge }
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie }

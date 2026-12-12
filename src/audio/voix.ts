@@ -9,3 +9,12 @@ export const EFFETS_VOIX: { id: EffetVoix; nom: string }[] = [
   { id: 'echo', nom: 'Écho' },
   { id: 'cathedrale', nom: 'Cathédrale' },
 ]
+
+/** Syllabe chantée sur chaque note (la voix de Mellow ne prononce pas encore de paroles). */
+export type Syllabe = 'ah' | 'ou' | 'la' | 'da'
+export const SYLLABES: { id: Syllabe; nom: string }[] = [
+  { id: 'ah', nom: 'Ah' },
+  { id: 'ou', nom: 'Ou' },
+  { id: 'la', nom: 'La' },
+  { id: 'da', nom: 'Da' },
+]

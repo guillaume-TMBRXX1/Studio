@@ -1,5 +1,6 @@
 // Catalogue des boucles : lecture typée du fichier JSON (src/data/boucles.json).
 import donnees from '../data/boucles.json'
+import type { Syllabe } from './voix'
 
 export const INSTRUMENTS = ['batterie', 'basse', 'guitare', 'piano', 'chant'] as const
 export type Instrument = (typeof INSTRUMENTS)[number]
@@ -20,7 +21,11 @@ export interface MotifBatterie {
 }
 export interface MotifBasse { rythme: string }
 export interface MotifHarmonie { jeu: 'accord' | 'arpege'; son?: 'clair' | 'crunch'; octave?: number; rythme: string }
-export interface MotifChant { melodie: string[] }
+export interface MotifChant {
+  melodie: string[]
+  /** Syllabe chantée (« ah » par défaut). */
+  syllabe?: Syllabe
+}
 
 export interface Boucle {
   id: string
@@ -37,8 +42,14 @@ export const MESURES: number = donnees.mesures
 export const GRILLE: Accord[] = donnees.grille
 export const BOUCLES = donnees.boucles as Boucle[]
 
+/** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */
+const CREEES = new Map<string, Boucle>()
+export function enregistrerBoucle(b: Boucle) {
+  CREEES.set(b.id, b)
+}
+
 export function boucle(id: string): Boucle {
-  const b = BOUCLES.find((x) => x.id === id)
+  const b = CREEES.get(id) ?? BOUCLES.find((x) => x.id === id)
   if (!b) throw new Error(`Boucle inconnue : ${id}`)
   return b
 }
