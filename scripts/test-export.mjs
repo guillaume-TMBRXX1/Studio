@@ -87,7 +87,7 @@ try {
   const duree = Number(info.format.duration)
   const attendue = COMPLET ? await page.evaluate(() => window.__studio.useAudio.getState().morceau.secondes + 1.2) : 5
   verifier(info.format.format_name.includes('mp4'), `conteneur MP4 (${info.format.format_name})`)
-  verifier(v?.codec_name === 'h264' && v.width === 1080 && v.height === 1920 && v.pix_fmt === 'yuv420p', `image H.264 en 1080 × 1920, ${v?.pix_fmt} (${v?.codec_name} ${v?.profile})`)
+  verifier(v?.codec_name === 'h264' && v.width === 1080 && v.height === 1920 && ['yuv420p', 'yuvj420p'].includes(v.pix_fmt), `image H.264 en 1080 × 1920, 4:2:0 8 bits (${v?.pix_fmt} profil ${v?.profile})`)
   verifier(v && Math.abs(eval(v.avg_frame_rate) - 30) < 0.5, `30 images par seconde (${v?.avg_frame_rate})`)
   verifier(a?.codec_name === 'aac' && Number(a.sample_rate) === 48000 && a.channels === 2, `son AAC stéréo 48 kHz (${a?.codec_name} ${a?.profile ?? ''}, ${a?.sample_rate} Hz, ${a?.channels} voies)`)
   verifier(Math.abs(duree - attendue) < 0.15, `durée ${duree.toFixed(2)} s (attendue ${attendue.toFixed(2)} s)`)

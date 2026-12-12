@@ -18,7 +18,8 @@ import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
 import { NOMS_PLANS, realiser } from '../director/realisateur'
 import type { Cadre } from '../scene/CameraRealisee'
-import { useExport, NOM_FICHIER } from '../export/etatExport'
+import { useExport } from '../export/etatExport'
+import { enregistreurPlateforme, messageRefus, peutPartagerFichier, telechargerFichier } from '../export/enregistrer'
 import { useStudio } from './etatStudio'
 import { Secours3D } from './Secours3D'
 import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger } from './Icones'
@@ -303,9 +304,17 @@ function FabriqueClip() {
     ecran.current.appendChild(toile)
     return () => toile.remove()
   }, [toile])
+  // Page de test claude.ai : enregistrement par la plateforme (le cadre bloque téléchargement et partage).
+  const [enregistreur, setEnregistreur] = useState<Awaited<ReturnType<typeof enregistreurPlateforme>>>(null)
+  const [avis, setAvis] = useState<string | null>(null)
+  useEffect(() => {
+    let actif = true
+    enregistreurPlateforme().then((e) => actif && setEnregistreur(e))
+    return () => void (actif = false)
+  }, [])
   if (etat === 'inactif') return null
-  // Partage de fichiers possible (téléphones, quelques ordinateurs) : menu de partage du système.
-  const peutPartager = !!fichier && typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
+  const peutPartager = !!fichier && !enregistreur && peutPartagerFichier(fichier)
+  const telecharger = () => telechargerFichier(fichier!, url!)
   const partager = async () => {
     try {
       await navigator.share({ files: [fichier!], title: 'Mon clip STUDIO' })
@@ -313,13 +322,13 @@ function FabriqueClip() {
       if ((e as DOMException).name !== 'AbortError') telecharger()
     }
   }
-  const telecharger = () => {
-    const a = document.createElement('a')
-    a.href = url!
-    a.download = NOM_FICHIER
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+  const enregistrer = async () => {
+    setAvis(null)
+    try {
+      await enregistreur!.save({ filename: fichier!.name, data: fichier! })
+    } catch (e) {
+      setAvis(messageRefus(e))
+    }
   }
   const pourcent = Math.round((progres?.fraction ?? 0) * 100)
   const texte =
@@ -360,13 +369,19 @@ function FabriqueClip() {
                 <p>
                   Vidéo 1080 × 1920 · {fichier ? `${(fichier.size / 1e6).toFixed(0)} Mo` : ''}
                 </p>
+                {avis && <p className="erreur-texte">{avis}</p>}
               </div>
             </div>
             <div className="rangee-finale">
               <button className="bouton contour" onClick={fermer}>
                 Fermer
               </button>
-              {peutPartager ? (
+              {enregistreur ? (
+                <button className="bouton neon generer" onClick={enregistrer}>
+                  <IconePartager />
+                  Enregistrer la vidéo
+                </button>
+              ) : peutPartager ? (
                 <>
                   <button className="rond" aria-label="Télécharger" title="Télécharger" onClick={telecharger}>
                     <IconeTelecharger />

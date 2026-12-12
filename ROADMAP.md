@@ -141,6 +141,12 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Bouton **Partager** : ouvre le menu de partage du téléphone (Instagram, TikTok, messageries). Sur ordinateur, téléchargement du fichier.
 - Petite signature discrète du site en fin de clip.
 - **Test** : la vidéo se lit correctement sur iPhone et Android et s'importe dans Instagram.
+- *Réalisé* : le clip n'est pas filmé en temps réel mais calculé image par image (horloge imposée, `src/export/exporter.ts`) :
+  1080 × 1920, 30 images/s constantes quelle que soit la puissance de l'appareil, son rendu hors ligne avec le même mixage
+  (`src/export/son.ts`), image et son parfaitement calés. Encodage H.264 + AAC en MP4 par le navigateur (WebCodecs, via
+  Mediabunny ; encodeur AAC de secours chargé seulement si besoin). Barre de progression, Annuler, aperçu des images.
+  Signature « STUDIO » discrète sur les 3 dernières secondes, puis fondu au noir. Partager (menu du téléphone) ou
+  Télécharger (ordinateur) ; sur la page de test claude.ai, « Enregistrer la vidéo » passe par la plateforme.
 
 ### Phase 8 — Finitions et page d'accueil
 - **Reprise des animations de chaque personnage** (demandée après la phase 3, le prototype actuel étant une première base) : gestes plus propres, plus esthétiques et plus variés, une vraie personnalité de mouvement par robot.
