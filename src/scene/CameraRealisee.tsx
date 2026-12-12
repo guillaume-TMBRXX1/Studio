@@ -7,7 +7,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { lireHorloge } from '../director/horloge'
 import { FORMAT, placer, vueA } from '../director/cadrage'
 import type { Tournage } from '../director/realisateur'
-import { moteur } from '../audio/moteur'
+import { sourceMusique } from '../director/source'
 
 /** Rectangle du clip dans la zone de rendu, en pixels CSS. */
 export interface Cadre {
@@ -36,7 +36,7 @@ export function CameraRealisee({ tournage, cadre, surPrise }: { tournage: Tourna
     const cam = camera as THREE.PerspectiveCamera
     const h = lireHorloge()
     // À l'arrêt, l'image reste sur le dernier plan (pas de retour furtif au premier plan à la fin).
-    const mesures = h.enLecture ? h.pas / 16 : moteur.morceauFini ? tournage.duree : position.current
+    const mesures = h.enLecture ? h.pas / 16 : sourceMusique().morceauFini ? tournage.duree : position.current
     position.current = mesures
     const { vue, index } = vueA(tournage, mesures, FORMAT)
     placer(cam, vue)

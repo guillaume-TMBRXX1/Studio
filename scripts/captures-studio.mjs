@@ -26,7 +26,7 @@ for (const c of cas) {
   const page = await ctx.newPage()
   page.on('pageerror', (e) => { erreurs++; console.log('ERREUR', e.message, process.env.PILE ? e.stack : '') })
   page.on('console', (m) => { if (m.type() === 'error') { erreurs++; console.log('console', m.text()) } })
-  await page.goto(`${BASE}/?qualite=${c.qualite}`)
+  await page.goto(`${BASE}/?qualite=${c.qualite}&accueil=0`)
   await page.waitForFunction(() => window.__rendu, null, { timeout: 120000 })
   // Les cinq musiciens entrent en scène (le dernier touché ouvre son panneau).
   for (const nom of ['Batterie', 'Basse', 'Guitare', 'Piano', 'Chant']) await page.getByRole('button', { name: new RegExp('^' + nom) }).click()

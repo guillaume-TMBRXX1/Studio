@@ -155,7 +155,21 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Page d'accueil : un clip de démonstration qui tourne, un seul bouton « Créer mon clip ».
 - Transitions et micro-animations de l'interface, sons de clic doux.
 - Vérification sur mobile et ordinateur, temps de chargement.
-- Mise en ligne propre sur Vercel avec un nom de domaine.
+- Mise en ligne propre sur Vercel avec un nom de domaine. *(reportée à plus tard, à la demande)*
+- *Réalisé* :
+  - Animations : bras articulés (épaule, coude, main par cinématique inverse, `src/characters/rig.ts`) ; les mains
+    visent de vrais points (médiator sur les cordes, main gauche qui glisse le long du manche selon la note, touches du
+    clavier selon la hauteur des notes, baguettes pointées sur les fûts, main sur le micro). Mouvements adoucis par
+    des ressorts (la tête et le corps suivent avec un léger retard). Personnalité de chaque robot et « figures » de
+    scène tirées toutes les deux mesures (`src/data/personnages.json`) : manche levé, saut, headbang (Nébule) ; groove
+    lourd, regard vers le batteur (Brutus) ; envolées de la main (Pixel) ; crash, roulements (Pogo) ; micro en main,
+    bras tendu vers le public (Mellow). Planches de contrôle : `node scripts/captures-animation.mjs`.
+  - Page d'accueil : le clip de démonstration (`src/data/demo.json`) tourne sans son derrière le titre, un seul
+    bouton « Créer mon clip ».
+  - Interface : apparitions en douceur, boutons qui s'enfoncent au toucher, sons de clic doux (`src/ui/clic.ts`),
+    animations coupées si le téléphone demande moins de mouvement.
+  - Chargement : écran d'attente instantané ; le moteur audio (Tone.js) est chargé après l'affichage puis préchargé en
+    arrière-plan (programme initial : 380 → 307 Ko compressés).
 
 ---
 

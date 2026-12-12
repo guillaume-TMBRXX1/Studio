@@ -1,0 +1,6 @@
+{
+  "_lisezMoi": "Clip de démonstration de la page d'accueil (joué sans son). boucles : une par instrument (voir boucles.json). graine : tirage de l'arrangement et des plans (change-la pour une autre démo). pauseFin : secondes de salut avant que le clip recommence.",
+  "boucles": { "batterie": "bat-02", "basse": "bas-02", "guitare": "gui-01", "piano": "pia-01", "chant": "cha-01" },
+  "graine": 7,
+  "pauseFin": 2.5
+}

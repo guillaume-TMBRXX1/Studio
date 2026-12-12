@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useAudio } from '../audio/etat'
 import { moteur } from '../audio/moteur'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
-import { EFFETS_VOIX } from '../audio/instruments'
+import { EFFETS_VOIX } from '../audio/voix'
 
 
 const ACCORDS = ['Am', 'F', 'C', 'G']

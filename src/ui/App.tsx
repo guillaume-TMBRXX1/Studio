@@ -1,7 +1,9 @@
 // Navigation minimale par l'adresse : #audio = banc de test du moteur audio, sinon le studio 3D.
-import { useEffect, useState } from 'react'
-import { BancAudio } from './BancAudio'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Createur } from './Createur'
+
+// Banc de test audio : chargé seulement si on l'ouvre (il embarque tout le moteur audio).
+const BancAudio = lazy(() => import('./BancAudio').then((m) => ({ default: m.BancAudio })))
 
 export function App() {
   const [hash, setHash] = useState(location.hash)
@@ -10,5 +12,11 @@ export function App() {
     addEventListener('hashchange', maj)
     return () => removeEventListener('hashchange', maj)
   }, [])
-  return hash === '#audio' ? <BancAudio /> : <Createur />
+  return hash === '#audio' ? (
+    <Suspense fallback={null}>
+      <BancAudio />
+    </Suspense>
+  ) : (
+    <Createur />
+  )
 }

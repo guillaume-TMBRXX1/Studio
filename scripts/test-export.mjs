@@ -29,7 +29,7 @@ page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
 const sonde = (fichier, ...args) => JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-print_format', 'json', ...args, fichier]).toString())
 
 try {
-  await page.goto(`${BASE}/?qualite=basse`)
+  await page.goto(`${BASE}/?qualite=basse&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
   await page.getByRole('button', { name: /^Batterie/ }).click()
   await page.evaluate(() => {

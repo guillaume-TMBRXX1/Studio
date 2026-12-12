@@ -151,3 +151,14 @@ export function presentA(plan: Plan, inst: Instrument, pas: number, fini: boolea
   return info.segments.some((s) => pas >= s.debut * PAS_MESURE - AVANCE_ENTREE && pas < s.fin * PAS_MESURE + RETARD_SORTIE)
 }
 const PAS_MESURE = 16
+
+/**
+ * Boucle jouée par un instrument à une mesure du morceau : sa boucle pendant ses moments de jeu,
+ * l'accord final à la fin (s'il y participe), sinon null (il attend).
+ */
+export function boucleA(plan: Plan, inst: Instrument, mesure: number): string | null {
+  const info = plan.pistes[inst]
+  if (!info) return null
+  if (mesure >= plan.accordFinal.mesure) return plan.accordFinal.instruments.includes(inst) ? `final:${info.boucle}` : null
+  return info.segments.some((s) => mesure >= s.debut && mesure < s.fin) ? info.boucle : null
+}

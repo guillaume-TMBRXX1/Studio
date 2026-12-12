@@ -4,6 +4,8 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
+import { BRAS, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, PIED_MICRO, POSTURES, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
+import { orienterBras, type Orientation, type RefsBras } from './rig'
 
 // ————— Définitions —————
 
@@ -188,56 +190,57 @@ function Segment({ a, b, r, children }: { a: THREE.Vector3; b: THREE.Vector3; r:
   )
 }
 
-function ik(epaule: THREE.Vector3, cible: THREE.Vector3, l1: number, l2: number, pole: THREE.Vector3) {
-  const dir = cible.clone().sub(epaule)
-  const d = Math.min(dir.length(), l1 + l2 - 0.001)
-  dir.normalize()
-  const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
-  const h = Math.sqrt(Math.max(0, l1 * l1 - a * a))
-  const perp = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize()
-  const main = epaule.clone().add(dir.clone().multiplyScalar(d))
-  return { coude: epaule.clone().add(dir.multiplyScalar(a)).add(perp.multiplyScalar(h)), main }
-}
+const VV = (v: Vec) => V(v[0], v[1], v[2])
 
 /** Repère d'un instrument tenu (guitare, basse) : point local → repère du personnage. */
 interface Tenu { position: THREE.Vector3; angle: number; echelle: number }
+const tenu = (p: Porte): Tenu => ({ position: VV(p.position), angle: p.angle, echelle: p.echelle })
 function sur(t: Tenu, x: number, y: number, z: number) {
   return V(x * t.echelle, y * t.echelle, z * t.echelle).applyAxisAngle(V(0, 0, 1), t.angle).add(t.position)
 }
-const T_GUITARE: Tenu = { position: V(-0.06, 0.68, 0.275), angle: 0.42, echelle: 1.22 }
-const T_BASSE: Tenu = { position: V(-0.05, 0.66, 0.28), angle: 0.5, echelle: 1.2 }
+const T_GUITARE = tenu(P_GUITARE)
+const T_BASSE = tenu(P_BASSE)
 
 // ————— Bras —————
 
-function Bras({ epaule, cible, pole, children }: { epaule: THREE.Vector3; cible: THREE.Vector3; pole: THREE.Vector3; children?: ReactNode }) {
+/**
+ * Bras articulé : trois pivots emboîtés (épaule, coude, main). Chaque segment est fusionné à part,
+ * pour rester animable. La pose de départ vient de `depart` ; le metteur en scène la change ensuite.
+ */
+function Bras({ epaule, depart, refs, children }: { epaule: THREE.Vector3; depart: Orientation; refs?: RefsBras; children?: ReactNode }) {
   const c = usePal()
   const manche = c.manche ?? c.veste
-  const { coude, main } = ik(epaule, cible, 0.25, 0.23, pole)
-  const ab = main.clone().sub(coude).normalize()
-  const poignet = main.clone().sub(ab.clone().multiplyScalar(0.075))
-  const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), ab)
+  const finAvantBras = BRAS.bas - BRAS.poignet
   return (
-    <group>
-      <mesh position={epaule} castShadow>
-        <sphereGeometry args={[0.105, 24, 18]} />
-        <Toile color={manche} />
-      </mesh>
-      <Segment a={epaule} b={coude} r={0.088}>
-        <Toile color={manche} />
-      </Segment>
-      <Segment a={coude} b={poignet} r={0.082}>
-        <Toile color={manche} />
-      </Segment>
-      <mesh position={poignet} quaternion={q}>
-        <torusGeometry args={[0.075, 0.026, 12, 28]} />
-        <Toile color={c.vesteSombre} />
-      </mesh>
-      <group position={main} quaternion={q}>
-        <mesh scale={[1, 0.85, 1.05]} castShadow>
-          <sphereGeometry args={[0.078, 24, 18]} />
-          <Plastique color={c.creme} rugosite={0.7} />
+    <group position={epaule} quaternion={depart.haut} ref={(o) => void (refs && (refs.haut = o))}>
+      <Fusion>
+        <mesh castShadow>
+          <sphereGeometry args={[0.105, 24, 18]} />
+          <Toile color={manche} />
         </mesh>
-        {children}
+        <Segment a={V(0, 0, 0)} b={V(0, -BRAS.haut, 0)} r={0.088}>
+          <Toile color={manche} />
+        </Segment>
+      </Fusion>
+      <group position={[0, -BRAS.haut, 0]} quaternion={depart.bas} ref={(o) => void (refs && (refs.bas = o))}>
+        <Fusion>
+          <Segment a={V(0, 0, 0)} b={V(0, -finAvantBras, 0)} r={0.082}>
+            <Toile color={manche} />
+          </Segment>
+          <mesh position={[0, -finAvantBras, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.075, 0.026, 12, 28]} />
+            <Toile color={c.vesteSombre} />
+          </mesh>
+        </Fusion>
+        <group position={[0, -BRAS.bas, 0]} quaternion={depart.main} ref={(o) => void (refs && (refs.main = o))}>
+          <Fusion>
+            <mesh scale={[1, 0.85, 1.05]} castShadow>
+              <sphereGeometry args={[0.078, 24, 18]} />
+              <Plastique color={c.creme} rugosite={0.7} />
+            </mesh>
+            {children}
+          </Fusion>
+        </group>
       </group>
     </group>
   )
@@ -327,9 +330,11 @@ export interface RefsRobot {
   corps?: THREE.Group | null
   /** Pivot au niveau du cou. */
   tete?: THREE.Group | null
-  /** Pivots aux épaules (droite = côté x négatif). */
-  brasD?: THREE.Group | null
-  brasG?: THREE.Group | null
+  /** Bras articulés (droite = côté x négatif). */
+  brasD?: RefsBras
+  brasG?: RefsBras
+  /** Pivot de l'instrument porté (guitare, basse) : il peut se lever ou s'abaisser. */
+  porte?: THREE.Group | null
   /** Yeux : la hauteur sert aux clignements ; deux expressions (au repos / en train de jouer). */
   paupieres?: THREE.Group | null
   yeuxRepos?: THREE.Group | null
@@ -700,14 +705,15 @@ function Jambe({ x, pied }: { x: number; pied: [number, number] }) {
 
 // ————— Instruments —————
 
-function Cordes({ t, basse }: { t: Tenu; basse: boolean }) {
+/** Guitare ou basse, dessinée dans son propre repère (le pivot « porte » la place sur le musicien). */
+function Cordes({ basse }: { basse: boolean }) {
   const c = usePal()
   const corps = basse ? c.neon : SEMELLE
   const plaque = basse ? c.noir : c.neon
   const long = basse ? 0.78 : 0.6
   const fin = 0.15 + long
   return (
-    <group position={t.position} rotation={[0, 0, t.angle]} scale={t.echelle}>
+    <group>
       {[[-0.08, 0, basse ? 0.18 : 0.17], [0.1, 0.01, basse ? 0.14 : 0.13]].map(([x, y, r], i) => (
         <mesh key={i} position={[x, y, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[r, r, 0.07, 48]} />
@@ -784,7 +790,7 @@ function Sangle({ t }: { t: Tenu }) {
   )
 }
 
-const CLAVIER = { y: 0.7, z: 0.42, largeur: 0.86 }
+const CLAVIER = MESURES_CLAVIER
 
 function Clavier() {
   const c = usePal()
@@ -848,7 +854,7 @@ function Clavier() {
   )
 }
 
-const KIT = { grosse: V(0, 0.27, 0.62), caisseClaire: V(-0.3, 0.52, 0.42), tom: V(0.06, 0.62, 0.5), basse: V(0.36, 0.42, 0.44) }
+const KIT = { grosse: VV(MESURES_KIT.grosse), caisseClaire: VV(MESURES_KIT.caisseClaire), tom: VV(MESURES_KIT.tom), basse: VV(MESURES_KIT.basse) }
 
 function Fut({ position, r, h, axe = 'y' }: { position: THREE.Vector3; r: number; h: number; axe?: 'y' | 'z' }) {
   const c = usePal()
@@ -915,7 +921,7 @@ function Batterie() {
         </mesh>
       ))}
       {/* Cymbales teintées */}
-      {[[-0.52, 0.98, 0.36, 0.17], [0.52, 1.04, 0.32, 0.19]].map(([x, y, z, r], i) => (
+      {[[...MESURES_KIT.cymbaleD, 0.17], [...MESURES_KIT.cymbaleG, 0.19]].map(([x, y, z, r], i) => (
         <group key={i}>
           <mesh position={[x, y, z]} rotation={[0.25, 0, i ? -0.15 : 0.15]} castShadow>
             <cylinderGeometry args={[r, r * 0.2, 0.02, 40]} />
@@ -931,9 +937,10 @@ function Batterie() {
   )
 }
 
-function Baguette({ angle }: { angle: [number, number, number] }) {
+/** Baguette tenue dans l'axe z de la main (la main est orientée vers le point de frappe). */
+function Baguette() {
   return (
-    <group rotation={angle}>
+    <group>
       <mesh position={[0, 0, 0.14]} rotation={[Math.PI / 2, 0, 0]} castShadow>
         <cylinderGeometry args={[0.012, 0.008, 0.36, 10]} />
         <meshStandardMaterial color="#E9D6B8" roughness={0.6} />
@@ -942,25 +949,25 @@ function Baguette({ angle }: { angle: [number, number, number] }) {
   )
 }
 
-const MICRO = V(0.02, 1.1, 0.42) // pied posé devant, micro à hauteur du bas de l'écran
+const MICRO = V(PIED_MICRO.x, PIED_MICRO.hauteur, PIED_MICRO.z) // pied posé devant, micro à hauteur du bas de l'écran
 
 function PiedMicro() {
   const c = usePal()
   return (
     <group>
-      <mesh position={[MICRO.x, 0.015, 0.5]} castShadow>
+      <mesh position={[MICRO.x, 0.015, MICRO.z]} castShadow>
         <cylinderGeometry args={[0.14, 0.16, 0.03, 40]} />
         <Plastique color={c.noir} rugosite={0.4} />
       </mesh>
-      <mesh position={[MICRO.x, 0.03, 0.5]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh position={[MICRO.x, 0.03, MICRO.z]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.15, 0.008, 8, 48]} />
         <Neon />
       </mesh>
-      <mesh position={[MICRO.x, 0.55, 0.5]}>
+      <mesh position={[MICRO.x, 0.55, MICRO.z]}>
         <cylinderGeometry args={[0.014, 0.014, 1.08, 10]} />
         <Metal />
       </mesh>
-      <group position={[MICRO.x, 1.08, 0.5]} rotation={[-0.55, 0, 0]}>
+      <group position={[MICRO.x, MICRO.y, MICRO.z]} rotation={[-0.55, 0, 0]}>
         <mesh position={[0, 0.06, 0]}>
           <cylinderGeometry args={[0.02, 0.026, 0.14, 16]} />
           <Plastique color={c.noir} rugosite={0.4} />
@@ -984,51 +991,39 @@ function PiedMicro() {
 export function Robot({ def, pose = 'repos', yeux, refs }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot }) {
   const joue = pose === 'joue'
   const inst = def.instrument
-  const eD = V(-0.3, 0.98, 0)
-  const eG = V(0.3, 0.98, 0)
-  let mainD = V(-0.42, 0.62, 0.06)
-  let mainG = V(0.42, 0.62, 0.06)
-  let poleD = V(-0.5, 0, -1)
-  let poleG = V(0.5, 0, -1)
-  let teteRot: [number, number, number] = [0, 0, 0]
-  let objetD: ReactNode = null
-  let objetG: ReactNode = null
-  if (joue) {
-    if (inst === 'guitare' || inst === 'basse') {
-      const t = inst === 'guitare' ? T_GUITARE : T_BASSE
-      mainD = sur(t, -0.05, 0.03, 0.06)
-      mainG = sur(t, inst === 'guitare' ? 0.48 : 0.5, 0, 0.07)
-      poleD = V(-0.6, -0.7, -0.4)
-      poleG = V(0.4, -1, 0.2)
-      teteRot = [0.12, -0.12, 0.08]
-    } else if (inst === 'clavier') {
-      mainD = V(-0.2, CLAVIER.y + 0.07, CLAVIER.z - 0.03)
-      mainG = V(0.14, CLAVIER.y + 0.07, CLAVIER.z - 0.01)
-      poleD = V(-1, -0.3, -0.2)
-      poleG = V(1, -0.3, -0.2)
-      teteRot = [0.22, 0.1, -0.05]
-    } else if (inst === 'batterie') {
-      mainD = V(-0.34, 1.02, 0.3)
-      mainG = V(0.2, 0.74, 0.32)
-      poleD = V(-1, -0.6, -0.3)
-      poleG = V(1, -0.5, -0.4)
-      objetD = <Baguette angle={[-0.9, 0.5, 0]} />
-      objetG = <Baguette angle={[0.6, -0.9, 0]} />
-      teteRot = [0.1, 0, -0.1]
-    } else {
-      mainD = V(-0.55, 0.92, 0.22)
-      mainG = V(0.55, 0.92, 0.22)
-      poleD = V(-0.3, -1, -0.4)
-      poleG = V(0.3, -1, -0.4)
-      teteRot = [-0.12, 0, 0.06]
+  const posture = POSTURES[INSTRUMENT_DU_ROBOT[inst]]
+  const eD = VV(EPAULE_D)
+  const eG = VV(EPAULE_G)
+  const porte = inst === 'guitare' ? T_GUITARE : inst === 'basse' ? T_BASSE : null
+  // Pose de départ des bras (le metteur en scène la remplace à chaque image quand le robot est animé).
+  const depart = useMemo(() => {
+    const vers = (v: Vec) => (joue && posture.ancrage === 'porte' && porte ? sur(porte, v[0], v[1], v[2]) : VV(v))
+    const mainD = joue ? vers(posture.mainD) : V(-0.42, 0.62, 0.06)
+    const mainG = joue ? vers(posture.mainG) : V(0.42, 0.62, 0.06)
+    const poleD = joue ? VV(posture.poleD) : V(-0.5, 0, -1)
+    const poleG = joue ? VV(posture.poleG) : V(0.5, 0, -1)
+    // Baguettes : pointées vers le fût qu'elles vont frapper.
+    const pointeD = joue && inst === 'batterie' ? V(0, -0.25, 0.25) : null
+    const pointeG = joue && inst === 'batterie' ? V(0, -0.25, 0.25) : null
+    const o = () => ({ haut: new THREE.Quaternion(), bas: new THREE.Quaternion(), main: new THREE.Quaternion() })
+    return {
+      d: orienterBras(eD, mainD, poleD, pointeD, o()),
+      g: orienterBras(eG, mainG, poleG, pointeG, o()),
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [joue, inst])
+  if (refs) {
+    refs.brasD ??= { haut: null, bas: null, main: null }
+    refs.brasG ??= { haut: null, bas: null, main: null }
   }
+  const teteRot: Vec = joue ? posture.tete : [0, 0, 0]
+  const objetD: ReactNode = joue && inst === 'batterie' ? <Baguette /> : null
+  const objetG: ReactNode = joue && inst === 'batterie' ? <Baguette /> : null
   const ecart = joue ? 0.04 : 0
   const [, hTete] = def.tete
   // Les deux expressions sont montées quand la pose est « joue » et que les refs sont demandées (animation).
   const yeuxTete = yeux ?? (refs && joue ? def.yeux : def.yeux[pose])
-  const tenuEnMain = joue && (inst === 'guitare' || inst === 'basse')
-  const pose3 = (o: THREE.Group | null, cle: keyof RefsRobot) => void (refs && (refs[cle] = o))
+  const pose3 = (o: THREE.Group | null, cle: 'corps' | 'tete' | 'porte') => void (refs && (refs[cle] = o))
   return (
     <Ctx.Provider value={def.c}>
       <group scale={def.gabarit}>
@@ -1055,31 +1050,27 @@ export function Robot({ def, pose = 'repos', yeux, refs }: { def: DefRobot; pose
               </Fusion>
             </group>
           </group>
-          {/* Bras : pivots aux épaules */}
-          <group ref={(o) => pose3(o, 'brasD')} position={eD}>
-            <group position={eD.clone().negate()}>
+          {/* Bras articulés : épaule, coude, main */}
+          <Bras epaule={eD} depart={depart.d} refs={refs?.brasD}>
+            {objetD}
+          </Bras>
+          <Bras epaule={eG} depart={depart.g} refs={refs?.brasG}>
+            {objetG}
+          </Bras>
+          {/* Guitare et basse sont portées : elles suivent le corps, et leur manche peut se lever */}
+          {joue && porte && (
+            <>
+              <group ref={(o) => pose3(o, 'porte')} position={porte.position} rotation={[0, 0, porte.angle]}>
+                <group scale={porte.echelle}>
+                  <Fusion>
+                    <Cordes basse={inst === 'basse'} />
+                  </Fusion>
+                </group>
+              </group>
               <Fusion>
-                <Bras epaule={eD} cible={mainD} pole={poleD}>
-                  {objetD}
-                </Bras>
+                <Sangle t={porte} />
               </Fusion>
-            </group>
-          </group>
-          <group ref={(o) => pose3(o, 'brasG')} position={eG}>
-            <group position={eG.clone().negate()}>
-              <Fusion>
-                <Bras epaule={eG} cible={mainG} pole={poleG}>
-                  {objetG}
-                </Bras>
-              </Fusion>
-            </group>
-          </group>
-          {/* Guitare et basse sont portées : elles suivent le corps */}
-          {tenuEnMain && (
-            <Fusion>
-              <Cordes t={inst === 'guitare' ? T_GUITARE : T_BASSE} basse={inst === 'basse'} />
-              <Sangle t={inst === 'guitare' ? T_GUITARE : T_BASSE} />
-            </Fusion>
+            </>
           )}
         </group>
         {/* Instruments posés au sol : ils ne bougent pas avec le musicien */}
