@@ -20,6 +20,8 @@ export interface SynthPiste {
   jouer(ev: Evenement, t: number, duree: number): void
   /** Uniquement pour le chant. */
   effet?(e: EffetVoix): void
+  /** Résolu quand le synthé est prêt à sonner (réverbération calculée). */
+  pret?: Promise<unknown>
   liberer(): void
 }
 
@@ -140,6 +142,7 @@ function chant(): SynthPiste {
   return {
     sortie,
     jouer: (ev, t, d) => voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite),
+    pret: reverb.ready,
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
       hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)
@@ -152,5 +155,23 @@ function chant(): SynthPiste {
 }
 
 export function creerSynth(instrument: Instrument): SynthPiste {
-  return { batterie, basse, guitare, piano, chant }[instrument]()
+  const synth = { batterie, basse, guitare, piano, chant }[instrument]()
+  // Garde-fou : une même voix ne peut pas redémarrer à un instant antérieur ou égal au précédent
+  // (Tone.js lève alors une erreur). Cela arrive quand l'appareil est saturé et que l'horloge
+  // rattrape son retard, ou juste après une pause suivie d'une reprise. On décale d'une milliseconde.
+  const derniers = new Map<string, number>()
+  const jouer = synth.jouer.bind(synth)
+  synth.jouer = (ev, t, duree) => {
+    const voix = instrument === 'batterie' ? ev.notes[0] : 'toutes'
+    const avant = derniers.get(voix) ?? -1
+    const temps = t > avant ? t : avant + 0.001
+    derniers.set(voix, temps)
+    try {
+      jouer(ev, temps, duree)
+    } catch {
+      // Appareil très saturé : Tone.js refuse parfois une note arrivée en retard. On la saute
+      // plutôt que d'interrompre la musique (une note manquée ne s'entend presque pas).
+    }
+  }
+  return synth
 }

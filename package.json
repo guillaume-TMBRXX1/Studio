@@ -7,12 +7,21 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node scripts/test-audio.mjs"
+    "test": "node scripts/test-audio.mjs",
+    "build:artefact": "tsc --noEmit && vite build --base ./ --outDir dist-artefact",
+    "captures": "node scripts/captures-studio.mjs",
+    "test:animation": "node scripts/test-animation.mjs",
+    "test:createur": "node scripts/test-createur.mjs",
+    "test:morceau": "node scripts/test-morceau.mjs",
+    "test:realisation": "node scripts/test-realisation.mjs",
+    "test:export": "node scripts/test-export.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
+    "@mediabunny/aac-encoder": "^1.66.7",
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.18.0",
+    "mediabunny": "^1.66.7",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.169.0",

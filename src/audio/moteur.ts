@@ -2,8 +2,11 @@
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
 import { INSTRUMENTS, MESURES, TEMPO, boucle, type Instrument } from './catalogue'
-import { evenements, enTemps, type Evenement } from './motifs'
+import { evenements, evenementsFinal, enTemps, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
+import type { Plan } from '../director/arrangeur'
+import { idFinal } from '../director/partitions'
+import { lireHorloge } from '../director/horloge'
 
 export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -5, guitare: -9, piano: -8, chant: -6 }
 
@@ -29,10 +32,62 @@ export function creerPartie(id: string, synth: SynthPiste) {
   return partie
 }
 
+/**
+ * La chaîne de mixage : un synthé et une tranche de console par instrument, puis compresseur et
+ * limiteur. Construite dans le contexte audio courant (temps réel, ou hors ligne pour l'export).
+ */
+export function creerMixage() {
+  const limiteur = new Tone.Limiter(-1).toDestination()
+  const compresseur = new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.2 }).connect(limiteur)
+  const mix = {} as Record<Instrument, { synth: SynthPiste; canal: Tone.Channel }>
+  for (const inst of INSTRUMENTS) {
+    const synth = creerSynth(inst)
+    const canal = new Tone.Channel({ volume: VOLUMES_DEFAUT[inst] }).connect(compresseur)
+    synth.sortie.connect(canal)
+    mix[inst] = { synth, canal }
+  }
+  return mix
+}
+
+/**
+ * Programme un morceau arrangé sur le transport courant : une partie par moment de jeu (calée sur
+ * la grille d'accords comme en composition), puis l'accord final. Sert à l'écoute et à l'export.
+ */
+export function programmerMorceau(plan: Plan, synthDe: (inst: Instrument) => SynthPiste) {
+  const t = Tone.getTransport()
+  const pas = Tone.Time('16n').toSeconds()
+  const parties: Tone.Part<Evenement & { time: string }>[] = []
+  const evenements: number[] = []
+  for (const inst of INSTRUMENTS) {
+    const info = plan.pistes[inst]
+    if (!info) continue
+    const synth = synthDe(inst)
+    for (const seg of info.segments) {
+      const partie = creerPartie(info.boucle, synth)
+      partie.start(`${seg.debut}m`, `${seg.debut % MESURES}m`).stop(`${seg.fin}m`)
+      parties.push(partie)
+    }
+    if (plan.accordFinal.instruments.includes(inst)) {
+      for (const ev of evenementsFinal(boucle(info.boucle))) {
+        evenements.push(t.schedule((temps) => synth.jouer(ev, temps, ev.duree * pas), `${plan.accordFinal.mesure}m`))
+      }
+    }
+  }
+  return { parties, evenements }
+}
+
 class MoteurAudio {
   private pistes: Partial<Record<Instrument, Piste>> = {}
   private pret = false
   effetVoix: EffetVoix = 'aucun'
+  /** Instant (horloge audio) du dernier démarrage programmé. */
+  private debut = 0
+  /** Morceau arrangé en cours (mode « morceau ») ; null en mode composition. */
+  morceau: Plan | null = null
+  /** Le morceau a été joué jusqu'au bout (les musiciens restent saluer). */
+  morceauFini = false
+  private partiesMorceau: Tone.Part<Evenement & { time: string }>[] = []
+  private evenementsMorceau: number[] = []
 
   /** À appeler après un geste de l'utilisateur (règle des navigateurs). */
   async initialiser() {
@@ -41,13 +96,10 @@ class MoteurAudio {
     const t = Tone.getTransport()
     t.bpm.value = TEMPO
     t.timeSignature = 4
-    const limiteur = new Tone.Limiter(-1).toDestination()
-    const compresseur = new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.2 }).connect(limiteur)
+    const mix = creerMixage()
     for (const inst of INSTRUMENTS) {
-      const synth = creerSynth(inst)
-      const canal = new Tone.Channel({ volume: VOLUMES_DEFAUT[inst] }).connect(compresseur)
+      const { synth, canal } = mix[inst]
       const analyseur = new Tone.Meter({ normalRange: true, smoothing: 0.7 })
-      synth.sortie.connect(canal)
       canal.connect(analyseur)
       this.pistes[inst] = { synth, canal, analyseur, partie: null, boucle: null, entree: 0 }
     }
@@ -60,16 +112,24 @@ class MoteurAudio {
 
   lecture() {
     if (!this.pret) throw new Error('Moteur non initialisé')
+    if (this.enLecture) return
+    if (this.morceau) {
+      // En mode morceau, « lecture » rejoue le morceau depuis le début.
+      this.jouerMorceau(this.morceau, this.surFin)
+      return
+    }
     // Après un arrêt, la lecture repart de 0 : on recale chaque boucle sur la première mesure.
     for (const inst of INSTRUMENTS) {
       const p = this.pistes[inst]
       if (p?.boucle && p.entree !== 0) this.choisirBoucle(inst, p.boucle)
     }
-    Tone.getTransport().start('+0.05')
+    this.debut = Tone.now() + 0.05
+    Tone.getTransport().start(this.debut)
   }
 
   arret() {
-    Tone.getTransport().stop()
+    // Une pause demandée juste après Lecture ne doit pas tomber avant le démarrage programmé.
+    Tone.getTransport().stop(Math.max(Tone.now(), this.debut + 0.01))
   }
 
   /**
@@ -106,6 +166,67 @@ class MoteurAudio {
     return mesure
   }
 
+  private surFin?: () => void
+
+  /**
+   * Joue un morceau arrangé (src/director/arrangeur.ts) depuis le début. Les boucles de la
+   * composition sont mises de côté (leur choix est gardé) et reviennent avec quitterMorceau().
+   * `surFin` est appelé, côté image, quand le dernier accord a fini de résonner.
+   */
+  jouerMorceau(plan: Plan, surFin?: () => void) {
+    if (!this.pret) throw new Error('Moteur non initialisé')
+    const t = Tone.getTransport()
+    t.stop()
+    this.viderMorceau()
+    // Mise de côté des parties de la composition.
+    for (const inst of INSTRUMENTS) {
+      const p = this.piste(inst)
+      p.partie?.dispose()
+      p.partie = null
+    }
+    this.morceau = plan
+    this.morceauFini = false
+    this.surFin = surFin
+    const prog = programmerMorceau(plan, (inst) => this.piste(inst).synth)
+    this.partiesMorceau.push(...prog.parties)
+    this.evenementsMorceau.push(...prog.evenements)
+    // Fin : on laisse résonner le dernier accord, puis on arrête et on prévient l'interface.
+    this.evenementsMorceau.push(
+      t.schedule((temps) => {
+        t.stop(temps)
+        Tone.getDraw().schedule(() => {
+          this.morceauFini = true
+          this.surFin?.()
+        }, temps)
+      }, plan.secondes),
+    )
+    t.position = 0
+    this.debut = Tone.now() + 0.05
+    t.start(this.debut)
+  }
+
+  /** Revient à la composition : les boucles choisies reprennent (à l'arrêt). */
+  quitterMorceau() {
+    if (!this.morceau) return
+    Tone.getTransport().stop()
+    this.viderMorceau()
+    this.morceau = null
+    this.morceauFini = false
+    this.surFin = undefined
+    for (const inst of INSTRUMENTS) {
+      const p = this.piste(inst)
+      if (p.boucle) this.choisirBoucle(inst, p.boucle)
+    }
+  }
+
+  private viderMorceau() {
+    const t = Tone.getTransport()
+    this.partiesMorceau.forEach((p) => p.dispose())
+    this.evenementsMorceau.forEach((id) => t.clear(id))
+    this.partiesMorceau = []
+    this.evenementsMorceau = []
+  }
+
   couper(inst: Instrument, coupe: boolean) {
     this.piste(inst).canal.mute = coupe
   }
@@ -119,8 +240,12 @@ class MoteurAudio {
     this.piste('chant').synth.effet?.(e)
   }
 
+  /** Niveau imposé (export vidéo : la musique ne joue pas, on le déduit du plan). */
+  niveauImpose: ((inst: Instrument) => number) | null = null
+
   /** Niveau sonore instantané de la piste, entre 0 et 1 (pour les animations). */
   niveau(inst: Instrument): number {
+    if (this.niveauImpose) return this.niveauImpose(inst)
     const p = this.pistes[inst]
     if (!p) return 0
     const v = p.analyseur.getValue()
@@ -139,6 +264,31 @@ class MoteurAudio {
       temps: Math.floor((t.ticks % tpm) / t.PPQ),
       secondes: t.seconds,
     }
+  }
+
+  /** État d'une piste pour l'animation, sans erreur si le moteur n'est pas encore prêt. */
+  infoPiste(inst: Instrument) {
+    const p = this.pistes[inst]
+    if (!p) return null
+    if (this.morceau) return this.infoMorceau(inst, p)
+    return { boucle: p.boucle, entree: p.entree, coupe: p.canal.mute, niveau: this.niveau(inst) }
+  }
+
+  /**
+   * En mode morceau : la « boucle » de la piste n'est donnée que pendant ses moments de jeu
+   * (à l'instant audible), puis devient l'accord final ; entre deux, null (le musicien attend).
+   */
+  private infoMorceau(inst: Instrument, p: Piste) {
+    const plan = this.morceau!
+    const info = plan.pistes[inst]
+    const niveau = this.niveau(inst)
+    const h = lireHorloge()
+    let id: string | null = null
+    if (info && h.enLecture) {
+      if (h.mesure >= plan.accordFinal.mesure) id = plan.accordFinal.instruments.includes(inst) ? idFinal(info.boucle) : null
+      else if (info.segments.some((s) => h.mesure >= s.debut && h.mesure < s.fin)) id = info.boucle
+    }
+    return { boucle: id, entree: 0, coupe: p.canal.mute, niveau }
   }
 
   etatPiste(inst: Instrument) {

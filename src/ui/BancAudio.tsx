@@ -5,11 +5,7 @@ import { useAudio } from '../audio/etat'
 import { moteur } from '../audio/moteur'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/instruments'
-import * as catalogue from '../audio/catalogue'
-import { rendreBoucle } from '../audio/verif'
 
-// Accès pour les tests automatisés (scripts/test-audio.mjs).
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle }
 
 const ACCORDS = ['Am', 'F', 'C', 'G']
 
@@ -115,7 +111,7 @@ export function BancAudio() {
     <main className="banc">
       <header className="banc-entete">
         <div>
-          <p className="surtitre">STUDIO · PHASE 1</p>
+          <p className="surtitre">STUDIO · BANC AUDIO · <a className="lien-discret" href="#">Studio 3D →</a></p>
           <h1>Moteur audio</h1>
           <p className="aide">Boucles provisoires synthétisées. Un changement de boucle démarre au début de la mesure suivante.</p>
         </div>

@@ -1,0 +1,111 @@
+// Le groupe : un musicien par instrument, à sa place du demi-cercle. Un musicien est sur scène
+// dès que sa piste a une boucle ; le metteur en scène (src/director/animateur.ts) l'anime à chaque image.
+import { memo, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { MatieresRiches, Robot, ROBOTS, type RefsRobot } from '../characters/robots'
+import { INSTRUMENTS, type Instrument } from '../audio/catalogue'
+import { useAudio } from '../audio/etat'
+import { moteur } from '../audio/moteur'
+import { lireHorloge, type Horloge } from '../director/horloge'
+import { Animateur, type ExtrasChant } from '../director/animateur'
+import { presentA } from '../director/arrangeur'
+import { PLACES, ROBOT_PAR_INSTRUMENT, type IdRobot } from './config'
+import { halo } from './Decor'
+
+export const TOUS: IdRobot[] = ['pogo', 'brutus', 'nebule', 'pixel', 'mellow']
+
+// L'horloge est lue une seule fois par image, puis partagée par les cinq musiciens.
+let horlogeImage: { image: number; h: Horloge } = { image: -1, h: lireHorloge() }
+function horloge(image: number) {
+  if (horlogeImage.image !== image) horlogeImage = { image, h: lireHorloge() }
+  return horlogeImage.h
+}
+
+/** Informations exposées pour les tests (window.__anim). */
+const suivi: Record<string, { etat: string; vivacite: number; pose: object }> = {}
+;(window as unknown as { __anim: typeof suivi }).__anim = suivi
+
+/** Anneaux d'écho et aura du chanteur (invisibles tant que l'effet de voix ne les demande pas). */
+function EffetsChant({ couleur, hauteur, extras }: { couleur: string; hauteur: number; extras: ExtrasChant }) {
+  return (
+    <group position={[0, hauteur, 0.05]}>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} ref={(m) => void (m && (extras.anneaux[i] = m))} visible={false}>
+          <torusGeometry args={[0.42, 0.012, 8, 64]} />
+          <meshBasicMaterial color={couleur} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
+      ))}
+      <sprite ref={(s) => void (extras.aura = s)} position={[0, -0.2, -0.45]} scale={[2.8, 3.2, 1]} visible={false}>
+        <spriteMaterial map={halo()} color={couleur} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+      </sprite>
+    </group>
+  )
+}
+
+function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJour: boolean }) {
+  const id = ROBOT_PAR_INSTRUMENT[instrument]
+  const def = ROBOTS.find((r) => r.id === id)!
+  const { p, ry } = PLACES[id]
+  // En composition : sur scène dès que la piste a une boucle. En mode morceau : selon le plan,
+  // recalculé à chaque image (voir presentA).
+  const present = useAudio((e) => e.pistes[instrument].boucle !== null)
+  const [monte, setMonte] = useState(present)
+  if (present && !moteur.morceau && !monte) setMonte(true)
+
+  const refs = useMemo<RefsRobot>(() => ({}), [])
+  const extras = useMemo<ExtrasChant>(() => ({ anneaux: [], aura: null }), [])
+  const animateur = useMemo(() => new Animateur(instrument), [instrument])
+  const racine = useRef<THREE.Group>(null)
+  const presentRef = useRef(present)
+  presentRef.current = present
+
+  useFrame((etat, dt) => {
+    const h = horloge(etat.gl.info.render.frame)
+    const plan = moteur.morceau
+    const ici = plan ? presentA(plan, instrument, h.pas, moteur.morceauFini) : presentRef.current
+    if (!monte) {
+      if (ici) setMonte(true)
+      return
+    }
+    if (!racine.current) return
+    const reste = animateur.image(dt, ici, moteur.infoPiste(instrument), h, refs, racine.current, moteur.effetVoix, instrument === 'chant' ? extras : undefined)
+    suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose }
+    if (!reste) setMonte(false)
+  })
+
+  if (!monte) {
+    suivi[id] = { etat: 'absent', vivacite: 0, pose: {} }
+    return null
+  }
+  const hauteurTete = (1.16 + def.tete[1] / 2) * def.gabarit[1]
+  return (
+    <group position={p} rotation={[0, ry, 0]}>
+      <group ref={racine} scale={0.001}>
+        <Robot def={def} pose="joue" refs={refs} />
+        {instrument === 'chant' && <EffetsChant couleur={def.c.neon} hauteur={hauteurTete} extras={extras} />}
+      </group>
+      {/* Petit contre-jour à la couleur du robot */}
+      {contreJour && <pointLight position={[0, 1.6, -0.8]} color={def.c.neon} intensity={3} distance={2.5} decay={2} />}
+    </group>
+  )
+}
+
+/** Mémorisé : le groupe ne se reconstruit que si ses réglages changent. */
+export const GroupeMusiciens = memo(function GroupeMusiciens({
+  contreJour = true,
+  matieresRiches = true,
+}: {
+  /** Petite lumière à la couleur de chaque robot, derrière lui (retirée en qualité basse). */
+  contreJour?: boolean
+  /** Vernis et velours sur ordinateur ; matières simples sur téléphone. */
+  matieresRiches?: boolean
+}) {
+  return (
+    <MatieresRiches.Provider value={matieresRiches}>
+      {INSTRUMENTS.map((inst) => (
+        <Musicien key={inst} instrument={inst} contreJour={contreJour} />
+      ))}
+    </MatieresRiches.Provider>
+  )
+})

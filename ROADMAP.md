@@ -120,6 +120,8 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
   intro (peu d'instruments) → couplet → refrain (tout le monde) → break (batterie seule ou piano seul) → refrain final → fin.
 - Les entrées et sorties d'instruments suivent cette structure. Les personnages entrent et sortent en conséquence.
 - **Test** : le morceau a une évolution, on ne s'ennuie pas sur une minute.
+- *Réalisé* : 24 mesures + un accord final qui résonne (≈ 61 s). La structure est dans `src/data/arrangement.json`,
+  les règles dans `src/director/arrangeur.ts`. Les robots montent sur scène un peu avant leur entrée, saluent tous ensemble à la fin.
 
 ### Phase 6 — Réalisation automatique (caméra)
 - Un « réalisateur » qui lit la structure et prépare une **liste de plans** :
@@ -128,6 +130,10 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Mouvements doux (interpolation), jamais brusques, sauf les coupes franches voulues.
 - Format **vertical 9:16** pour le clip, la scène doit rester bien cadrée dans ce format.
 - **Test** : le clip ressemble à une vraie live session filmée.
+- *Réalisé* : 15 plans environ par morceau, choisis par `src/director/realisateur.ts` d'après `src/data/realisation.json`
+  (suite de plans par section, réglages de chaque sorte de plan) ; cadrage 9:16 calculé dans `src/director/cadrage.ts`.
+  Coupes franches au début des sections et sur les temps forts, glissé possible, légère « respiration » de caméra à l'épaule.
+  À l'écran, le cadre 9:16 du clip apparaît au-dessus du panneau, la scène restant visible autour, assombrie.
 
 ### Phase 7 — Export et partage
 - Rendu du clip en 9:16 (1080×1920 si possible), image et son, environ 1 minute.
@@ -135,8 +141,17 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Bouton **Partager** : ouvre le menu de partage du téléphone (Instagram, TikTok, messageries). Sur ordinateur, téléchargement du fichier.
 - Petite signature discrète du site en fin de clip.
 - **Test** : la vidéo se lit correctement sur iPhone et Android et s'importe dans Instagram.
+- *Réalisé* : le clip n'est pas filmé en temps réel mais calculé image par image (horloge imposée, `src/export/exporter.ts`) :
+  1080 × 1920, 30 images/s constantes quelle que soit la puissance de l'appareil, son rendu hors ligne avec le même mixage
+  (`src/export/son.ts`), image et son parfaitement calés. Encodage H.264 + AAC en MP4 par le navigateur (WebCodecs, via
+  Mediabunny ; encodeur AAC de secours chargé seulement si besoin). Barre de progression, Annuler, aperçu des images.
+  Signature « STUDIO » discrète sur les 3 dernières secondes, puis fondu au noir. Partager (menu du téléphone) ou
+  Télécharger (ordinateur) ; sur la page de test claude.ai, « Enregistrer la vidéo » passe par la plateforme.
+  Vérifié : clip complet de 62,7 s (1881 images) fabriqué sans blocage ; sur un serveur sans carte graphique il faut
+  ~21 min, un téléphone récent avec GPU est bien plus rapide. Tests : `npm run test:export` (`COMPLET=1` pour le clip entier).
 
 ### Phase 8 — Finitions et page d'accueil
+- **Reprise des animations de chaque personnage** (demandée après la phase 3, le prototype actuel étant une première base) : gestes plus propres, plus esthétiques et plus variés, une vraie personnalité de mouvement par robot.
 - Page d'accueil : un clip de démonstration qui tourne, un seul bouton « Créer mon clip ».
 - Transitions et micro-animations de l'interface, sons de clic doux.
 - Vérification sur mobile et ordinateur, temps de chargement.

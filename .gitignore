@@ -1,3 +1,5 @@
 node_modules
 dist
 scripts/banc-audio.png
+scripts/captures/
+dist-artefact
