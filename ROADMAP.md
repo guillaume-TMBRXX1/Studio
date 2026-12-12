@@ -120,6 +120,8 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
   intro (peu d'instruments) → couplet → refrain (tout le monde) → break (batterie seule ou piano seul) → refrain final → fin.
 - Les entrées et sorties d'instruments suivent cette structure. Les personnages entrent et sortent en conséquence.
 - **Test** : le morceau a une évolution, on ne s'ennuie pas sur une minute.
+- *Réalisé* : 24 mesures + un accord final qui résonne (≈ 61 s). La structure est dans `src/data/arrangement.json`,
+  les règles dans `src/director/arrangeur.ts`. Les robots montent sur scène un peu avant leur entrée, saluent tous ensemble à la fin.
 
 ### Phase 6 — Réalisation automatique (caméra)
 - Un « réalisateur » qui lit la structure et prépare une **liste de plans** :

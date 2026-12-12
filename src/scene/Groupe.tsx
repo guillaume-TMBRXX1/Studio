@@ -9,6 +9,7 @@ import { useAudio } from '../audio/etat'
 import { moteur } from '../audio/moteur'
 import { lireHorloge, type Horloge } from '../director/horloge'
 import { Animateur, type ExtrasChant } from '../director/animateur'
+import { presentA } from '../director/arrangeur'
 import { PLACES, ROBOT_PAR_INSTRUMENT, type IdRobot } from './config'
 import { halo } from './Decor'
 
@@ -46,9 +47,11 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   const id = ROBOT_PAR_INSTRUMENT[instrument]
   const def = ROBOTS.find((r) => r.id === id)!
   const { p, ry } = PLACES[id]
+  // En composition : sur scène dès que la piste a une boucle. En mode morceau : selon le plan,
+  // recalculé à chaque image (voir presentA).
   const present = useAudio((e) => e.pistes[instrument].boucle !== null)
   const [monte, setMonte] = useState(present)
-  if (present && !monte) setMonte(true)
+  if (present && !moteur.morceau && !monte) setMonte(true)
 
   const refs = useMemo<RefsRobot>(() => ({}), [])
   const extras = useMemo<ExtrasChant>(() => ({ anneaux: [], aura: null }), [])
@@ -58,9 +61,15 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   presentRef.current = present
 
   useFrame((etat, dt) => {
-    if (!monte || !racine.current) return
     const h = horloge(etat.gl.info.render.frame)
-    const reste = animateur.image(dt, presentRef.current, moteur.infoPiste(instrument), h, refs, racine.current, moteur.effetVoix, instrument === 'chant' ? extras : undefined)
+    const plan = moteur.morceau
+    const ici = plan ? presentA(plan, instrument, h.pas, moteur.morceauFini) : presentRef.current
+    if (!monte) {
+      if (ici) setMonte(true)
+      return
+    }
+    if (!racine.current) return
+    const reste = animateur.image(dt, ici, moteur.infoPiste(instrument), h, refs, racine.current, moteur.effetVoix, instrument === 'chant' ? extras : undefined)
     suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose }
     if (!reste) setMonte(false)
   })

@@ -109,3 +109,27 @@ export function enTemps(pas: number) {
   const reste = pas % PAS_PAR_MESURE
   return `${mesure}:${Math.floor(reste / 4)}:${reste % 4}`
 }
+
+/**
+ * Accord final du morceau (une seule frappe, au début d'une mesure, sur l'accord de la mineur) :
+ * piano et guitare plaquent l'accord, la basse tient la fondamentale, la batterie frappe grosse
+ * caisse et caisse claire ensemble. Le chant se tait. Sert au son et aux gestes.
+ */
+export function evenementsFinal(b: Boucle): Evenement[] {
+  const accord = GRILLE[0]
+  switch (b.instrument) {
+    case 'batterie':
+      return ['kick', 'snare'].map((v) => ({ pas: 0, duree: 1, notes: [v], velocite: 1 }))
+    case 'basse':
+      return [{ pas: 0, duree: 14, notes: [accord.fondamentale], velocite: 1 }]
+    case 'guitare':
+    case 'piano': {
+      const m = b.motif as MotifHarmonie
+      const voicing = accord.notes.map((n) => transpose(n, (m.octave ?? 0) * 12))
+      const notes = b.instrument === 'piano' ? [transpose(accord.fondamentale, 12), ...voicing] : voicing
+      return [{ pas: 0, duree: 16, notes, velocite: 0.95, son: m.son }]
+    }
+    case 'chant':
+      return []
+  }
+}

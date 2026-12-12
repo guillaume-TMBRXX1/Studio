@@ -1,0 +1,12 @@
+{
+  "legende": "Structure du morceau d'environ une minute (100 BPM : une mesure = 2,4 s). Chaque section est découpée en blocs ; « role » dit qui joue dans le bloc (voir src/director/arrangeur.ts). Les durées sont des multiples de 2 mesures pour rester calées sur la grille d'accords Am F C G.",
+  "sections": [
+    { "id": "intro", "nom": "Intro", "blocs": [ { "mesures": 2, "role": "solo-harmonie" }, { "mesures": 2, "role": "harmonie+basse" } ] },
+    { "id": "couplet", "nom": "Couplet", "blocs": [ { "mesures": 4, "role": "couplet" } ] },
+    { "id": "refrain", "nom": "Refrain", "blocs": [ { "mesures": 4, "role": "tous" } ] },
+    { "id": "break", "nom": "Break", "blocs": [ { "mesures": 2, "role": "solo-break" }, { "mesures": 2, "role": "solo-break+basse" } ] },
+    { "id": "refrainFinal", "nom": "Refrain final", "blocs": [ { "mesures": 4, "role": "tous" } ] },
+    { "id": "fin", "nom": "Fin", "blocs": [ { "mesures": 2, "role": "tous-sauf-batterie" }, { "mesures": 2, "role": "harmonie+chant" }, { "mesures": 1, "role": "accord-final" } ] }
+  ],
+  "resonanceFinale": 1.5
+}

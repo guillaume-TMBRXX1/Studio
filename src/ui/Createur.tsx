@@ -1,6 +1,7 @@
-// Phase 4 : l'interface de création.
+// Phases 4 et 5 : l'interface de création, puis l'écoute du morceau arrangé.
 // Parcours : couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
 // → choisir sa boucle parmi 10 → écouter → générer le clip. « Surprends-moi » compose un mélange entier.
+// « Générer le clip » arrange les boucles en un morceau d'une minute (src/director/arrangeur.ts).
 import { useEffect, useRef, useState } from 'react'
 import { Studio, type Marges } from '../scene/Studio'
 import { DecorNeon } from '../scene/Decor'
@@ -13,18 +14,27 @@ import { EFFETS_VOIX } from '../audio/instruments'
 import { useAudio } from '../audio/etat'
 import { moteur } from '../audio/moteur'
 import { surprendre } from '../director/surprise'
+import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
+import { lireHorloge } from '../director/horloge'
 import { useStudio } from './etatStudio'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePause, IconeSon, IconeSortie, IconeSourdine } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
 
-/** Bouton rond Écouter / Pause, en haut à gauche. */
+/** Bouton rond Écouter / Pause, en haut à gauche (Retour en mode morceau). */
 function BoutonEcoute() {
+  const morceau = useAudio((e) => e.morceau)
   const enLecture = useAudio((e) => e.enLecture)
   const vide = useAudio((e) => INSTRUMENTS.every((i) => !e.pistes[i].boucle))
-  const { lancer, arreter } = useAudio.getState()
+  const { lancer, arreter, quitterMorceau } = useAudio.getState()
+  if (morceau)
+    return (
+      <button className="rond petit" aria-label="Retour au studio" title="Retour au studio" onClick={quitterMorceau}>
+        <IconeRetour />
+      </button>
+    )
   return (
     <button
       className="rond petit"
@@ -180,24 +190,84 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
   )
 }
 
-/** Fenêtre affichée par « Générer le clip » tant que les phases 5 à 7 ne sont pas faites. */
-function AvisClip({ fermer }: { fermer: () => void }) {
-  // On lit les pistes puis on calcule : un sélecteur qui renverrait un nouveau tableau à chaque lecture
-  // ferait boucler Zustand.
-  const pistes = useAudio((e) => e.pistes)
-  const noms = INSTRUMENTS.filter((i) => pistes[i].boucle).map((i) => robotDe(i).nom)
+const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+/**
+ * Panneau du morceau : section en cours, frise (instruments × mesures, aux couleurs des robots)
+ * avec tête de lecture, et boutons Rejouer / Revenir au studio.
+ */
+function PanneauMorceau({ plan }: { plan: Plan }) {
+  const enLecture = useAudio((e) => e.enLecture)
+  const fini = useAudio((e) => e.morceauFini)
+  const { jouerMorceau, arreter, quitterMorceau } = useAudio.getState()
+  const [section, setSection] = useState(plan.sections[0].nom)
+  const tete = useRef<HTMLDivElement>(null)
+  const temps = useRef<HTMLSpanElement>(null)
+  const instruments = INSTRUMENTS.filter((i) => plan.pistes[i])
+  const secondesParMesure = (plan.secondes - 1.5) / plan.mesures
+
+  // Tête de lecture et chrono mis à jour à chaque image, sans redessiner React ; seul le nom de
+  // la section passe par l'état (il change toutes les 10 s environ).
+  useEffect(() => {
+    let id = 0
+    const boucle = () => {
+      const h = lireHorloge()
+      const st = useAudio.getState()
+      const mesures = h.enLecture ? h.pas / 16 : st.morceauFini ? plan.mesures : 0
+      const m = Math.min(mesures, plan.mesures)
+      tete.current?.style.setProperty('left', `${(m / plan.mesures) * 100}%`)
+      if (temps.current) temps.current.textContent = `${minutes(m * secondesParMesure)} / ${minutes(plan.secondes)}`
+      const s = st.morceauFini ? null : sectionA(plan, Math.floor(m))
+      setSection(st.morceauFini ? 'Fin' : s?.nom ?? plan.sections[0].nom)
+      id = requestAnimationFrame(boucle)
+    }
+    id = requestAnimationFrame(boucle)
+    return () => cancelAnimationFrame(id)
+  }, [plan, secondesParMesure])
+
   return (
-    <div className="voile" role="dialog" aria-modal="true" aria-labelledby="avis-titre" onClick={fermer}>
-      <div className="avis" onClick={(e) => e.stopPropagation()}>
-        <h2 id="avis-titre">Ton mélange est prêt</h2>
-        <p>
-          {noms.length > 1 ? `${noms.slice(0, -1).join(', ')} et ${noms[noms.length - 1]} jouent ensemble.` : `${noms[0]} joue.`} La fabrication du clip (morceau d'une minute, caméra, export vidéo) arrive aux prochaines étapes du prototype.
-        </p>
-        <button className="bouton neon large" onClick={fermer} autoFocus>
-          Continuer à composer
+    <>
+      <div className="panneau-titre">
+        <div>
+          <h2>
+            Ton morceau <em>· {section}</em>
+          </h2>
+          <p>
+            <span ref={temps}>0:00 / {minutes(plan.secondes)}</span>
+          </p>
+        </div>
+      </div>
+      <div className="frise" role="img" aria-label={`Structure : ${plan.sections.map((s) => s.nom).join(', ')}`}>
+        <div className="frise-sections" style={{ gridTemplateColumns: `repeat(${plan.mesures}, 1fr)` }}>
+          {plan.sections.map((s) => (
+            <span key={s.id} style={{ gridColumn: `${s.debut + 1} / ${s.fin + 1}` }} className={section === s.nom ? 'active' : ''}>
+              {s.nom}
+            </span>
+          ))}
+        </div>
+        <div className="frise-pistes">
+          {instruments.map((inst) => (
+            <div key={inst} className="frise-ligne" style={{ gridTemplateColumns: `repeat(${plan.mesures}, 1fr)`, ['--c' as string]: robotDe(inst).c.neon }} title={NOMS_INSTRUMENTS[inst]}>
+              {Array.from({ length: plan.mesures }, (_, m) => {
+                const joue = m === plan.accordFinal.mesure ? plan.accordFinal.instruments.includes(inst) : jouentA(plan, m).includes(inst)
+                return <i key={m} className={joue ? 'joue' : ''} />
+              })}
+            </div>
+          ))}
+          <div className="frise-tete" ref={tete} />
+        </div>
+      </div>
+      <div className="rangee-finale">
+        <button className="bouton contour" onClick={quitterMorceau}>
+          Revenir au studio
+        </button>
+        <button className="bouton neon generer" onClick={() => (enLecture ? arreter() : jouerMorceau())}>
+          {enLecture ? <IconePause /> : <IconeLecture />}
+          {enLecture ? 'Arrêter' : fini ? 'Rejouer' : 'Écouter le morceau'}
         </button>
       </div>
-    </div>
+      <p className="note-etape">Caméra et export vidéo : prochaines étapes du prototype.</p>
+    </>
   )
 }
 
@@ -222,7 +292,8 @@ export function Createur() {
   const hex = NEONS[neon].hex
   const [qualite, setQualite] = useState<NiveauQualite>(qualiteInitiale)
   const [auto, setAuto] = useState(false)
-  const [avis, setAvis] = useState(false)
+  const morceau = useAudio((e) => e.morceau)
+  const jouerMorceau = useAudio((e) => e.jouerMorceau)
   const vide = INSTRUMENTS.every((i) => !pistes[i].boucle)
 
   // Baisse automatique de qualité si l'appareil peine (sauf qualité imposée dans l'adresse).
@@ -255,7 +326,17 @@ export function Createur() {
   }, [])
 
   // Ombres de contact figées (téléphone) : recalculées une fois les entrées et sorties terminées.
-  const presents = INSTRUMENTS.filter((i) => pistes[i].boucle).join()
+  // En mode morceau, les musiciens entrent et sortent selon le plan : on suit qui est sur scène.
+  const [presentsMorceau, setPresentsMorceau] = useState('')
+  useEffect(() => {
+    if (!morceau) return
+    const id = setInterval(() => {
+      const pas = lireHorloge().pas
+      setPresentsMorceau(INSTRUMENTS.filter((i) => presentA(morceau, i, pas, moteur.morceauFini)).join())
+    }, 400)
+    return () => clearInterval(id)
+  }, [morceau])
+  const presents = morceau ? presentsMorceau : INSTRUMENTS.filter((i) => pistes[i].boucle).join()
   const [cleOmbres, setCleOmbres] = useState(presents)
   useEffect(() => {
     const id = setTimeout(() => setCleOmbres(presents), 900)
@@ -280,26 +361,36 @@ export function Createur() {
       </header>
 
       <div className="bas-createur" ref={bas}>
-        <RangeeInstruments />
-        <section className={'panneau' + (panneauMusicien === 'chant' ? ' panneau-chant' : '')} aria-live="polite">
-          {panneauMusicien ? (
+        {!morceau && <RangeeInstruments />}
+        <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>
+          {morceau ? (
+            <PanneauMorceau plan={morceau} />
+          ) : panneauMusicien ? (
             <PanneauMusicien inst={panneauMusicien} />
           ) : (
             <div className="panneau-accueil">
               <p className="consigne">{vide ? 'Choisis un instrument pour faire entrer un musicien.' : 'Touche un instrument pour changer sa boucle, ou ajoute un musicien.'}</p>
             </div>
           )}
-          <div className="rangee-finale">
-            <BoutonSurprise />
-            <button className="bouton neon generer" disabled={vide} onClick={() => setAvis(true)}>
-              Générer le clip
-            </button>
-          </div>
+          {!morceau && (
+            <div className="rangee-finale">
+              <BoutonSurprise />
+              <button
+                className="bouton neon generer"
+                disabled={vide || INSTRUMENTS.every((i) => !pistes[i].boucle || pistes[i].coupe)}
+                onClick={() => {
+                  useStudio.getState().selectionner(null)
+                  jouerMorceau()
+                }}
+              >
+                Générer le clip
+              </button>
+            </div>
+          )}
         </section>
       </div>
 
       {DIAGNOSTIC && <Diagnostic qualite={qualite} auto={auto} changer={() => (setAuto(false), setQualite((q) => ORDRE[(ORDRE.indexOf(q) + 1) % ORDRE.length]))} />}
-      {avis && <AvisClip fermer={() => setAvis(false)} />}
     </div>
   )
 }

@@ -96,11 +96,14 @@ try {
 
   console.log('Générer le clip')
   await toucher(bouton('Générer le clip'))
-  verifier(await page.getByRole('dialog').isVisible(), 'la fenêtre du clip s\'ouvre')
+  await page.getByRole('heading', { name: /Ton morceau/ }).waitFor({ timeout: 5000 }).catch(() => {})
+  verifier(await page.getByRole('heading', { name: /Ton morceau/ }).isVisible(), 'le morceau arrangé démarre (panneau « Ton morceau »)')
   const duree = (Date.now() - debut) / 1000
   verifier(touchers <= 6, `mélange complet et clip demandé en ${touchers} touchers (${duree.toFixed(0)} s pour le script, avec les attentes)`)
   await capture('4-generer')
-  await toucher(bouton('Continuer à composer'))
+  await attendre(1500)
+  await toucher(bouton('Revenir au studio'))
+  verifier(await bouton(/^Chant/).isVisible(), 'retour au studio : les instruments réapparaissent')
 
   console.log('Ergonomie au doigt')
   await toucher(bouton(/^Chant/))

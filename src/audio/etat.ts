@@ -3,6 +3,7 @@ import { create } from 'zustand'
 import { INSTRUMENTS, bouclesDe, type Instrument } from './catalogue'
 import { moteur, VOLUMES_DEFAUT } from './moteur'
 import type { EffetVoix } from './instruments'
+import { arranger, type Plan } from '../director/arrangeur'
 
 interface EtatPiste {
   boucle: string | null
@@ -15,6 +16,9 @@ interface EtatAudio {
   enLecture: boolean
   pistes: Record<Instrument, EtatPiste>
   effetVoix: EffetVoix
+  /** Morceau arrangé en cours d'écoute (null = composition). */
+  morceau: Plan | null
+  morceauFini: boolean
   lancer(): Promise<void>
   arreter(): void
   choisirBoucle(inst: Instrument, id: string | null): void
@@ -25,6 +29,10 @@ interface EtatAudio {
   ajouterInstrument(inst: Instrument): Promise<void>
   /** Remplace d'un coup toutes les boucles (Surprends-moi) ; tout change à la même mesure. */
   appliquerMelange(m: Record<Instrument, string | null>): Promise<void>
+  /** Arrange les pistes audibles en un morceau d'une minute et le joue depuis le début. */
+  jouerMorceau(): Promise<void>
+  /** Revient à la composition (à l'arrêt), avec les boucles choisies. */
+  quitterMorceau(): void
 }
 
 const pistesInitiales = Object.fromEntries(INSTRUMENTS.map((i) => [i, { boucle: null, coupe: false, volume: 0 }])) as Record<Instrument, EtatPiste>
@@ -37,6 +45,8 @@ export const useAudio = create<EtatAudio>((set, get) => ({
   enLecture: false,
   pistes: pistesInitiales,
   effetVoix: 'aucun',
+  morceau: null,
+  morceauFini: false,
 
   lancer() {
     // Un seul démarrage à la fois : plusieurs touchers rapides ne doivent pas lancer deux fois la musique.
@@ -88,6 +98,30 @@ export const useAudio = create<EtatAudio>((set, get) => ({
   async appliquerMelange(m) {
     for (const inst of INSTRUMENTS) if (get().pistes[inst].boucle !== m[inst]) get().choisirBoucle(inst, m[inst])
     if (!get().enLecture) await get().lancer()
+  },
+  async jouerMorceau() {
+    const choix = Object.fromEntries(INSTRUMENTS.map((i) => [i, get().pistes[i].coupe ? null : get().pistes[i].boucle]))
+    if (!Object.values(choix).some(Boolean)) return
+    if (lancement) await lancement
+    if (!get().pret) {
+      // Initialise le moteur sans lancer la composition.
+      await moteur.initialiser()
+      for (const inst of INSTRUMENTS) {
+        const p = get().pistes[inst]
+        if (p.boucle) moteur.choisirBoucle(inst, p.boucle)
+        moteur.couper(inst, p.coupe)
+      }
+      moteur.choisirEffetVoix(get().effetVoix)
+      set({ pret: true })
+    }
+    // On garde le même arrangement quand on rejoue le morceau.
+    const plan = get().morceau ?? arranger(choix)
+    moteur.jouerMorceau(plan, () => set({ enLecture: false, morceauFini: true }))
+    set({ morceau: plan, morceauFini: false, enLecture: true })
+  },
+  quitterMorceau() {
+    moteur.quitterMorceau()
+    set({ morceau: null, morceauFini: false, enLecture: false })
   },
   choisirEffetVoix(effetVoix) {
     if (get().pret) moteur.choisirEffetVoix(effetVoix)
