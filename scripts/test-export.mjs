@@ -4,7 +4,7 @@
 // Vérifie : fabrication avec barre de progression, fichier MP4 lisible partout (H.264 + AAC,
 // 1080 × 1920, 30 images/s), image et son présents, téléchargement, annulation, retour à la scène.
 import { createRequire } from 'node:module'
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn, spawnSync, execFileSync } from 'node:child_process'
 import { mkdirSync, statSync } from 'node:fs'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -43,7 +43,7 @@ try {
   const tailleAvant = await page.evaluate(() => [window.__gl.domElement.width, window.__gl.domElement.height])
 
   console.log('Annulation')
-  await page.evaluate(() => (window.__dureeMaxExport = 20))
+  await page.evaluate(() => (window.__dureeMaxExport = 8))
   await page.getByRole('button', { name: 'Créer la vidéo' }).click()
   await page.waitForFunction(() => (window.__studio.useExport.getState().progres?.image ?? 0) > 15, null, { timeout: 120000 })
   await page.getByRole('button', { name: 'Annuler' }).click()
@@ -92,9 +92,8 @@ try {
   verifier(a?.codec_name === 'aac' && Number(a.sample_rate) === 48000 && a.channels === 2, `son AAC stéréo 48 kHz (${a?.codec_name} ${a?.profile ?? ''}, ${a?.sample_rate} Hz, ${a?.channels} voies)`)
   verifier(Math.abs(duree - attendue) < 0.15, `durée ${duree.toFixed(2)} s (attendue ${attendue.toFixed(2)} s)`)
   // Le son n'est pas muet.
-  const volume = execFileSync('ffmpeg', ['-v', 'info', '-i', fichier, '-af', 'volumedetect', '-vn', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString() + ''
-  const sortieFfmpeg = (() => { try { return execFileSync('ffmpeg', ['-hide_banner', '-i', fichier, '-af', 'volumedetect', '-vn', '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8' }) } catch (e) { return String(e.stderr) } })()
-  void volume
+  // ffmpeg écrit la mesure du volume sur sa sortie d'erreur.
+  const sortieFfmpeg = spawnSync('ffmpeg', ['-hide_banner', '-i', fichier, '-af', 'volumedetect', '-vn', '-f', 'null', '-'], { encoding: 'utf8' }).stderr
   const moyen = Number((/mean_volume: (-?[\d.]+)/.exec(sortieFfmpeg) ?? [])[1])
   verifier(moyen > -40, `le son est bien là (volume moyen ${moyen} dB)`)
   // Images : extraites puis mesurées (luminosité moyenne), non noires et différentes entre elles.

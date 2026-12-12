@@ -118,37 +118,50 @@ export async function exporterClip(o: OptionsExport): Promise<Blob> {
   }
   await document.fonts?.load('300 46px Inter').catch(() => {})
 
-  // 1. Le son (≈ 15 % du temps sur un téléphone).
-  o.surProgres({ etape: 'son', fraction: 0.02 })
-  const audio = await rendreSonMorceau(o.plan, o.son, duree)
-  abandon()
-
-  // 2. Préparation de l'encodage.
-  const sortie = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
-  const video = new CanvasSource(o.toile, { codec: 'avc', bitrate: DEBIT_VIDEO, keyFrameInterval: 2 })
-  sortie.addVideoTrack(video, { frameRate: IMAGES_PAR_SECONDE })
-  const piste = new AudioBufferSource({ codec: await codecSon(), bitrate: DEBIT_SON })
-  sortie.addAudioTrack(piste)
-  await sortie.start()
-  await piste.add(audio)
-  o.surProgres({ etape: 'son', fraction: 0.12 })
-
-  // 3. Les images : la scène est rendue en 1080×1920, image après image, à l'instant voulu.
+  // La scène 3D cesse de s'afficher en continu : tout le processeur va à la fabrication.
   const gl = etat.gl
   const avant = { dpr: gl.getPixelRatio(), largeur: etat.size.width, hauteur: etat.size.height, boucle: etat.frameloop, fini: moteur.morceauFini }
-  const ctx = o.toile.getContext('2d')!
-  // Le temps de la scène 3D continue depuis sa valeur actuelle (sinon le premier pas serait négatif).
-  const origine = etat.clock.elapsedTime + 1
-  const plan = o.plan
-  moteur.niveauImpose = (inst) => {
-    const m = lireHorloge().mesure
-    const jouent = m === plan.accordFinal.mesure ? plan.accordFinal.instruments : jouentA(plan, m)
-    return jouent.includes(inst) ? 0.55 : 0
-  }
   etat.setFrameloop('never')
-  gl.setPixelRatio(1)
-  gl.setSize(LARGEUR, HAUTEUR, false)
+  const plan = o.plan
+  const sortie = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() })
   try {
+    // 1. Le son, rendu hors ligne.
+    // Le navigateur ne dit pas où en est ce calcul : la barre avance doucement d'après une estimation
+    // (≈ un tiers de la durée du clip), sans jamais dépasser l'étape suivante.
+    const debutSon = performance.now()
+    const estimation = duree * 0.35
+    const minuterie = setInterval(() => {
+      const t = (performance.now() - debutSon) / 1000
+      o.surProgres({ etape: 'son', fraction: 0.02 + 0.09 * (1 - Math.exp(-t / estimation)) })
+    }, 250)
+    let audio: AudioBuffer
+    try {
+      audio = await rendreSonMorceau(plan, o.son, duree)
+    } finally {
+      clearInterval(minuterie)
+    }
+    abandon()
+
+    // 2. Préparation de l'encodage.
+    const video = new CanvasSource(o.toile, { codec: 'avc', bitrate: DEBIT_VIDEO, keyFrameInterval: 2 })
+    sortie.addVideoTrack(video, { frameRate: IMAGES_PAR_SECONDE })
+    const piste = new AudioBufferSource({ codec: await codecSon(), bitrate: DEBIT_SON })
+    sortie.addAudioTrack(piste)
+    await sortie.start()
+    await piste.add(audio)
+    o.surProgres({ etape: 'son', fraction: 0.12 })
+
+    // 3. Les images : la scène est rendue en 1080×1920, image après image, à l'instant voulu.
+    const ctx = o.toile.getContext('2d')!
+    // Le temps de la scène 3D continue depuis sa valeur actuelle (sinon le premier pas serait négatif).
+    const origine = etat.clock.elapsedTime + 1
+    moteur.niveauImpose = (inst) => {
+      const m = lireHorloge().mesure
+      const jouent = m === plan.accordFinal.mesure ? plan.accordFinal.instruments : jouentA(plan, m)
+      return jouent.includes(inst) ? 0.55 : 0
+    }
+    gl.setPixelRatio(1)
+    gl.setSize(LARGEUR, HAUTEUR, false)
     const debut = performance.now()
     for (let i = 0; i < nbImages; i++) {
       abandon()
