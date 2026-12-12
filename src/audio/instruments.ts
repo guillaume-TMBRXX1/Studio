@@ -4,7 +4,7 @@ import * as Tone from 'tone'
 import type { Instrument } from './catalogue'
 import type { Evenement } from './motifs'
 
-import type { EffetVoix } from './voix'
+import type { EffetVoix, Syllabe } from './voix'
 export { EFFETS_VOIX, type EffetVoix } from './voix'
 
 export interface SynthPiste {
@@ -100,7 +100,23 @@ function piano(): SynthPiste {
   }
 }
 
-/** Voix synthétique « aah » (formants) + chaîne d'effets de voix. */
+/**
+ * Formants des voyelles : trois résonances [fréquence, gain] qui donnent le timbre « a » ou « ou ».
+ * Une consonne est imitée par un départ sur d'autres formants qui glissent vite vers la voyelle.
+ */
+type Formants = [number, number][]
+const VOYELLES: Record<'a' | 'u', Formants> = {
+  a: [[800, 1], [1150, 0.6], [2900, 0.25]],
+  u: [[330, 1], [720, 0.35], [2500, 0.08]],
+}
+const SYLLABES_VOIX: Record<Syllabe, { voyelle: 'a' | 'u'; consonne?: Formants; glisse?: number; attaque: number }> = {
+  ah: { voyelle: 'a', attaque: 0.06 },
+  ou: { voyelle: 'u', attaque: 0.07 },
+  la: { voyelle: 'a', consonne: [[360, 1], [1300, 0.45], [2700, 0.2]], glisse: 0.07, attaque: 0.025 },
+  da: { voyelle: 'a', consonne: [[300, 1], [1700, 0.4], [2600, 0.2]], glisse: 0.035, attaque: 0.008 },
+}
+
+/** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
   // Effets, du premier au dernier : hauteur → robot → écho → cathédrale.
@@ -112,15 +128,11 @@ function chant(): SynthPiste {
   const formants = new Tone.Gain(1).connect(hauteur)
   // Trois filtres en parallèle imitent les formants de la voyelle « a ».
   const entree = new Tone.Gain(1)
-  const filtres = [
-    [800, 6, 1],
-    [1150, 8, 0.6],
-    [2900, 10, 0.25],
-  ].map(([f, q, g]) => {
+  const filtres = VOYELLES.a.map(([f, g], k) => {
     const gain = new Tone.Gain(g * 3).connect(formants)
-    const filtre = new Tone.Filter({ frequency: f, Q: q, type: 'bandpass' }).connect(gain)
+    const filtre = new Tone.Filter({ frequency: f, Q: [6, 8, 10][k], type: 'bandpass' }).connect(gain)
     entree.connect(filtre)
-    return [filtre, gain]
+    return [filtre, gain] as const
   })
   const vibrato = new Tone.Vibrato({ frequency: 5.2, depth: 0.08 }).connect(entree)
   const voix = new Tone.MonoSynth({
@@ -134,7 +146,21 @@ function chant(): SynthPiste {
 
   return {
     sortie,
-    jouer: (ev, t, d) => voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite),
+    jouer: (ev, t, d) => {
+      // Syllabe de la note : départ sur la consonne, puis glissement vers la voyelle.
+      const s = SYLLABES_VOIX[(ev.son as Syllabe) ?? 'ah'] ?? SYLLABES_VOIX.ah
+      filtres.forEach(([filtre, gain], k) => {
+        const [f, g] = VOYELLES[s.voyelle][k]
+        filtre.frequency.cancelScheduledValues(t)
+        if (s.consonne) {
+          filtre.frequency.setValueAtTime(s.consonne[k][0], t)
+          filtre.frequency.linearRampToValueAtTime(f, t + (s.glisse ?? 0.05))
+        } else filtre.frequency.setValueAtTime(f, t)
+        gain.gain.setValueAtTime(g * 3, t)
+      })
+      voix.envelope.attack = s.attaque
+      voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite)
+    },
     pret: reverb.ready,
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0

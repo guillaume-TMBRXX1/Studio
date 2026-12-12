@@ -143,3 +143,24 @@ export function IconeSortie() {
     </svg>
   )
 }
+
+/** Crayon : composer sa mélodie. */
+export function IconeCrayon() {
+  return (
+    <svg viewBox="0 0 24 24" {...trait}>
+      <path d="M5 19l1-4L15.5 5.5a2.1 2.1 0 013 3L9 18l-4 1z" />
+      <path d="M13.5 7.5l3 3" />
+    </svg>
+  )
+}
+
+/** Gomme : effacer la grille. */
+export function IconeGomme() {
+  return (
+    <svg viewBox="0 0 24 24" {...trait}>
+      <path d="M9 19.5h10" />
+      <path d="M5.2 14.8l8.6-8.6a2 2 0 012.8 0l2.2 2.2a2 2 0 010 2.8L12.2 17.8a2 2 0 01-1.4.6H8.6a2 2 0 01-1.4-.6l-2-2a2 2 0 010-1z" />
+      <path d="M9.5 10.5l5 5" />
+    </svg>
+  )
+}

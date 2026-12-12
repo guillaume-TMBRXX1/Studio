@@ -83,7 +83,7 @@ function chant(m: MotifChant): Evenement[] {
       let n = 1
       while (jetons[i + n] === '-') n++
       // 8 croches par mesure : une croche = 2 pas.
-      ev.push({ pas: mesure * PAS_PAR_MESURE + i * 2, duree: n * 2, notes: [j], velocite: 0.85 })
+      ev.push({ pas: mesure * PAS_PAR_MESURE + i * 2, duree: n * 2, notes: [j], velocite: 0.85, son: m.syllabe ?? 'ah' })
     })
   })
   return ev

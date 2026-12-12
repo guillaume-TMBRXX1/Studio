@@ -74,7 +74,7 @@ try {
   const apres = await pistes()
   const presents = Object.entries(apres).filter(([, p]) => p.boucle).map(([i]) => i)
   verifier(presents.length >= 3 && apres.batterie.boucle && apres.basse.boucle, `un groupe complet entre en scène (${presents.join(', ')})`)
-  const enScene = await page.evaluate(() => Object.values(window.__anim).filter((a) => a.etat === 'joue' || a.etat === 'entree').length)
+  const enScene = await page.evaluate(() => Object.values(window.__anim).filter((a) => ['joue', 'entree', 'attente'].includes(a.etat)).length)
   verifier(enScene === presents.length, `chaque instrument a son musicien sur scène (${enScene})`)
   await attendre(1500)
   await capture('3-surprise')
@@ -101,6 +101,50 @@ try {
   })
   verifier(regles.fautes === 0, `500 mélanges respectent les règles (batterie + basse, énergies proches, pas deux arpèges) — tailles ${JSON.stringify(regles.tailles)}`)
   verifier(regles.identiques === 0, 'jamais deux fois de suite le même mélange')
+
+  console.log('Ma mélodie (chant)')
+  await toucher(bouton(/^Chant/)).catch(() => {})
+  touchers--
+  await page.getByRole('radio', { name: /Ma mélodie/ }).tap()
+  await page.getByRole('dialog', { name: 'Ma mélodie' }).waitFor({ timeout: 5000 })
+  verifier(await page.evaluate(() => window.__studio.useAudio.getState().pistes.chant.boucle?.startsWith('ma-melodie-')), 'Mellow chante la mélodie du visiteur (déjà proposée à la première visite)')
+  await bouton('Effacer').tap()
+  await attendre(300)
+  const zone = await page.locator('.cases').first().boundingBox()
+  await page.mouse.move(zone.x + zone.width / 16, zone.y + zone.height * 0.25)
+  await page.mouse.down()
+  for (let c = 1; c <= 3; c++) await page.mouse.move(zone.x + (zone.width / 8) * (c + 0.5), zone.y + zone.height * 0.6)
+  await page.mouse.up()
+  await attendre(400)
+  const premiere = await page.evaluate(() => JSON.parse(localStorage.getItem('studio.melodie')).mesures[0].join(' '))
+  verifier(premiere === 'C5 - - - . . . .', `poser une note et glisser la tient sur 4 croches (« ${premiere} »)`)
+  await page.getByRole('button', { name: 'Ou', exact: true }).tap()
+  await attendre(300)
+  verifier(await page.evaluate(() => window.__studio.catalogue.boucle(window.__studio.useAudio.getState().pistes.chant.boucle).motif.syllabe === 'ou'), 'syllabe « Ou » appliquée à la voix')
+  const reglesMelodie = await page.evaluate(() => {
+    const { proposerMelodie, NOTES, estDansAccord } = window.__studio.melodie
+    let fautes = 0, horsGamme = 0, finsCourtes = 0, differentes = new Set()
+    for (let k = 0; k < 300; k++) {
+      const m = proposerMelodie('la')
+      differentes.add(JSON.stringify(m.mesures))
+      m.mesures.forEach((l, mesure) => l.forEach((j, i) => {
+        if (j === '.' || j === '-') return
+        if (!NOTES.includes(j)) horsGamme++
+        if (i % 4 === 0 && !estDansAccord(j, mesure)) fautes++
+      }))
+      const fin = m.mesures[3]
+      const derniere = fin.map((j, i) => (j !== '.' && j !== '-' ? i : -1)).filter((i) => i >= 0).pop()
+      let n = 1
+      while (fin[derniere + n] === '-') n++
+      if (n < 3) finsCourtes++
+    }
+    return { fautes, horsGamme, finsCourtes, differentes: differentes.size }
+  })
+  verifier(reglesMelodie.fautes === 0 && reglesMelodie.horsGamme === 0, `« Proposer » : 300 mélodies, temps forts sur les notes de l'accord, rien hors de la gamme`)
+  verifier(reglesMelodie.finsCourtes === 0 && reglesMelodie.differentes > 250, `elles finissent sur une note tenue et sont variées (${reglesMelodie.differentes} différentes)`)
+  await page.screenshot({ path: 'scripts/captures/createur-melodie.png' })
+  await bouton('Terminé').tap()
+  verifier(!(await page.getByRole('dialog', { name: 'Ma mélodie' }).isVisible()), '« Terminé » referme l\'éditeur')
 
   console.log('Couleur des néons')
   await toucher(page.getByRole('radio', { name: 'Néons rose' }))

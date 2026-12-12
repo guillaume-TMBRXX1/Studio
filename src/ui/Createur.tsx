@@ -24,8 +24,11 @@ import type { Cadre } from '../scene/CameraRealisee'
 import { useExport } from '../export/etatExport'
 import { enregistreurPlateforme, messageRefus, peutPartagerFichier, telechargerFichier } from '../export/enregistrer'
 import { useStudio } from './etatStudio'
+import { useMelodie } from './etatMelodie'
+import { EditeurMelodie } from './EditeurMelodie'
+import { estMaMelodie } from '../director/melodie'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
@@ -182,6 +185,12 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
         </div>
       </div>
       <div className="boucles defilant" role="radiogroup" aria-label={`Boucles de ${NOMS_INSTRUMENTS[inst].toLowerCase()}`}>
+        {inst === 'chant' && (
+          <button role="radio" aria-checked={estMaMelodie(piste.boucle)} className={'boucle ma-melodie' + (estMaMelodie(piste.boucle) ? ' active' : '')} onClick={() => useMelodie.getState().ouvrir()}>
+            <IconeCrayon />
+            Ma mélodie
+          </button>
+        )}
         {bouclesDe(inst).map((b) => (
           <button key={b.id} role="radio" aria-checked={piste.boucle === b.id} className={'boucle' + (piste.boucle === b.id ? ' active' : '')} onClick={() => choisirBoucle(inst, b.id)}>
             {piste.boucle === b.id && <span className="point" />}
@@ -577,6 +586,12 @@ export function Createur() {
   const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette).nom}` : '') : ''
 
   const panneauMusicien = selection && pistes[selection].boucle ? selection : null
+  // Éditeur de mélodie : ouvert depuis le panneau du chant ; refermé si Mellow sort ou si le morceau démarre.
+  const editeurOuvert = useMelodie((e) => e.ouvert)
+  const melodieVisible = editeurOuvert && !morceau && !!pistes.chant.boucle
+  useEffect(() => {
+    if (editeurOuvert && (morceau || !pistes.chant.boucle)) useMelodie.getState().fermer()
+  }, [editeurOuvert, morceau, pistes.chant.boucle])
   return (
     <div className="createur" style={{ ['--neon' as string]: hex }}>
       <div className="zone-scene">
@@ -605,33 +620,39 @@ export function Createur() {
           </header>
 
           <div className="bas-createur entree-douce" ref={bas}>
-            {!morceau && <RangeeInstruments />}
-            <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>
-              {morceau ? (
-                <PanneauMorceau plan={morceau} />
-              ) : panneauMusicien ? (
-                <PanneauMusicien inst={panneauMusicien} />
-              ) : (
-                <div className="panneau-accueil">
-                  <p className="consigne">{vide ? 'Choisis un instrument pour faire entrer un musicien.' : 'Touche un instrument pour changer sa boucle, ou ajoute un musicien.'}</p>
-                </div>
-              )}
-              {!morceau && (
-                <div className="rangee-finale">
-                  <BoutonSurprise />
-                  <button
-                    className="bouton neon generer"
-                    disabled={vide || INSTRUMENTS.every((i) => !pistes[i].boucle || pistes[i].coupe)}
-                    onClick={() => {
-                      useStudio.getState().selectionner(null)
-                      jouerMorceau()
-                    }}
-                  >
-                    Générer le clip
-                  </button>
-                </div>
-              )}
-            </section>
+            {!morceau && !melodieVisible && <RangeeInstruments />}
+            {melodieVisible ? (
+              <section className="panneau">
+                <EditeurMelodie />
+              </section>
+            ) : (
+              <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>
+                {morceau ? (
+                  <PanneauMorceau plan={morceau} />
+                ) : panneauMusicien ? (
+                  <PanneauMusicien inst={panneauMusicien} />
+                ) : (
+                  <div className="panneau-accueil">
+                    <p className="consigne">{vide ? 'Choisis un instrument pour faire entrer un musicien.' : 'Touche un instrument pour changer sa boucle, ou ajoute un musicien.'}</p>
+                  </div>
+                )}
+                {!morceau && (
+                  <div className="rangee-finale">
+                    <BoutonSurprise />
+                    <button
+                      className="bouton neon generer"
+                      disabled={vide || INSTRUMENTS.every((i) => !pistes[i].boucle || pistes[i].coupe)}
+                      onClick={() => {
+                        useStudio.getState().selectionner(null)
+                        jouerMorceau()
+                      }}
+                    >
+                      Générer le clip
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
           </div>
 
         </>
