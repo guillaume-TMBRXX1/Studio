@@ -28,7 +28,7 @@ page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
 const capture = (nom) => page.screenshot({ path: `scripts/captures/morceau-${nom}.png` })
 
 try {
-  await page.goto(`${BASE}/?qualite=basse`)
+  await page.goto(`${BASE}/?qualite=basse&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
 
   console.log('Arrangeur (toutes les combinaisons de 1 à 5 instruments, 20 tirages chacune)')

@@ -4,8 +4,7 @@ import * as Tone from 'tone'
 import { INSTRUMENTS, MESURES, TEMPO, boucle, type Instrument } from './catalogue'
 import { evenements, evenementsFinal, enTemps, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
-import type { Plan } from '../director/arrangeur'
-import { idFinal } from '../director/partitions'
+import { boucleA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
 
 export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -5, guitare: -9, piano: -8, chant: -6 }
@@ -283,11 +282,7 @@ class MoteurAudio {
     const info = plan.pistes[inst]
     const niveau = this.niveau(inst)
     const h = lireHorloge()
-    let id: string | null = null
-    if (info && h.enLecture) {
-      if (h.mesure >= plan.accordFinal.mesure) id = plan.accordFinal.instruments.includes(inst) ? idFinal(info.boucle) : null
-      else if (info.segments.some((s) => h.mesure >= s.debut && h.mesure < s.fin)) id = info.boucle
-    }
+    const id = info && h.enLecture ? boucleA(plan, inst, h.mesure) : null
     return { boucle: id, entree: 0, coupe: p.canal.mute, niveau }
   }
 

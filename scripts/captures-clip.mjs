@@ -19,7 +19,7 @@ const page = await ctx.newPage()
 const erreurs = []
 page.on('pageerror', (e) => erreurs.push(e.message))
 try {
-  await page.goto(`${BASE}/?qualite=${process.env.QUALITE ?? 'basse'}`)
+  await page.goto(`${BASE}/?qualite=${process.env.QUALITE ?? 'basse'}&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
   await page.getByRole('button', { name: /^Batterie/ }).click()
   await page.evaluate(() => {

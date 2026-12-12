@@ -28,7 +28,7 @@ page.on('pageerror', (e) => erreurs.push(e.message))
 page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
 
 try {
-  await page.goto(`${BASE}/?qualite=basse`)
+  await page.goto(`${BASE}/?qualite=basse&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
 
   console.log('Réalisateur (toutes les combinaisons de 1 à 5 instruments, 10 tirages chacune)')

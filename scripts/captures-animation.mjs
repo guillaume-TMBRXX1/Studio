@@ -20,7 +20,7 @@ const page = await nav.newPage({ viewport: { width: 900, height: 700 } })
 const erreurs = []
 page.on('pageerror', (e) => erreurs.push(e.message))
 try {
-  await page.goto(`${BASE}/?qualite=basse`)
+  await page.goto(`${BASE}/?qualite=basse&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
   await page.getByRole('button', { name: /^Batterie/ }).click()
   await page.evaluate(() => {

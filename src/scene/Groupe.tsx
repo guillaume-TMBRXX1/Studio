@@ -6,7 +6,7 @@ import { useFrame } from '@react-three/fiber'
 import { MatieresRiches, Robot, ROBOTS, type RefsRobot } from '../characters/robots'
 import { INSTRUMENTS, type Instrument } from '../audio/catalogue'
 import { useAudio } from '../audio/etat'
-import { moteur } from '../audio/moteur'
+import { sourceMusique } from '../director/source'
 import { lireHorloge, type Horloge } from '../director/horloge'
 import { Animateur, type ExtrasChant } from '../director/animateur'
 import { presentA } from '../director/arrangeur'
@@ -51,7 +51,7 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   // recalculé à chaque image (voir presentA).
   const present = useAudio((e) => e.pistes[instrument].boucle !== null)
   const [monte, setMonte] = useState(present)
-  if (present && !moteur.morceau && !monte) setMonte(true)
+  if (present && !sourceMusique().morceau && !monte) setMonte(true)
 
   const refs = useMemo<RefsRobot>(() => ({}), [])
   const extras = useMemo<ExtrasChant>(() => ({ anneaux: [], aura: null }), [])
@@ -62,14 +62,15 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
 
   useFrame((etat, dt) => {
     const h = horloge(etat.gl.info.render.frame)
-    const plan = moteur.morceau
-    const ici = plan ? presentA(plan, instrument, h.pas, moteur.morceauFini) : presentRef.current
+    const src = sourceMusique()
+    const plan = src.morceau
+    const ici = plan ? presentA(plan, instrument, h.pas, src.morceauFini) : presentRef.current
     if (!monte) {
       if (ici) setMonte(true)
       return
     }
     if (!racine.current) return
-    const reste = animateur.image(dt, ici, moteur.infoPiste(instrument), h, refs, racine.current, moteur.effetVoix, instrument === 'chant' ? extras : undefined)
+    const reste = animateur.image(dt, ici, src.infoPiste(instrument), h, refs, racine.current, src.effetVoix, instrument === 'chant' ? extras : undefined)
     suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure }
     if (!reste) setMonte(false)
   })

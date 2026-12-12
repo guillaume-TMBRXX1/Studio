@@ -32,7 +32,7 @@ const attendreEtat = async (id, voulu, max = 15000) => {
 }
 
 try {
-  await page.goto(`${BASE}/?qualite=basse`)
+  await page.goto(`${BASE}/?qualite=basse&accueil=0`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
 
   console.log('Gestes (calcul pur)')

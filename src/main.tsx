@@ -6,6 +6,9 @@ import '@fontsource/inter/500.css'
 import './ui/styles.css'
 import { App } from './ui/App'
 import './ui/accesTests'
+import { brancherClics } from './ui/clic'
+
+brancherClics()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

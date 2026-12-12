@@ -31,6 +31,19 @@ const capture = (nom) => page.screenshot({ path: `scripts/captures/createur-${no
 try {
   await page.goto(`${BASE}/?qualite=basse`)
   await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
+
+  console.log('Page d\'accueil')
+  verifier(await page.getByRole('heading', { name: /STUDIO/ }).isVisible(), 'titre STUDIO')
+  verifier((await page.getByRole('button').count()) === 1 && (await bouton('Créer mon clip').isVisible()), 'un seul bouton : « Créer mon clip »')
+  await page.waitForFunction(() => Object.values(window.__anim ?? {}).filter((a) => a.etat === 'joue').length >= 2, null, { timeout: 20000 }).catch(() => {})
+  const joueurs = await page.evaluate(() => Object.values(window.__anim).filter((a) => a.etat === 'joue').length)
+  verifier(joueurs >= 2, `le clip de démonstration tourne derrière (${joueurs} musiciens jouent)`)
+  verifier(await page.evaluate(() => window.__studio.moteur.morceau === null && !window.__studio.useAudio.getState().enLecture), 'sans son et sans toucher au moteur audio')
+  await capture('0-accueil')
+  await bouton('Créer mon clip').tap()
+  await page.getByText('Choisis un instrument pour faire entrer un musicien.').waitFor({ timeout: 5000 })
+  await page.waitForFunction(() => Object.values(window.__anim).every((a) => a.etat === 'absent'), null, { timeout: 5000 }).catch(() => {})
+  verifier(await page.evaluate(() => Object.values(window.__anim).every((a) => a.etat === 'absent')), '« Créer mon clip » : la démo s\'efface, le studio est vide')
   await attendre(800)
   let touchers = 0
   const toucher = async (loc) => { touchers++; await loc.tap() }

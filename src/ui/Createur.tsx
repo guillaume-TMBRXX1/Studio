@@ -1,4 +1,5 @@
 // Phases 4 et 5 : l'interface de création, puis l'écoute du morceau arrangé.
+// Phase 8 : page d'accueil (un clip de démonstration tourne derrière, un seul bouton « Créer mon clip »).
 // Parcours : couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
 // → choisir sa boucle parmi 10 → écouter → générer le clip. « Surprends-moi » compose un mélange entier.
 // « Générer le clip » arrange les boucles en un morceau d'une minute (src/director/arrangeur.ts).
@@ -16,6 +17,9 @@ import { moteur } from '../audio/moteur'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
+import { creerDemo, type Demo } from '../director/demo'
+import { sourceMusique, utiliserSource } from '../director/source'
+import { useFrame } from '@react-three/fiber'
 import { NOMS_PLANS, realiser } from '../director/realisateur'
 import type { Cadre } from '../scene/CameraRealisee'
 import { useExport } from '../export/etatExport'
@@ -437,6 +441,35 @@ function Diagnostic({ qualite, auto, changer }: { qualite: NiveauQualite; auto: 
   )
 }
 
+/** Fait avancer la démonstration de l'accueil à chaque image (avant que les musiciens ne bougent). */
+function HorlogeDemo({ demo }: { demo: Demo }) {
+  const debut = useRef<number | null>(null)
+  useFrame((etat) => {
+    debut.current ??= etat.clock.elapsedTime
+    demo.avancer(etat.clock.elapsedTime - debut.current)
+  }, -1)
+  return null
+}
+
+/** Page d'accueil : le clip de démonstration tourne derrière ; un seul bouton pour commencer. */
+function Accueil({ surCreer, sortie }: { surCreer: () => void; sortie: boolean }) {
+  return (
+    <div className={'accueil' + (sortie ? ' sortie' : '')}>
+      <h1 className="marque">
+        STUDIO<span className="point" aria-hidden="true" />
+      </h1>
+      <div className="accueil-bas">
+        <p className="accroche">Choisis tes musiciens et leurs boucles. Ils jouent ta musique, et tu repars avec ton clip.</p>
+        <button className="bouton neon creer" onClick={surCreer} autoFocus>
+          Créer mon clip
+        </button>
+      </div>
+    </div>
+  )
+}
+
+const ACCUEIL = new URLSearchParams(location.search).get('accueil') !== '0'
+
 export function Createur() {
   const neon = useStudio((e) => e.neon)
   const selection = useStudio((e) => e.selection)
@@ -447,6 +480,25 @@ export function Createur() {
   const morceau = useAudio((e) => e.morceau)
   const jouerMorceau = useAudio((e) => e.jouerMorceau)
   const vide = INSTRUMENTS.every((i) => !pistes[i].boucle)
+
+  // Accueil : la démonstration silencieuse remplace le moteur audio comme source de musique.
+  const [accueil, setAccueil] = useState(ACCUEIL)
+  const [sortieAccueil, setSortieAccueil] = useState(false)
+  const demo = useMemo(() => (accueil ? creerDemo() : null), [accueil])
+  useEffect(() => {
+    if (!demo) return
+    utiliserSource(demo)
+    return () => {
+      utiliserSource(null)
+      demo.arreter()
+    }
+  }, [demo])
+  const creer = () => {
+    setSortieAccueil(true)
+    setTimeout(() => setAccueil(false), 320)
+  }
+  // Morceau à l'écran : celui de la démo, ou celui que le visiteur a généré.
+  const morceauVu = demo ? demo.plan : morceau
 
   // Baisse automatique de qualité si l'appareil peine (sauf qualité imposée dans l'adresse).
   const ralentissement = () =>
@@ -462,6 +514,8 @@ export function Createur() {
   const bas = useRef<HTMLDivElement>(null)
   const [marges, setMarges] = useState<Marges>({ haut: 0, bas: 0 })
   const [cadre, setCadre] = useState<Cadre>({ x: 0, y: 0, w: 9, h: 16 })
+  // Accueil : le 9:16 de la démo au centre de l'écran, la scène continue tout autour.
+  const [cadreEcran, setCadreEcran] = useState<Cadre>({ x: 0, y: 0, w: 9, h: 16 })
   useEffect(() => {
     const mesurer = () => {
       const h = haut.current?.getBoundingClientRect()
@@ -469,6 +523,8 @@ export function Createur() {
       setMarges({ haut: h ? h.bottom : 0, bas: b ? window.innerHeight - b.top : 0 })
       // Cadre 9:16 du clip : entre le haut de l'écran et le panneau, sans passer sous le bouton Retour.
       const W = window.innerWidth, H = window.innerHeight
+      const plein = W / H < 9 / 16 ? { w: W, h: (W * 16) / 9 } : { w: (H * 9) / 16, h: H }
+      setCadreEcran({ x: Math.round((W - plein.w) / 2), y: Math.round((H - plein.h) / 2), w: Math.round(plein.w), h: Math.round(plein.h) })
       const bouton = haut.current?.querySelector('button')?.getBoundingClientRect()
       const dessus = bouton ? bouton.top : 16
       const dessous = (b ? b.top : H) - 14
@@ -485,24 +541,25 @@ export function Createur() {
     if (haut.current) ro.observe(haut.current)
     if (bas.current) ro.observe(bas.current)
     addEventListener('resize', mesurer)
+    mesurer()
     return () => {
       ro.disconnect()
       removeEventListener('resize', mesurer)
     }
-  }, [])
+  }, [accueil])
 
   // Ombres de contact figées (téléphone) : recalculées une fois les entrées et sorties terminées.
   // En mode morceau, les musiciens entrent et sortent selon le plan : on suit qui est sur scène.
   const [presentsMorceau, setPresentsMorceau] = useState('')
   useEffect(() => {
-    if (!morceau) return
+    if (!morceauVu) return
     const id = setInterval(() => {
       const pas = lireHorloge().pas
-      setPresentsMorceau(INSTRUMENTS.filter((i) => presentA(morceau, i, pas, moteur.morceauFini)).join())
+      setPresentsMorceau(INSTRUMENTS.filter((i) => presentA(morceauVu, i, pas, sourceMusique().morceauFini)).join())
     }, 400)
     return () => clearInterval(id)
-  }, [morceau])
-  const presents = morceau ? presentsMorceau : INSTRUMENTS.filter((i) => pistes[i].boucle).join()
+  }, [morceauVu])
+  const presents = morceauVu ? presentsMorceau : INSTRUMENTS.filter((i) => pistes[i].boucle).join()
   const [cleOmbres, setCleOmbres] = useState(presents)
   useEffect(() => {
     const id = setTimeout(() => setCleOmbres(presents), 900)
@@ -510,12 +567,13 @@ export function Createur() {
   }, [presents])
 
   // Réalisation du clip : une liste de plans par morceau (gardée quand on le rejoue).
-  const tournage = useMemo(() => (morceau ? realiser(morceau) : null), [morceau])
+  const tournage = useMemo(() => (demo ? demo.tournage : morceau ? realiser(morceau) : null), [demo, morceau])
   ;(window as unknown as { __tournage: unknown }).__tournage = tournage
   const [prise, setPrise] = useState(0)
   // Pendant l'export, la caméra rend le 9:16 sur toute la surface (1080 × 1920).
   const exportEnCours = useExport((e) => e.etat === 'en-cours')
-  const realisation = useMemo(() => (tournage ? { tournage, cadre: exportEnCours ? null : cadre, surPrise: setPrise } : null), [tournage, cadre, exportEnCours])
+  // À l'accueil, la démo occupe tout l'écran.
+  const realisation = useMemo(() => (tournage ? { tournage, cadre: exportEnCours ? null : demo ? cadreEcran : cadre, surPrise: setPrise } : null), [tournage, cadre, cadreEcran, exportEnCours, demo])
   const priseEnCours = tournage?.prises[prise]
   const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette).nom}` : '') : ''
 
@@ -527,50 +585,58 @@ export function Createur() {
           <Studio qualite={qualite} surRalentissement={ralentissement} cleOmbres={cleOmbres} marges={marges} realisation={realisation} figee={exportEnCours}>
             <DecorNeon neon={hex} />
             <GroupeMusiciens contreJour={qualite !== 'basse'} matieresRiches={qualite === 'haute'} />
+            {demo && <HorlogeDemo demo={demo} />}
           </Studio>
         </Secours3D>
       </div>
 
-      {tournage && (
+      {tournage && !demo && (
         <div className="cadre-clip" style={{ left: cadre.x, top: cadre.y, width: cadre.w, height: cadre.h }} aria-hidden="true">
           <span className="legende-plan">{legende}</span>
         </div>
       )}
 
-      <header className="barre-haut" ref={haut}>
-        <BoutonEcoute />
-        {!morceau && <SelecteurNeon />}
-      </header>
+      {demo && <Accueil surCreer={creer} sortie={sortieAccueil} />}
 
-      <div className="bas-createur" ref={bas}>
-        {!morceau && <RangeeInstruments />}
-        <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>
-          {morceau ? (
-            <PanneauMorceau plan={morceau} />
-          ) : panneauMusicien ? (
-            <PanneauMusicien inst={panneauMusicien} />
-          ) : (
-            <div className="panneau-accueil">
-              <p className="consigne">{vide ? 'Choisis un instrument pour faire entrer un musicien.' : 'Touche un instrument pour changer sa boucle, ou ajoute un musicien.'}</p>
-            </div>
-          )}
-          {!morceau && (
-            <div className="rangee-finale">
-              <BoutonSurprise />
-              <button
-                className="bouton neon generer"
-                disabled={vide || INSTRUMENTS.every((i) => !pistes[i].boucle || pistes[i].coupe)}
-                onClick={() => {
-                  useStudio.getState().selectionner(null)
-                  jouerMorceau()
-                }}
-              >
-                Générer le clip
-              </button>
-            </div>
-          )}
-        </section>
-      </div>
+      {!demo && (
+        <>
+          <header className="barre-haut entree-douce" ref={haut}>
+            <BoutonEcoute />
+            {!morceau && <SelecteurNeon />}
+          </header>
+
+          <div className="bas-createur entree-douce" ref={bas}>
+            {!morceau && <RangeeInstruments />}
+            <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>
+              {morceau ? (
+                <PanneauMorceau plan={morceau} />
+              ) : panneauMusicien ? (
+                <PanneauMusicien inst={panneauMusicien} />
+              ) : (
+                <div className="panneau-accueil">
+                  <p className="consigne">{vide ? 'Choisis un instrument pour faire entrer un musicien.' : 'Touche un instrument pour changer sa boucle, ou ajoute un musicien.'}</p>
+                </div>
+              )}
+              {!morceau && (
+                <div className="rangee-finale">
+                  <BoutonSurprise />
+                  <button
+                    className="bouton neon generer"
+                    disabled={vide || INSTRUMENTS.every((i) => !pistes[i].boucle || pistes[i].coupe)}
+                    onClick={() => {
+                      useStudio.getState().selectionner(null)
+                      jouerMorceau()
+                    }}
+                  >
+                    Générer le clip
+                  </button>
+                </div>
+              )}
+            </section>
+          </div>
+
+        </>
+      )}
 
       {morceau && <FabriqueClip />}
       {DIAGNOSTIC && <Diagnostic qualite={qualite} auto={auto} changer={() => (setAuto(false), setQualite((q) => ORDRE[(ORDRE.indexOf(q) + 1) % ORDRE.length]))} />}
