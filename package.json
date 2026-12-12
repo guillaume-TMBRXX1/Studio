@@ -10,7 +10,8 @@
     "test": "node scripts/test-audio.mjs",
     "build:artefact": "tsc --noEmit && vite build --base ./ --outDir dist-artefact",
     "captures": "node scripts/captures-studio.mjs",
-    "test:animation": "node scripts/test-animation.mjs"
+    "test:animation": "node scripts/test-animation.mjs",
+    "test:createur": "node scripts/test-createur.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",

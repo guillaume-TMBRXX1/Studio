@@ -1,7 +1,7 @@
 // Navigation minimale par l'adresse : #audio = banc de test du moteur audio, sinon le studio 3D.
 import { useEffect, useState } from 'react'
 import { BancAudio } from './BancAudio'
-import { PageStudio } from './PageStudio'
+import { Createur } from './Createur'
 
 export function App() {
   const [hash, setHash] = useState(location.hash)
@@ -10,5 +10,5 @@ export function App() {
     addEventListener('hashchange', maj)
     return () => removeEventListener('hashchange', maj)
   }, [])
-  return hash === '#audio' ? <BancAudio /> : <PageStudio />
+  return hash === '#audio' ? <BancAudio /> : <Createur />
 }

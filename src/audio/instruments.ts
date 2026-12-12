@@ -152,5 +152,23 @@ function chant(): SynthPiste {
 }
 
 export function creerSynth(instrument: Instrument): SynthPiste {
-  return { batterie, basse, guitare, piano, chant }[instrument]()
+  const synth = { batterie, basse, guitare, piano, chant }[instrument]()
+  // Garde-fou : une même voix ne peut pas redémarrer à un instant antérieur ou égal au précédent
+  // (Tone.js lève alors une erreur). Cela arrive quand l'appareil est saturé et que l'horloge
+  // rattrape son retard, ou juste après une pause suivie d'une reprise. On décale d'une milliseconde.
+  const derniers = new Map<string, number>()
+  const jouer = synth.jouer.bind(synth)
+  synth.jouer = (ev, t, duree) => {
+    const voix = instrument === 'batterie' ? ev.notes[0] : 'toutes'
+    const avant = derniers.get(voix) ?? -1
+    const temps = t > avant ? t : avant + 0.001
+    derniers.set(voix, temps)
+    try {
+      jouer(ev, temps, duree)
+    } catch {
+      // Appareil très saturé : Tone.js refuse parfois une note arrivée en retard. On la saute
+      // plutôt que d'interrompre la musique (une note manquée ne s'entend presque pas).
+    }
+  }
+  return synth
 }

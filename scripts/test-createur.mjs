@@ -1,0 +1,127 @@
+// Test de l'interface de création (phase 4), sur un téléphone simulé (écran tactile).
+// Usage : npm run build && npm run test:createur   → captures dans scripts/captures/
+// Vérifie le parcours d'un débutant : instrument → boucle → Surprends-moi → néons → Générer le clip,
+// les règles de « Surprends-moi », la taille des zones à toucher, et l'absence d'erreur.
+import { createRequire } from 'node:module'
+import { spawn } from 'node:child_process'
+import { mkdirSync } from 'node:fs'
+const { chromium, devices } = createRequire(import.meta.url)('playwright')
+
+const PORT = 4184
+const BASE = `http://localhost:${PORT}`
+const attendre = (ms) => new Promise((r) => setTimeout(r, ms))
+let echecs = 0
+const verifier = (ok, texte) => {
+  console.log(`${ok ? '  ✓' : '  ✗'} ${texte}`)
+  if (!ok) echecs++
+}
+mkdirSync('scripts/captures', { recursive: true })
+const serveur = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' })
+for (let i = 0; i < 50; i++) { try { await fetch(BASE); break } catch { await attendre(200) } }
+const nav = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-gl=angle', '--use-angle=swiftshader', '--ignore-gpu-blocklist'] })
+const ctx = await nav.newContext({ ...devices['iPhone 13'] })
+const page = await ctx.newPage()
+const erreurs = []
+page.on('pageerror', (e) => erreurs.push(e.message))
+page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()) })
+const bouton = (nom) => page.getByRole('button', { name: nom })
+const pistes = () => page.evaluate(() => window.__studio.useAudio.getState().pistes)
+const capture = (nom) => page.screenshot({ path: `scripts/captures/createur-${nom}.png` })
+
+try {
+  await page.goto(`${BASE}/?qualite=basse`)
+  await page.waitForFunction(() => window.__rendu && window.__studio, null, { timeout: 120000 })
+  await attendre(800)
+  let touchers = 0
+  const toucher = async (loc) => { touchers++; await loc.tap() }
+  const debut = Date.now()
+
+  console.log('Écran vide')
+  verifier(await page.getByText('Choisis un instrument pour faire entrer un musicien.').isVisible(), 'consigne : « Choisis un instrument… »')
+  verifier(await bouton('Générer le clip').isDisabled(), '« Générer le clip » attend au moins un musicien')
+  await capture('1-vide')
+
+  console.log('Premier instrument')
+  await toucher(bouton(/^Batterie/))
+  await page.waitForFunction(() => window.__anim?.pogo?.etat === 'joue', null, { timeout: 8000 }).catch(() => {})
+  verifier((await page.evaluate(() => window.__anim.pogo.etat)) === 'joue', 'Pogo entre et joue aussitôt, sans appuyer sur Écouter')
+  verifier(await page.getByRole('heading', { name: /Batterie · Pogo/ }).isVisible(), 'le panneau de Pogo s\'ouvre')
+  const nbBoucles = await page.locator('.panneau .boucle').count()
+  verifier(nbBoucles === 10, `10 boucles proposées, avec des noms (${nbBoucles})`)
+  await capture('2-batterie')
+
+  console.log('Changer de boucle')
+  await toucher(page.locator('.panneau .boucle', { hasText: 'Pluie fine' }))
+  verifier((await pistes()).batterie.boucle === 'bat-02', '« Pluie fine » est choisie')
+  verifier(await page.locator('.panneau .boucle.active', { hasText: 'Pluie fine' }).isVisible(), 'et marquée comme active')
+
+  console.log('Surprends-moi')
+  await toucher(bouton('Surprends-moi'))
+  await attendre(1500)
+  const apres = await pistes()
+  const presents = Object.entries(apres).filter(([, p]) => p.boucle).map(([i]) => i)
+  verifier(presents.length >= 3 && apres.batterie.boucle && apres.basse.boucle, `un groupe complet entre en scène (${presents.join(', ')})`)
+  const enScene = await page.evaluate(() => Object.values(window.__anim).filter((a) => a.etat === 'joue' || a.etat === 'entree').length)
+  verifier(enScene === presents.length, `chaque instrument a son musicien sur scène (${enScene})`)
+  await attendre(1500)
+  await capture('3-surprise')
+
+  // Règles du mélange, sur 500 tirages.
+  const regles = await page.evaluate(() => {
+    const { surprendre, catalogue } = window.__studio
+    let fautes = 0, identiques = 0, precedent = null
+    const tailles = {}
+    for (let i = 0; i < 500; i++) {
+      const m = surprendre(precedent ?? undefined)
+      const b = Object.values(m).filter(Boolean).map((id) => catalogue.boucle(id))
+      const n = b.length
+      tailles[n] = (tailles[n] ?? 0) + 1
+      const ints = b.map((x) => x.intensite)
+      if (!m.batterie || !m.basse || n < 3) fautes++
+      if (Math.max(...ints) - Math.min(...ints) > 2) fautes++
+      const g = m.guitare && catalogue.boucle(m.guitare), p = m.piano && catalogue.boucle(m.piano)
+      if (g && p && g.motif.jeu === 'arpege' && p.motif.jeu === 'arpege') fautes++
+      if (precedent && JSON.stringify(precedent) === JSON.stringify(m)) identiques++
+      precedent = m
+    }
+    return { fautes, identiques, tailles }
+  })
+  verifier(regles.fautes === 0, `500 mélanges respectent les règles (batterie + basse, énergies proches, pas deux arpèges) — tailles ${JSON.stringify(regles.tailles)}`)
+  verifier(regles.identiques === 0, 'jamais deux fois de suite le même mélange')
+
+  console.log('Couleur des néons')
+  await toucher(page.getByRole('radio', { name: 'Néons rose' }))
+  const neon = await page.evaluate(() => getComputedStyle(document.querySelector('.createur')).getPropertyValue('--neon').trim().toLowerCase())
+  verifier(neon === '#ff4fa3', `néons roses (${neon})`)
+
+  console.log('Générer le clip')
+  await toucher(bouton('Générer le clip'))
+  verifier(await page.getByRole('dialog').isVisible(), 'la fenêtre du clip s\'ouvre')
+  const duree = (Date.now() - debut) / 1000
+  verifier(touchers <= 6, `mélange complet et clip demandé en ${touchers} touchers (${duree.toFixed(0)} s pour le script, avec les attentes)`)
+  await capture('4-generer')
+  await toucher(bouton('Continuer à composer'))
+
+  console.log('Ergonomie au doigt')
+  await toucher(bouton(/^Chant/))
+  await attendre(600)
+  await capture('5-chant')
+  const petites = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter((b) => !b.classList.contains('pastille-neon') && b.offsetParent)
+      .map((b) => ({ t: b.textContent.trim() || b.getAttribute('aria-label'), w: b.getBoundingClientRect().width, h: b.getBoundingClientRect().height }))
+      .filter((r) => r.w < 44 || r.h < 40),
+  )
+  verifier(petites.length === 0, `toutes les commandes font au moins 44 px de large et 40 de haut${petites.length ? ' — trop petites : ' + petites.map((p) => `${p.t} (${Math.round(p.w)}×${Math.round(p.h)})`).join(', ') : ''}`)
+  const mesure = await page.evaluate(() => ({ large: document.documentElement.scrollWidth > innerWidth, part: document.querySelector('.rangee-instruments').getBoundingClientRect().top / innerHeight }))
+  const debordement = mesure.large || mesure.part < 0.4
+  console.log('    (la scène occupe ' + Math.round(mesure.part * 100) + ' % de la hauteur)')
+  verifier(!debordement, 'rien ne déborde de l\'écran, la scène garde au moins 40 % de la hauteur, même avec le panneau du chant ouvert')
+
+  verifier(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ' : ' + erreurs.slice(0, 3).join(' | ') : ''}`)
+} finally {
+  await nav.close()
+  serveur.kill()
+}
+console.log(echecs ? `\n${echecs} vérification(s) en échec` : '\nTout est vert.')
+process.exit(echecs ? 1 : 0)

@@ -59,15 +59,16 @@ try {
 
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
-  await page.getByRole('button', { name: /^Pogo/ }).click()
-  verifier(await attendreEtat('pogo', 'entree', 3000), 'toucher Pogo le fait entrer en scène')
-  verifier(await attendreEtat('pogo', 'attente'), 'puis il attend (musique arrêtée)')
+  await page.getByRole('button', { name: /^Batterie/ }).click()
+  verifier(await attendreEtat('pogo', 'entree', 3000), 'toucher Batterie fait entrer Pogo')
+  verifier(await attendreEtat('pogo', 'joue', 5000), 'puis il joue tout de suite (la musique démarre)')
+  await page.getByRole('button', { name: 'Mettre en pause' }).click()
+  verifier(await attendreEtat('pogo', 'attente', 3000), 'pause : il attend')
 
   console.log('Lecture')
-  await page.getByRole('button', { name: /^Nébule/ }).click()
-  await page.getByRole('button', { name: /^Brutus/ }).click()
-  await page.getByRole('button', { name: 'Lecture' }).click()
-  verifier(await attendreEtat('pogo', 'joue', 5000), 'Lecture : Pogo joue')
+  await page.getByRole('button', { name: /^Guitare/ }).click()
+  await page.getByRole('button', { name: /^Basse/ }).click()
+  verifier(await attendreEtat('pogo', 'joue', 5000), 'ajouter un musicien relance la musique : Pogo rejoue')
   verifier(await attendreEtat('nebule', 'joue', 5000), 'Nébule joue aussi')
   await attendre(800)
 
@@ -106,8 +107,8 @@ try {
   await page.screenshot({ path: 'scripts/captures/animation-lecture.png' })
 
   console.log('Coupure')
-  await page.getByRole('button', { name: /^Pogo/ }).click() // ouvre son panneau
-  await page.getByRole('button', { name: 'Couper' }).click()
+  await page.getByRole('button', { name: /^Batterie/ }).click() // ouvre son panneau
+  await page.getByRole('button', { name: 'Couper le son' }).click()
   verifier(await attendreEtat('pogo', 'attente', 3000), 'piste coupée : Pogo s\'arrête de jouer')
   await attendre(1200)
   const immobile = await page.evaluate(async () => {
@@ -121,11 +122,11 @@ try {
   })
   verifier(immobile < 0.015, `il reste immobile pendant que les autres jouent (mouvement max ${immobile.toFixed(4)})`)
   verifier((await etat('nebule')) === 'joue', 'Nébule continue de jouer')
-  await page.getByRole('button', { name: 'Rétablir' }).click()
+  await page.getByRole('button', { name: 'Remettre le son' }).click()
   verifier(await attendreEtat('pogo', 'joue', 3000), 'rétablie : Pogo rejoue')
 
   console.log('Chanteur et effets de voix')
-  await page.getByRole('button', { name: /^Mellow/ }).click()
+  await page.getByRole('button', { name: /^Chant/ }).click()
   verifier(await attendreEtat('mellow', 'joue', 6000), 'Mellow entre et chante')
   for (const nom of ['Aiguë', 'Grave', 'Robot', 'Écho', 'Cathédrale']) {
     await page.getByRole('button', { name: nom, exact: true }).click()
@@ -135,8 +136,8 @@ try {
   await page.getByRole('button', { name: 'Naturelle', exact: true }).click()
 
   console.log('Sortie')
-  await page.getByRole('button', { name: 'Retirer' }).click()
-  verifier(await attendreEtat('mellow', 'absent', 3000), 'Retirer : Mellow sort de scène')
+  await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()
+  verifier(await attendreEtat('mellow', 'absent', 3000), 'Faire sortir : Mellow quitte la scène')
 
   verifier(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ' : ' + erreurs.slice(0, 3).join(' | ') : ''}`)
 } finally {

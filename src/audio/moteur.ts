@@ -33,6 +33,8 @@ class MoteurAudio {
   private pistes: Partial<Record<Instrument, Piste>> = {}
   private pret = false
   effetVoix: EffetVoix = 'aucun'
+  /** Instant (horloge audio) du dernier démarrage programmé. */
+  private debut = 0
 
   /** À appeler après un geste de l'utilisateur (règle des navigateurs). */
   async initialiser() {
@@ -60,16 +62,19 @@ class MoteurAudio {
 
   lecture() {
     if (!this.pret) throw new Error('Moteur non initialisé')
+    if (this.enLecture) return
     // Après un arrêt, la lecture repart de 0 : on recale chaque boucle sur la première mesure.
     for (const inst of INSTRUMENTS) {
       const p = this.pistes[inst]
       if (p?.boucle && p.entree !== 0) this.choisirBoucle(inst, p.boucle)
     }
-    Tone.getTransport().start('+0.05')
+    this.debut = Tone.now() + 0.05
+    Tone.getTransport().start(this.debut)
   }
 
   arret() {
-    Tone.getTransport().stop()
+    // Une pause demandée juste après Lecture ne doit pas tomber avant le démarrage programmé.
+    Tone.getTransport().stop(Math.max(Tone.now(), this.debut + 0.01))
   }
 
   /**

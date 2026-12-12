@@ -137,6 +137,7 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - **Test** : la vidéo se lit correctement sur iPhone et Android et s'importe dans Instagram.
 
 ### Phase 8 — Finitions et page d'accueil
+- **Reprise des animations de chaque personnage** (demandée après la phase 3, le prototype actuel étant une première base) : gestes plus propres, plus esthétiques et plus variés, une vraie personnalité de mouvement par robot.
 - Page d'accueil : un clip de démonstration qui tourne, un seul bouton « Créer mon clip ».
 - Transitions et micro-animations de l'interface, sons de clic doux.
 - Vérification sur mobile et ordinateur, temps de chargement.
