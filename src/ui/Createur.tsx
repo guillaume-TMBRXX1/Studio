@@ -18,9 +18,10 @@ import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
 import { NOMS_PLANS, realiser } from '../director/realisateur'
 import type { Cadre } from '../scene/CameraRealisee'
+import { useExport, NOM_FICHIER } from '../export/etatExport'
 import { useStudio } from './etatStudio'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
@@ -33,7 +34,15 @@ function BoutonEcoute() {
   const { lancer, arreter, quitterMorceau } = useAudio.getState()
   if (morceau)
     return (
-      <button className="rond petit" aria-label="Retour au studio" title="Retour au studio" onClick={quitterMorceau}>
+      <button
+        className="rond petit"
+        aria-label="Revenir au studio"
+        title="Revenir au studio"
+        onClick={() => {
+          useExport.getState().fermer()
+          quitterMorceau()
+        }}
+      >
         <IconeRetour />
       </button>
     )
@@ -196,12 +205,12 @@ const minutes = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 
 /**
  * Panneau du morceau : section en cours, frise (instruments × mesures, aux couleurs des robots)
- * avec tête de lecture, et boutons Rejouer / Revenir au studio.
+ * avec tête de lecture, bouton Écouter / Arrêter, et « Créer la vidéo » (export MP4).
  */
 function PanneauMorceau({ plan }: { plan: Plan }) {
   const enLecture = useAudio((e) => e.enLecture)
   const fini = useAudio((e) => e.morceauFini)
-  const { jouerMorceau, arreter, quitterMorceau } = useAudio.getState()
+  const { jouerMorceau, arreter } = useAudio.getState()
   const [section, setSection] = useState(plan.sections[0].nom)
   const tete = useRef<HTMLDivElement>(null)
   const temps = useRef<HTMLSpanElement>(null)
@@ -261,16 +270,141 @@ function PanneauMorceau({ plan }: { plan: Plan }) {
         </div>
       </div>
       <div className="rangee-finale">
-        <button className="bouton contour" onClick={quitterMorceau}>
-          Revenir au studio
-        </button>
-        <button className="bouton neon generer" onClick={() => (enLecture ? arreter() : jouerMorceau())}>
+        <button
+          className="rond lecture-morceau"
+          aria-label={enLecture ? 'Arrêter' : fini ? 'Rejouer' : 'Écouter le morceau'}
+          title={enLecture ? 'Arrêter' : fini ? 'Rejouer' : 'Écouter le morceau'}
+          onClick={() => (enLecture ? arreter() : jouerMorceau())}
+        >
           {enLecture ? <IconePause /> : <IconeLecture />}
-          {enLecture ? 'Arrêter' : fini ? 'Rejouer' : 'Écouter le morceau'}
+        </button>
+        <button className="bouton neon generer" onClick={() => useExport.getState().lancer()}>
+          <IconeTelecharger />
+          Créer la vidéo
         </button>
       </div>
-      <p className="note-etape">Export vidéo : prochaine étape du prototype.</p>
     </>
+  )
+}
+
+/** Durée lisible : « 45 s », « 1 min 20 ». */
+const duree = (s: number) => (s < 60 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${String(Math.round(s % 60)).padStart(2, '0')}`)
+
+/**
+ * Fabrication et partage du clip : aperçu des images en cours de calcul, barre de progression,
+ * puis la vidéo terminée avec Partager (menu du téléphone) ou Télécharger (ordinateur).
+ */
+function FabriqueClip() {
+  const { etat, progres, toile, url, fichier, erreur, annuler, fermer, lancer } = useExport()
+  const ecran = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!toile || !ecran.current) return
+    toile.className = 'apercu-clip'
+    ecran.current.appendChild(toile)
+    return () => toile.remove()
+  }, [toile])
+  if (etat === 'inactif') return null
+  // Partage de fichiers possible (téléphones, quelques ordinateurs) : menu de partage du système.
+  const peutPartager = !!fichier && typeof navigator.canShare === 'function' && navigator.canShare({ files: [fichier] })
+  const partager = async () => {
+    try {
+      await navigator.share({ files: [fichier!], title: 'Mon clip STUDIO' })
+    } catch (e) {
+      if ((e as DOMException).name !== 'AbortError') telecharger()
+    }
+  }
+  const telecharger = () => {
+    const a = document.createElement('a')
+    a.href = url!
+    a.download = NOM_FICHIER
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  }
+  const pourcent = Math.round((progres?.fraction ?? 0) * 100)
+  const texte =
+    progres?.etape === 'son' ? 'Enregistrement du son…' : progres?.etape === 'images' ? `Tournage des images · ${progres.image} / ${progres.images}` : 'Finition du fichier…'
+  return (
+    <div className="fabrique" role="dialog" aria-modal="true" aria-labelledby="fabrique-titre">
+      <div className="fabrique-ecran" ref={ecran}>
+        {etat === 'pret' && url && <video className="apercu-clip" src={url} controls playsInline loop autoPlay />}
+      </div>
+      <section className="panneau fabrique-panneau">
+        {etat === 'en-cours' && (
+          <>
+            <div className="panneau-titre">
+              <div>
+                <h2 id="fabrique-titre">Fabrication de ton clip</h2>
+                <p>
+                  {texte}
+                  {progres?.reste !== undefined && progres.image! > 20 ? ` · encore ${duree(progres.reste)} environ` : ''}
+                </p>
+              </div>
+              <b className="pourcent">{pourcent} %</b>
+            </div>
+            <div className="barre-progression" role="progressbar" aria-label="Avancement de la vidéo" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pourcent}>
+              <span style={{ width: `${pourcent}%` }} />
+            </div>
+            <div className="rangee-finale">
+              <button className="bouton contour large" onClick={annuler}>
+                Annuler
+              </button>
+            </div>
+          </>
+        )}
+        {etat === 'pret' && (
+          <>
+            <div className="panneau-titre">
+              <div>
+                <h2 id="fabrique-titre">Ton clip est prêt</h2>
+                <p>
+                  Vidéo 1080 × 1920 · {fichier ? `${(fichier.size / 1e6).toFixed(0)} Mo` : ''}
+                </p>
+              </div>
+            </div>
+            <div className="rangee-finale">
+              <button className="bouton contour" onClick={fermer}>
+                Fermer
+              </button>
+              {peutPartager ? (
+                <>
+                  <button className="rond" aria-label="Télécharger" title="Télécharger" onClick={telecharger}>
+                    <IconeTelecharger />
+                  </button>
+                  <button className="bouton neon generer" onClick={partager}>
+                    <IconePartager />
+                    Partager
+                  </button>
+                </>
+              ) : (
+                <button className="bouton neon generer" onClick={telecharger}>
+                  <IconeTelecharger />
+                  Télécharger
+                </button>
+              )}
+            </div>
+          </>
+        )}
+        {etat === 'erreur' && (
+          <>
+            <div className="panneau-titre">
+              <div>
+                <h2 id="fabrique-titre">La vidéo n'a pas pu être créée</h2>
+                <p className="erreur-texte">{erreur}</p>
+              </div>
+            </div>
+            <div className="rangee-finale">
+              <button className="bouton contour" onClick={fermer}>
+                Fermer
+              </button>
+              <button className="bouton neon generer" onClick={() => lancer()}>
+                Réessayer
+              </button>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
   )
 }
 
@@ -364,7 +498,9 @@ export function Createur() {
   const tournage = useMemo(() => (morceau ? realiser(morceau) : null), [morceau])
   ;(window as unknown as { __tournage: unknown }).__tournage = tournage
   const [prise, setPrise] = useState(0)
-  const realisation = useMemo(() => (tournage ? { tournage, cadre, surPrise: setPrise } : null), [tournage, cadre])
+  // Pendant l'export, la caméra rend le 9:16 sur toute la surface (1080 × 1920).
+  const exportEnCours = useExport((e) => e.etat === 'en-cours')
+  const realisation = useMemo(() => (tournage ? { tournage, cadre: exportEnCours ? null : cadre, surPrise: setPrise } : null), [tournage, cadre, exportEnCours])
   const priseEnCours = tournage?.prises[prise]
   const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette).nom}` : '') : ''
 
@@ -373,7 +509,7 @@ export function Createur() {
     <div className="createur" style={{ ['--neon' as string]: hex }}>
       <div className="zone-scene">
         <Secours3D>
-          <Studio qualite={qualite} surRalentissement={ralentissement} cleOmbres={cleOmbres} marges={marges} realisation={realisation}>
+          <Studio qualite={qualite} surRalentissement={ralentissement} cleOmbres={cleOmbres} marges={marges} realisation={realisation} figee={exportEnCours}>
             <DecorNeon neon={hex} />
             <GroupeMusiciens contreJour={qualite !== 'basse'} matieresRiches={qualite === 'haute'} />
           </Studio>
@@ -421,6 +557,7 @@ export function Createur() {
         </section>
       </div>
 
+      {morceau && <FabriqueClip />}
       {DIAGNOSTIC && <Diagnostic qualite={qualite} auto={auto} changer={() => (setAuto(false), setQualite((q) => ORDRE[(ORDRE.indexOf(q) + 1) % ORDRE.length]))} />}
     </div>
   )

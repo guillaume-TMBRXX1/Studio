@@ -7,6 +7,7 @@ import { ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@reac
 import { CAMERA, NUIT } from './config'
 import { QUALITES, type NiveauQualite } from './qualite'
 import { CameraRealisee, type Cadre } from './CameraRealisee'
+import { brancherScene } from '../export/scene'
 import type { Tournage } from '../director/realisateur'
 
 /** Sol infini : un très grand plan qui se fond dans le brouillard (aucune arête visible). */
@@ -98,6 +99,16 @@ function CameraFixe({ marges }: { marges: Marges }) {
   return null
 }
 
+/** Donne à l'export vidéo l'accès à la scène (rendu image par image). */
+function BrancheExport() {
+  const get = useThree((s) => s.get)
+  useLayoutEffect(() => {
+    brancherScene(get)
+    return () => brancherScene(null)
+  }, [get])
+  return null
+}
+
 /**
  * Mesure la fluidité (images par seconde) et la charge de rendu de chaque image complète
  * (ombres et reflets compris) ; exposé dans window.__rendu pour les tests.
@@ -141,11 +152,13 @@ export interface PropsStudio {
   /** Place prise par l'interface en haut et en bas (px) : le groupe est cadré dans l'espace restant. */
   marges?: Marges
   /** Mode clip : la caméra suit la liste de plans du réalisateur, cadrée dans le rectangle 9:16. */
-  realisation?: { tournage: Tournage; cadre: Cadre; surPrise?: (index: number) => void } | null
+  realisation?: { tournage: Tournage; cadre: Cadre | null; surPrise?: (index: number) => void } | null
+  /** Export vidéo en cours : pas de baisse automatique de qualité (les images sont lentes à dessein). */
+  figee?: boolean
   children?: ReactNode
 }
 
-export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { haut: 0, bas: 0 }, realisation, children }: PropsStudio) {
+export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { haut: 0, bas: 0 }, realisation, figee = false, children }: PropsStudio) {
   const q = QUALITES[qualite]
   return (
     <Canvas
@@ -154,7 +167,8 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { 
       gl={{ antialias: q.antialias, toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }}
       camera={{ fov: CAMERA.fov }}
     >
-      <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />
+      {!figee && <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />}
+      <BrancheExport />
       <color attach="background" args={[NUIT]} />
       <fog attach="fog" args={[NUIT, 17, 48]} />
       {realisation ? <CameraRealisee {...realisation} /> : <CameraFixe marges={marges} />}

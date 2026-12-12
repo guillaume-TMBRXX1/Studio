@@ -20,6 +20,8 @@ export interface SynthPiste {
   jouer(ev: Evenement, t: number, duree: number): void
   /** Uniquement pour le chant. */
   effet?(e: EffetVoix): void
+  /** Résolu quand le synthé est prêt à sonner (réverbération calculée). */
+  pret?: Promise<unknown>
   liberer(): void
 }
 
@@ -140,6 +142,7 @@ function chant(): SynthPiste {
   return {
     sortie,
     jouer: (ev, t, d) => voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite),
+    pret: reverb.ready,
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
       hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)

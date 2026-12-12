@@ -21,7 +21,8 @@ export interface Cadre {
 const suivi: { index: number; mesures: number; position: number[]; fov: number } = { index: -1, mesures: 0, position: [], fov: 0 }
 ;(window as unknown as { __camera: typeof suivi }).__camera = suivi
 
-export function CameraRealisee({ tournage, cadre, surPrise }: { tournage: Tournage; cadre: Cadre; surPrise?: (index: number) => void }) {
+/** `cadre` null : la caméra rend le 9:16 sur toute la surface (export vidéo). */
+export function CameraRealisee({ tournage, cadre, surPrise }: { tournage: Tournage; cadre: Cadre | null; surPrise?: (index: number) => void }) {
   const { camera, size, scene } = useThree()
   const derniere = useRef(-1)
   const position = useRef(0)
@@ -41,7 +42,8 @@ export function CameraRealisee({ tournage, cadre, surPrise }: { tournage: Tourna
     placer(cam, vue)
     // Le cadre complet du clip correspond au rectangle `cadre` ; on rend tout l'écran autour.
     cam.aspect = FORMAT
-    cam.setViewOffset(cadre.w, cadre.h, -cadre.x, -cadre.y, size.width, size.height)
+    if (cadre) cam.setViewOffset(cadre.w, cadre.h, -cadre.x, -cadre.y, size.width, size.height)
+    else cam.clearViewOffset()
     cam.near = 0.1
     cam.far = vue.distance + 80
     cam.updateProjectionMatrix()
