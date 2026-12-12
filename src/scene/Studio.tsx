@@ -6,6 +6,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei'
 import { CAMERA, NUIT } from './config'
 import { QUALITES, type NiveauQualite } from './qualite'
+import { CameraRealisee, type Cadre } from './CameraRealisee'
+import type { Tournage } from '../director/realisateur'
 
 /** Sol infini : un très grand plan qui se fond dans le brouillard (aucune arête visible). */
 function Sol({ reflet }: { reflet: boolean }) {
@@ -138,10 +140,12 @@ export interface PropsStudio {
   cleOmbres?: string
   /** Place prise par l'interface en haut et en bas (px) : le groupe est cadré dans l'espace restant. */
   marges?: Marges
+  /** Mode clip : la caméra suit la liste de plans du réalisateur, cadrée dans le rectangle 9:16. */
+  realisation?: { tournage: Tournage; cadre: Cadre; surPrise?: (index: number) => void } | null
   children?: ReactNode
 }
 
-export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { haut: 0, bas: 0 }, children }: PropsStudio) {
+export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { haut: 0, bas: 0 }, realisation, children }: PropsStudio) {
   const q = QUALITES[qualite]
   return (
     <Canvas
@@ -153,7 +157,7 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { 
       <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />
       <color attach="background" args={[NUIT]} />
       <fog attach="fog" args={[NUIT, 17, 48]} />
-      <CameraFixe marges={marges} />
+      {realisation ? <CameraRealisee {...realisation} /> : <CameraFixe marges={marges} />}
 
       {/* Lumière douce : ciel + lumière principale + débouchage frontal */}
       <hemisphereLight args={['#ffffff', NUIT, 1.0]} />

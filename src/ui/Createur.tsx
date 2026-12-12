@@ -2,7 +2,7 @@
 // Parcours : couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
 // → choisir sa boucle parmi 10 → écouter → générer le clip. « Surprends-moi » compose un mélange entier.
 // « Générer le clip » arrange les boucles en un morceau d'une minute (src/director/arrangeur.ts).
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Studio, type Marges } from '../scene/Studio'
 import { DecorNeon } from '../scene/Decor'
 import { GroupeMusiciens } from '../scene/Groupe'
@@ -16,6 +16,8 @@ import { moteur } from '../audio/moteur'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
 import { lireHorloge } from '../director/horloge'
+import { NOMS_PLANS, realiser } from '../director/realisateur'
+import type { Cadre } from '../scene/CameraRealisee'
 import { useStudio } from './etatStudio'
 import { Secours3D } from './Secours3D'
 import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine } from './Icones'
@@ -217,8 +219,9 @@ function PanneauMorceau({ plan }: { plan: Plan }) {
       const m = Math.min(mesures, plan.mesures)
       tete.current?.style.setProperty('left', `${(m / plan.mesures) * 100}%`)
       if (temps.current) temps.current.textContent = `${minutes(m * secondesParMesure)} / ${minutes(plan.secondes)}`
-      const s = st.morceauFini ? null : sectionA(plan, Math.floor(m))
-      setSection(st.morceauFini ? 'Fin' : s?.nom ?? plan.sections[0].nom)
+      // Pendant la résonance du dernier accord (au-delà de la dernière mesure), on reste sur « Fin ».
+      const s = sectionA(plan, Math.min(Math.floor(m), plan.mesures - 1))
+      setSection(s?.nom ?? plan.sections[0].nom)
       id = requestAnimationFrame(boucle)
     }
     id = requestAnimationFrame(boucle)
@@ -266,7 +269,7 @@ function PanneauMorceau({ plan }: { plan: Plan }) {
           {enLecture ? 'Arrêter' : fini ? 'Rejouer' : 'Écouter le morceau'}
         </button>
       </div>
-      <p className="note-etape">Caméra et export vidéo : prochaines étapes du prototype.</p>
+      <p className="note-etape">Export vidéo : prochaine étape du prototype.</p>
     </>
   )
 }
@@ -309,11 +312,25 @@ export function Createur() {
   const haut = useRef<HTMLElement>(null)
   const bas = useRef<HTMLDivElement>(null)
   const [marges, setMarges] = useState<Marges>({ haut: 0, bas: 0 })
+  const [cadre, setCadre] = useState<Cadre>({ x: 0, y: 0, w: 9, h: 16 })
   useEffect(() => {
     const mesurer = () => {
       const h = haut.current?.getBoundingClientRect()
       const b = bas.current?.getBoundingClientRect()
       setMarges({ haut: h ? h.bottom : 0, bas: b ? window.innerHeight - b.top : 0 })
+      // Cadre 9:16 du clip : entre le haut de l'écran et le panneau, sans passer sous le bouton Retour.
+      const W = window.innerWidth, H = window.innerHeight
+      const bouton = haut.current?.querySelector('button')?.getBoundingClientRect()
+      const dessus = bouton ? bouton.top : 16
+      const dessous = (b ? b.top : H) - 14
+      const cote = W < 700 && bouton ? bouton.right + 12 : 16
+      let hauteur = Math.max(160, dessous - dessus)
+      let largeur = (hauteur * 9) / 16
+      if (largeur > W - 2 * cote) {
+        largeur = W - 2 * cote
+        hauteur = (largeur * 16) / 9
+      }
+      setCadre({ x: Math.round((W - largeur) / 2), y: Math.round(dessus + (dessous - dessus - hauteur) / 2), w: Math.round(largeur), h: Math.round(hauteur) })
     }
     const ro = new ResizeObserver(mesurer)
     if (haut.current) ro.observe(haut.current)
@@ -343,21 +360,35 @@ export function Createur() {
     return () => clearTimeout(id)
   }, [presents])
 
+  // Réalisation du clip : une liste de plans par morceau (gardée quand on le rejoue).
+  const tournage = useMemo(() => (morceau ? realiser(morceau) : null), [morceau])
+  ;(window as unknown as { __tournage: unknown }).__tournage = tournage
+  const [prise, setPrise] = useState(0)
+  const realisation = useMemo(() => (tournage ? { tournage, cadre, surPrise: setPrise } : null), [tournage, cadre])
+  const priseEnCours = tournage?.prises[prise]
+  const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette).nom}` : '') : ''
+
   const panneauMusicien = selection && pistes[selection].boucle ? selection : null
   return (
     <div className="createur" style={{ ['--neon' as string]: hex }}>
       <div className="zone-scene">
         <Secours3D>
-          <Studio qualite={qualite} surRalentissement={ralentissement} cleOmbres={cleOmbres} marges={marges}>
+          <Studio qualite={qualite} surRalentissement={ralentissement} cleOmbres={cleOmbres} marges={marges} realisation={realisation}>
             <DecorNeon neon={hex} />
             <GroupeMusiciens contreJour={qualite !== 'basse'} matieresRiches={qualite === 'haute'} />
           </Studio>
         </Secours3D>
       </div>
 
+      {tournage && (
+        <div className="cadre-clip" style={{ left: cadre.x, top: cadre.y, width: cadre.w, height: cadre.h }} aria-hidden="true">
+          <span className="legende-plan">{legende}</span>
+        </div>
+      )}
+
       <header className="barre-haut" ref={haut}>
         <BoutonEcoute />
-        <SelecteurNeon />
+        {!morceau && <SelecteurNeon />}
       </header>
 
       <div className="bas-createur" ref={bas}>

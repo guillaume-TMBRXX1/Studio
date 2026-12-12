@@ -130,6 +130,10 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
 - Mouvements doux (interpolation), jamais brusques, sauf les coupes franches voulues.
 - Format **vertical 9:16** pour le clip, la scène doit rester bien cadrée dans ce format.
 - **Test** : le clip ressemble à une vraie live session filmée.
+- *Réalisé* : 15 plans environ par morceau, choisis par `src/director/realisateur.ts` d'après `src/data/realisation.json`
+  (suite de plans par section, réglages de chaque sorte de plan) ; cadrage 9:16 calculé dans `src/director/cadrage.ts`.
+  Coupes franches au début des sections et sur les temps forts, glissé possible, légère « respiration » de caméra à l'épaule.
+  À l'écran, le cadre 9:16 du clip apparaît au-dessus du panneau, la scène restant visible autour, assombrie.
 
 ### Phase 7 — Export et partage
 - Rendu du clip en 9:16 (1080×1920 si possible), image et son, environ 1 minute.

@@ -12,7 +12,8 @@
     "captures": "node scripts/captures-studio.mjs",
     "test:animation": "node scripts/test-animation.mjs",
     "test:createur": "node scripts/test-createur.mjs",
-    "test:morceau": "node scripts/test-morceau.mjs"
+    "test:morceau": "node scripts/test-morceau.mjs",
+    "test:realisation": "node scripts/test-realisation.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",
