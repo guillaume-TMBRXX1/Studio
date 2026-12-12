@@ -1,0 +1,53 @@
+{
+  "_lisezMoi": "Personnalité de mouvement de chaque musicien. rebond, balancement, hochement : amplitudes (1 = normal). demiTemps : il marque un temps sur deux (plus posé). retardTete : retard de la tête sur le temps (en fraction de temps), pour un mouvement souple. figures : gestes de scène tirés au sort toutes les deux mesures, avec leur poids (« base » = jeu normal).",
+  "guitare": {
+    "robot": "Nébule",
+    "caractere": "Fougueuse : elle saute, lève le manche, secoue la tête",
+    "rebond": 1.2,
+    "balancement": 1,
+    "hochement": 1.1,
+    "demiTemps": false,
+    "retardTete": 0.12,
+    "figures": { "base": 3, "manche-leve": 2, "headbang": 2, "saut": 1, "pivot": 1 }
+  },
+  "basse": {
+    "robot": "Brutus",
+    "caractere": "Massif et cool : groove lourd, regard complice vers le batteur",
+    "rebond": 0.8,
+    "balancement": 1.5,
+    "hochement": 1.4,
+    "demiTemps": true,
+    "retardTete": 0.2,
+    "figures": { "base": 3, "lourd": 2, "plie": 2, "regard": 1 }
+  },
+  "piano": {
+    "robot": "Pixel",
+    "caractere": "Appliqué et précis : penché sur les touches, petites envolées de la main",
+    "rebond": 0.55,
+    "balancement": 0.6,
+    "hochement": 0.7,
+    "demiTemps": false,
+    "retardTete": 0.08,
+    "figures": { "base": 3, "concentre": 2, "envolee": 2, "tete-balance": 2 }
+  },
+  "batterie": {
+    "robot": "Pogo",
+    "caractere": "Joyeux et généreux : grands coups de cymbale, roulements, tête qui suit tout",
+    "rebond": 1.15,
+    "balancement": 0.8,
+    "hochement": 1.2,
+    "demiTemps": false,
+    "retardTete": 0.1,
+    "figures": { "base": 3, "crash": 2, "roulement": 2, "tete-folle": 1 }
+  },
+  "chant": {
+    "robot": "Mellow",
+    "caractere": "Élégant : balancement souple, prend le micro, tend le bras vers le public",
+    "rebond": 0.7,
+    "balancement": 1.4,
+    "hochement": 0.6,
+    "demiTemps": true,
+    "retardTete": 0.15,
+    "figures": { "base": 2, "micro": 2, "bras-tendu": 2, "balance": 2 }
+  }
+}

@@ -23,7 +23,7 @@ function horloge(image: number) {
 }
 
 /** Informations exposées pour les tests (window.__anim). */
-const suivi: Record<string, { etat: string; vivacite: number; pose: object }> = {}
+const suivi: Record<string, { etat: string; vivacite: number; pose: object; figure?: string }> = {}
 ;(window as unknown as { __anim: typeof suivi }).__anim = suivi
 
 /** Anneaux d'écho et aura du chanteur (invisibles tant que l'effet de voix ne les demande pas). */
@@ -70,7 +70,7 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
     }
     if (!racine.current) return
     const reste = animateur.image(dt, ici, moteur.infoPiste(instrument), h, refs, racine.current, moteur.effetVoix, instrument === 'chant' ? extras : undefined)
-    suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose }
+    suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure }
     if (!reste) setMonte(false)
   })
 

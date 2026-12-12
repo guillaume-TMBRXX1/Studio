@@ -3,7 +3,7 @@ import { moteur } from '../audio/moteur'
 import { useAudio } from '../audio/etat'
 import * as catalogue from '../audio/catalogue'
 import { rendreBoucle } from '../audio/verif'
-import { lireHorloge } from '../director/horloge'
+import { imposerHorloge, lireHorloge } from '../director/horloge'
 import { partition, derniere } from '../director/partitions'
 import * as gestes from '../director/gestes'
 import { surprendre } from '../director/surprise'
@@ -13,5 +13,6 @@ import * as cadrage from '../director/cadrage'
 import * as config from '../scene/config'
 import * as THREE from 'three'
 import { useExport } from '../export/etatExport'
+import { etatScene } from '../export/scene'
 
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport }
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge }

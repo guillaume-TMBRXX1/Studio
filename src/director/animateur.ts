@@ -7,8 +7,10 @@ import type { EffetVoix } from '../audio/instruments'
 import type { RefsRobot } from '../characters/robots'
 import type { Horloge } from './horloge'
 import { partition, PAS_BOUCLE } from './partitions'
-import { melanger, poseAttente, poseJoue, silhouetteVoix, POSE_NEUTRE, type Pose } from './gestes'
+import { figureA, melanger, poseAttente, poseBase, poseJoue, silhouetteVoix, type Pose, type Vec } from './gestes'
 import { derniere } from './partitions'
+import { EPAULE_D, EPAULE_G, POSTURES, T_BASSE, T_GUITARE } from '../characters/postures'
+import { poserBras } from '../characters/rig'
 
 export type EtatMusicien = 'absent' | 'entree' | 'attente' | 'joue' | 'sortie'
 
@@ -37,6 +39,39 @@ const sortieDeBoite = (t: number) => {
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2)
 }
 
+/**
+ * Ressort amorti (sans rebond) : la valeur rejoint sa cible avec souplesse. `raideur` en rad/s :
+ * grande = suit vite (mains), petite = suit avec retard (tête, corps), ce qui donne des mouvements liés.
+ * Solution exacte, stable quel que soit le pas de temps (30 images/s dans la vidéo exportée).
+ */
+class Ressort {
+  v = 0
+  constructor(public x: number) {}
+  suivre(cible: number, raideur: number, dt: number) {
+    const d = this.x - cible
+    const e = Math.exp(-raideur * dt)
+    const k = (this.v + raideur * d) * dt
+    this.x = cible + (d + k) * e
+    this.v = (this.v - raideur * k) * e
+    return this.x
+  }
+}
+
+/** Raideur de chaque partie : les mains suivent vite, la tête et le corps avec un peu de retard. */
+const RAIDEUR = { corps: 22, tete: 16, rebond: 40, mains: 38, manche: 14 }
+const SCALAIRES = { y: 'rebond', ecrase: 'rebond', corpsX: 'corps', corpsY: 'corps', corpsZ: 'corps', teteX: 'tete', teteY: 'tete', teteZ: 'tete', manche: 'manche' } as const
+
+// Vecteurs de travail.
+const V_EPAULE_D = new THREE.Vector3(...EPAULE_D)
+const V_EPAULE_G = new THREE.Vector3(...EPAULE_G)
+const cibleD = new THREE.Vector3()
+const cibleG = new THREE.Vector3()
+const poleD = new THREE.Vector3()
+const poleG = new THREE.Vector3()
+const pointeD = new THREE.Vector3()
+const pointeG = new THREE.Vector3()
+const inverse = new THREE.Matrix4()
+
 export class Animateur {
   etat: EtatMusicien = 'absent'
   private progression = 0
@@ -49,9 +84,36 @@ export class Animateur {
   private bouclePrecedente: string | null = null
   private silhouette: [number, number] = [1, 1]
   private effetApplique: EffetVoix | undefined
-  pose: Pose = POSE_NEUTRE
+  pose: Pose
+  /** Figure de scène en cours (pour les tests). */
+  figure = 'base'
+  /** Pose réellement affichée : la pose calculée, adoucie par des ressorts. */
+  private ressorts: Record<string, Ressort> = {}
+  private mains: { d: Ressort[]; g: Ressort[]; pd: Ressort[]; pg: Ressort[] }
 
-  constructor(readonly instrument: Instrument) {}
+  constructor(readonly instrument: Instrument) {
+    this.pose = poseBase(instrument)
+    for (const k of Object.keys(SCALAIRES)) this.ressorts[k] = new Ressort(this.pose[k as keyof typeof SCALAIRES])
+    const r = (v: Vec | null) => (v ?? [0, 0, 1]).map((x) => new Ressort(x))
+    this.mains = { d: r(this.pose.mainD), g: r(this.pose.mainG), pd: r(null), pg: r(null) }
+  }
+
+  /** Adoucit la pose calculée (ressorts) ; au premier affichage, on part directement de la pose. */
+  private adoucir(cible: Pose, dt: number, direct: boolean): Pose {
+    const r: Pose = { ...cible }
+    for (const [k, partie] of Object.entries(SCALAIRES)) {
+      const ressort = this.ressorts[k]
+      const c = cible[k as keyof typeof SCALAIRES]
+      if (direct) ressort.x = c
+      r[k as keyof typeof SCALAIRES] = ressort.suivre(c, RAIDEUR[partie], dt)
+    }
+    const suivre = (rs: Ressort[], v: Vec): Vec => rs.map((s, i) => (direct ? (s.x = v[i]) : s.suivre(v[i], RAIDEUR.mains, dt))) as Vec
+    r.mainD = suivre(this.mains.d, cible.mainD)
+    r.mainG = suivre(this.mains.g, cible.mainG)
+    if (cible.pointeD) r.pointeD = suivre(this.mains.pd, cible.pointeD)
+    if (cible.pointeG) r.pointeG = suivre(this.mains.pg, cible.pointeG)
+    return r
+  }
 
   /**
    * Une image. `present` : la piste a une boucle. Renvoie false quand la sortie est terminée
@@ -99,12 +161,16 @@ export class Animateur {
       pas = Math.floor(pas / 2) * 2
       temps = Math.floor(temps * 2) / 2
     }
-    const repos = poseAttente(this.secondes)
+    const repos = poseAttente(this.instrument, this.secondes)
     let pose = repos
+    this.figure = 'base'
     if (this.vivacite > 0.001 && boucleEntendue) {
       const enJeu = poseJoue({ instrument: this.instrument, partition: partition(boucleEntendue), pas: pas % PAS_BOUCLE, temps, niveau: piste?.niveau ?? 0, effetVoix: effet })
       pose = melanger(repos, enJeu, this.vivacite)
+      this.figure = figureA(this.instrument, Math.floor(temps / 8))
     }
+    // Pendant l'entrée en scène, la pose est prise telle quelle (le robot apparaît déjà en place).
+    pose = this.adoucir(pose, dt, this.etat === 'entree' && this.progression < 0.05)
     this.pose = pose
 
     // ——— Application aux pièces du robot ———
@@ -120,11 +186,11 @@ export class Animateur {
       refs.corps.position.y = pose.y
       const largeur = 1 / Math.sqrt(pose.ecrase)
       refs.corps.scale.set(largeur, pose.ecrase, largeur)
-      refs.corps.rotation.set(pose.corpsX, 0, pose.corpsZ)
+      refs.corps.rotation.set(pose.corpsX, pose.corpsY, pose.corpsZ)
+      refs.corps.updateMatrix()
     }
-    refs.tete?.rotation.set(pose.teteX, 0, pose.teteZ)
-    refs.brasD?.rotation.set(pose.brasDX, 0, pose.brasDZ)
-    refs.brasG?.rotation.set(pose.brasGX, 0, pose.brasGZ)
+    refs.tete?.rotation.set(pose.teteX, pose.teteY, pose.teteZ)
+    this.placerMains(refs, pose)
 
     // Yeux : expression « joue » ou « repos », et clignements aléatoires.
     if (refs.yeuxJoue && refs.yeuxRepos) {
@@ -148,6 +214,34 @@ export class Animateur {
       if (extras) this.effetsChant(extras, effet, boucleEntendue, pas)
     }
     return true
+  }
+
+  /**
+   * Bras : les cibles des mains sont ramenées dans le repère du corps (qui bouge), puis chaque bras
+   * est articulé pour les atteindre. Guitare, basse : les cibles suivent l'instrument et son manche.
+   */
+  private placerMains(refs: RefsRobot, pose: Pose) {
+    if (!refs.corps || !refs.brasD || !refs.brasG) return
+    const posture = POSTURES[this.instrument]
+    cibleD.set(...pose.mainD)
+    cibleG.set(...pose.mainG)
+    if (posture.ancrage === 'porte' && refs.porte) {
+      const t = this.instrument === 'basse' ? T_BASSE : T_GUITARE
+      refs.porte.rotation.z = t.angle + pose.manche
+      refs.porte.updateMatrix()
+      cibleD.multiplyScalar(t.echelle).applyMatrix4(refs.porte.matrix)
+      cibleG.multiplyScalar(t.echelle).applyMatrix4(refs.porte.matrix)
+    } else {
+      inverse.copy(refs.corps.matrix).invert()
+      cibleD.applyMatrix4(inverse)
+      cibleG.applyMatrix4(inverse)
+    }
+    poleD.set(...posture.poleD)
+    poleG.set(...posture.poleG)
+    const pD = pose.pointeD ? pointeD.set(...pose.pointeD).transformDirection(inverse) : null
+    const pG = pose.pointeG ? pointeG.set(...pose.pointeG).transformDirection(inverse) : null
+    poserBras(refs.brasD, V_EPAULE_D, cibleD, poleD, pD)
+    poserBras(refs.brasG, V_EPAULE_G, cibleG, poleG, pG)
   }
 
   /** Écho : anneaux qui partent de la tête à chaque note, puis se répètent. Cathédrale : aura lumineuse. */

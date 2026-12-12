@@ -1,34 +1,168 @@
 // Gestes des musiciens : fonctions pures qui calculent une pose à partir de la position musicale.
 // Aucune dépendance à Three.js : faciles à tester (voir scripts/test-animation.mjs).
+//
+// Une pose dit où vont les mains (le coude se place tout seul, voir src/characters/rig.ts), comment
+// le corps et la tête bougent, et pour la guitare et la basse, de combien le manche se lève.
+// Trois couches s'additionnent :
+//  1. le jeu, calé note à note sur la partition (médiator, touches, baguettes, chant) ;
+//  2. le corps qui vit la musique (rebond, balancement, hochement), selon la personnalité du robot ;
+//  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/instruments'
-import { derniere, PAS_BOUCLE, type Partition } from './partitions'
+import { BAGUETTE, DESSUS_TOUCHES, FRAPPE, POIGNEE_MICRO, POSTURES, type Vec } from '../characters/postures'
+import personnages from '../data/personnages.json'
+import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
+
+export type { Vec }
 
 export interface Pose {
   /** Décalage vertical du corps (m) et facteur d'écrasement (1 = normal, < 1 = écrasé). */
   y: number
   ecrase: number
-  /** Inclinaisons du corps : avant/arrière (x) et balancement latéral (z), en radians. */
+  /** Corps : penché avant/arrière (x), tourné (y), balancé sur le côté (z), en radians. */
   corpsX: number
+  corpsY: number
   corpsZ: number
   teteX: number
+  teteY: number
   teteZ: number
-  /** Rotations des bras autour des épaules : x = vers le bas (+) / le haut (−), z = écarté. */
-  brasDX: number
-  brasDZ: number
-  brasGX: number
-  brasGZ: number
+  /** Guitare, basse : le manche se lève (+) ou s'abaisse (−), en radians. */
+  manche: number
+  /** Cibles des mains (repère du sol, ou de l'instrument porté : voir postures.ts). */
+  mainD: Vec
+  mainG: Vec
+  /** Direction des baguettes (batteur) ; sinon null : la main prolonge l'avant-bras. */
+  pointeD: Vec | null
+  pointeG: Vec | null
 }
 
-export const POSE_NEUTRE: Pose = { y: 0, ecrase: 1, corpsX: 0, corpsZ: 0, teteX: 0, teteZ: 0, brasDX: 0, brasDZ: 0, brasGX: 0, brasGZ: 0 }
+interface Personnage {
+  robot: string
+  rebond: number
+  balancement: number
+  hochement: number
+  demiTemps: boolean
+  retardTete: number
+  figures: Record<string, number>
+}
+const PERSONNAGES = personnages as unknown as Record<Instrument, Personnage>
+
+// ——— Petits outils ———
 
 /** Impulsion : 1 au moment de l'attaque, puis décroissance (vitesse en « par pas »). */
 const impulsion = (depuis: number, vitesse: number) => Math.exp(-Math.max(0, depuis) * vitesse)
+/** Courbe douce de 0 à 1. */
+const lisse = (x: number) => {
+  const t = Math.min(1, Math.max(0, x))
+  return t * t * (3 - 2 * t)
+}
+const borne = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x))
+const mixe = (a: number, b: number, t: number) => a + (b - a) * t
+const mixeV = (a: Vec, b: Vec, t: number): Vec => [mixe(a[0], b[0], t), mixe(a[1], b[1], t), mixe(a[2], b[2], t)]
+const plus = (a: Vec, b: Vec): Vec => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+/** Nombre pseudo-aléatoire stable (0 → 1) : même tirage à chaque lecture, et dans la vidéo exportée. */
+const hasard = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+const positif = (p: number) => ((p % PAS_BOUCLE) + PAS_BOUCLE) % PAS_BOUCLE
+
+/**
+ * Dernière et prochaine attaque d'une voix qui vérifient `test` (par exemple : celles de la main droite).
+ * `depuis` : pas écoulés depuis la dernière ; `dans` : pas avant la prochaine.
+ */
+function autour(liste: Attaque[] | undefined, pas: number, test: (a: Attaque) => boolean = () => true) {
+  const d = derniere(liste, pas)
+  if (!liste || !d) return null
+  const n = liste.length
+  const p = positif(pas)
+  for (let k = 0; k < n; k++) {
+    const a = liste[(d.attaque.rang - k + n) % n]
+    if (!test(a)) continue
+    for (let j = 1; j <= n; j++) {
+      const b = liste[(a.rang + j) % n]
+      if (!test(b)) continue
+      const dans = positif(b.pas - p) || PAS_BOUCLE
+      return { attaque: a, depuis: positif(p - a.pas), suivante: b, dans }
+    }
+  }
+  return null
+}
+
+// ——— Figures de scène ———
+
+const INDEX: Record<Instrument, number> = { batterie: 1, basse: 2, guitare: 3, piano: 4, chant: 5 }
+/** Durée d'une phrase, en temps (deux mesures). */
+const PHRASE = 8
+
+function tirer(instrument: Instrument, phrase: number): string {
+  const poids = Object.entries(PERSONNAGES[instrument].figures)
+  const total = poids.reduce((s, [, p]) => s + p, 0)
+  let r = hasard(phrase * 7.13 + INDEX[instrument] * 101.7) * total
+  for (const [nom, p] of poids) {
+    if ((r -= p) < 0) return nom
+  }
+  return 'base'
+}
+
+const memoire = new Map<string, string>()
+/** Figure jouée pendant une phrase : la première phrase est sobre, et jamais deux fois la même figure de suite. */
+export function figureA(instrument: Instrument, phrase: number): string {
+  if (phrase <= 0) return 'base'
+  const cle = instrument + phrase
+  const connue = memoire.get(cle)
+  if (connue) return connue
+  let f = tirer(instrument, phrase)
+  if (f !== 'base' && f === figureA(instrument, phrase - 1)) {
+    const noms = Object.keys(PERSONNAGES[instrument].figures)
+    f = noms[(noms.indexOf(f) + 1) % noms.length]
+  }
+  memoire.set(cle, f)
+  return f
+}
+
+// ——— Poses ———
+
+/** Pose de départ d'un musicien : mains à leur place sur l'instrument, corps droit. */
+export function poseBase(instrument: Instrument): Pose {
+  const p = POSTURES[instrument]
+  return {
+    y: 0, ecrase: 1, corpsX: 0, corpsY: 0, corpsZ: 0, teteX: 0, teteY: 0, teteZ: 0, manche: 0,
+    mainD: [...p.mainD], mainG: [...p.mainG], pointeD: null, pointeG: null,
+  }
+}
+
+/**
+ * Coup de baguette : main au-dessus du point de frappe, baguette qui pointe dessus (levée = 0),
+ * ou main remontée et baguette relevée (levée = 1).
+ */
+export function baguette(frappe: Vec, levee: number): { main: Vec; pointe: Vec } {
+  const contact: Vec = [frappe[0], frappe[1] + 0.13, frappe[2] - 0.24]
+  const k = BAGUETTE / Math.hypot(0.13, 0.24)
+  return {
+    main: plus(contact, [0, 0.12 * levee, -0.04 * levee]),
+    pointe: mixeV([0, -0.13 * k, 0.24 * k], [0, 0.2, 0.2], levee),
+  }
+}
+
+/** Hauteur de baguette entre deux coups : elle rebondit après le coup et redescend juste avant le suivant. */
+const levee = (depuis: number, dans: number, haut: number) => haut * Math.min(1 - Math.exp(-depuis * 1.1), lisse(dans / 1.6))
 
 /** En attente (ou piste coupée) : immobile, à part une respiration à peine visible. */
-export function poseAttente(secondes: number): Pose {
+export function poseAttente(instrument: Instrument, secondes: number): Pose {
+  const p = poseBase(instrument)
   const souffle = Math.sin(secondes * 1.9)
-  return { ...POSE_NEUTRE, ecrase: 1 + 0.006 * souffle, teteX: 0.012 * souffle }
+  p.ecrase = 1 + 0.006 * souffle
+  p.teteX = 0.012 * souffle
+  if (instrument === 'batterie') {
+    const d = baguette(FRAPPE.caisseClaire, 0.55)
+    const g = baguette(FRAPPE.tom, 0.55)
+    p.mainD = d.main
+    p.pointeD = d.pointe
+    p.mainG = g.main
+    p.pointeG = g.pointe
+  }
+  return p
 }
 
 export interface Contexte {
@@ -36,7 +170,7 @@ export interface Contexte {
   partition: Partition
   /** Position dans la boucle, en pas (décimale). */
   pas: number
-  /** Position en temps (noires), décimale. */
+  /** Position en temps (noires) depuis le début, décimale. */
   temps: number
   /** Niveau sonore de la piste, 0 → 1. */
   niveau: number
@@ -45,85 +179,218 @@ export interface Contexte {
 
 /** Pose d'un musicien qui joue. */
 export function poseJoue(c: Contexte): Pose {
-  const p: Pose = { ...POSE_NEUTRE }
+  const p = poseBase(c.instrument)
+  const perso = PERSONNAGES[c.instrument]
+  const v = c.partition.voix
   // Amplitude : intensité de la boucle (1 à 3) et niveau sonore réel de la piste.
   const amp = (0.7 + 0.2 * c.partition.intensite) * (0.75 + 0.35 * Math.min(1, c.niveau * 1.4))
-  const fracTemps = c.temps - Math.floor(c.temps)
-  // Couche commune : rebond sur chaque temps (écrasé sur le temps, léger saut entre deux)
-  // et balancement latéral sur deux temps.
-  const surLeTemps = impulsion(fracTemps * 4, 1.4)
-  p.ecrase = 1 - 0.045 * amp * surLeTemps
-  p.y = 0.022 * amp * Math.sin(Math.PI * fracTemps)
-  p.corpsZ = 0.035 * amp * Math.sin(Math.PI * c.temps)
-  p.teteZ = 0.04 * amp * Math.sin(Math.PI * c.temps + 0.6)
 
-  const v = c.partition.voix
+  // ——— Couche 2 : le corps vit la musique ———
+  const fracTemps = c.temps - Math.floor(c.temps)
+  const surLeTemps = impulsion(fracTemps * 4, 1.4)
+  p.ecrase = 1 - 0.045 * amp * perso.rebond * surLeTemps
+  p.y = 0.022 * amp * perso.rebond * Math.sin(Math.PI * fracTemps)
+  p.corpsZ = 0.035 * amp * perso.balancement * Math.sin(Math.PI * c.temps)
+  // Hochement de tête, un peu en retard sur le temps (souplesse), sur chaque temps ou un sur deux.
+  const periode = perso.demiTemps ? 2 : 1
+  const phaseTete = ((c.temps / periode - perso.retardTete) % 1 + 1) % 1
+  const hoche = impulsion(phaseTete * 4 * periode, 1.1 / periode)
+  p.teteX = 0.09 * amp * perso.hochement * hoche - 0.02
+  p.teteZ = 0.04 * amp * perso.balancement * Math.sin(Math.PI * c.temps + 0.6)
+
+  // ——— Couche 3 : figure de la phrase, avec entrée et sortie en douceur ———
+  const phrase = Math.floor(c.temps / PHRASE)
+  const u = c.temps - phrase * PHRASE
+  const f = figureA(c.instrument, phrase)
+  const w = lisse(u / 0.75) * lisse((PHRASE - u) / 0.75)
+  const sens = hasard(phrase * 3.7 + INDEX[c.instrument]) < 0.5 ? -1 : 1
+  const temps4 = c.temps % 4 // position dans la mesure
+
+  // ——— Couche 1 : le jeu ———
   switch (c.instrument) {
-    case 'batterie': {
-      // Caisse claire : main gauche ; charleston : main droite ; grosse caisse : tout le corps.
-      const caisse = derniere(v.snare, c.pas)
-      const charley = derniere(v.hihat, c.pas)
-      const grosse = derniere(v.kick, c.pas)
-      const eC = caisse ? impulsion(caisse.depuis, 1.3) * caisse.attaque.velocite : 0
-      const eH = charley ? impulsion(charley.depuis, 1.8) * charley.attaque.velocite : 0
-      const eK = grosse ? impulsion(grosse.depuis, 1.5) * grosse.attaque.velocite : 0
-      // Baguettes levées au repos, qui frappent vers le bas à chaque coup.
-      p.brasGX = -0.2 + 0.42 * eC
-      p.brasDX = -0.1 + 0.22 * eH
-      p.ecrase -= 0.04 * eK
-      p.teteX = 0.12 * eK
-      break
-    }
+    case 'guitare':
     case 'basse': {
-      // Gros hochement de tête sur chaque temps, pincement de corde à chaque note.
-      p.teteX = 0.17 * amp * surLeTemps - 0.03
-      const note = derniere(v.note, c.pas)
-      const e = note ? impulsion(note.depuis, 1.6) : 0
-      p.brasDX = 0.1 * e
-      p.ecrase -= 0.015 * amp * surLeTemps
-      break
-    }
-    case 'guitare': {
-      // Médiator : coups alternés vers le bas puis vers le haut ; la main reste là où le coup l'a amenée.
-      const note = derniere(v.note, c.pas)
-      if (note) {
-        const bas = note.attaque.rang % 2 === 0
-        const avant = bas ? -0.1 : 0.16
-        const apres = bas ? 0.16 : -0.1
-        const t = 1 - impulsion(note.depuis, 6)
-        p.brasDX = avant + (apres - avant) * t
+      const basse = c.instrument === 'basse'
+      const n = autour(v.note, c.pas)
+      // Main gauche : glisse le long du manche selon la hauteur de la note, un peu avant de la jouer.
+      const case_ = (h: number) => (basse ? 0.58 - borne((h - 28) / 22, 0, 1) * 0.24 : 0.5 - borne((h - 45) / 27, 0, 1) * 0.2)
+      if (n) {
+        const x = mixe(case_(n.attaque.hauteur), case_(n.suivante.hauteur), lisse(1 - n.dans / 1.2))
+        p.mainG = [x, -0.005, 0.075 - 0.012 * impulsion(n.depuis, 2)]
       }
-      p.teteX = 0.06 * amp * surLeTemps
+      if (!basse) {
+        // Médiator : coups alternés vers le bas puis vers le haut ; la main reste là où le coup l'a amenée.
+        let s = 0.02
+        if (n) {
+          const bas = n.attaque.rang % 2 === 0
+          const de = bas ? 0.075 : -0.06
+          const vers = bas ? -0.06 : 0.075
+          s = mixe(de, vers, 1 - impulsion(n.depuis, 3.5))
+        }
+        p.mainD = [-0.05, 0.03 + s, 0.07 + 0.015 * Math.abs(s)]
+      } else if (n) {
+        // Basse : le doigt tire la corde vers le haut, puis revient.
+        const e = impulsion(n.depuis, 1.6) * n.attaque.velocite
+        p.mainD = [-0.02, 0.02 - 0.04 * e, 0.075 + 0.025 * e]
+      }
+      // Figures
+      if (f === 'manche-leve') {
+        p.manche += 0.16 * w
+        p.corpsX -= 0.08 * w
+        p.teteX -= 0.12 * w
+      } else if (f === 'headbang') {
+        p.teteX += 0.22 * w * amp * impulsion(fracTemps * 4, 0.9)
+        p.corpsX += 0.07 * w
+      } else if (f === 'saut') {
+        // Un saut sur le premier temps de chaque mesure, réception écrasée.
+        const t = temps4 / 1.2
+        if (t < 1) p.y += 0.14 * w * Math.sin(Math.PI * t)
+        else p.ecrase -= 0.06 * w * impulsion((temps4 - 1.2) * 4, 1.2)
+      } else if (f === 'pivot') {
+        p.corpsY += 0.28 * w * sens
+        p.teteY += 0.15 * w * sens
+      } else if (f === 'lourd') {
+        p.corpsZ += 0.07 * w * Math.sin((Math.PI * c.temps) / 2)
+        p.y -= 0.025 * w
+        p.manche -= 0.08 * w
+      } else if (f === 'plie') {
+        p.y -= 0.04 * w * (0.5 + 0.5 * surLeTemps)
+        p.ecrase -= 0.03 * w * surLeTemps
+        p.corpsX += 0.05 * w
+      } else if (f === 'regard') {
+        p.corpsY += 0.22 * w * sens
+        p.teteY += 0.28 * w * sens
+        p.teteX -= 0.05 * w
+      }
       break
     }
+
     case 'piano': {
-      // Les mains appuient : les deux sur un accord, en alternance sur un arpège.
-      const note = derniere(v.note, c.pas)
-      if (note) {
-        const e = impulsion(note.depuis, 1.7) * note.attaque.velocite
-        if (note.attaque.notes >= 3) {
-          p.brasDX = 0.14 * e
-          p.brasGX = 0.14 * e
-        } else if (note.attaque.rang % 2 === 0) p.brasDX = 0.16 * e
-        else p.brasGX = 0.16 * e
+      const base = POSTURES.piano
+      // Chaque note va à une main : les aiguës à droite (côté x négatif), les graves à gauche ; un accord aux deux.
+      const touche = (h: number) => borne(-(h - 60) * 0.017, -0.36, 0.36)
+      const droite = (a: Attaque) => a.notes >= 3 || a.hauteur >= 60
+      const gauche = (a: Attaque) => a.notes >= 3 || a.hauteur < 60
+      const envolee = f === 'envolee' ? w : 0
+      const main = (rep: Vec, test: (a: Attaque) => boolean, decalage: number): Vec => {
+        const n = autour(v.note, c.pas, test)
+        if (!n) return rep
+        const x = mixe(touche(n.attaque.hauteur + decalage), touche(n.suivante.hauteur + decalage), lisse(1 - n.dans / 1.2))
+        // Appuie pendant la note, se relâche, puis se soulève un peu juste avant la suivante.
+        const appui = n.depuis < n.attaque.duree ? 1 : impulsion(n.depuis - n.attaque.duree, 2)
+        const souleve = (1 - lisse(n.dans / 1.2)) * (1 - appui)
+        const libre = 1 - appui
+        const y = DESSUS_TOUCHES + 0.05 - 0.022 * appui * n.attaque.velocite + 0.03 * souleve + 0.12 * envolee * libre * lisse(n.dans / 2)
+        return [x, y, rep[2] - 0.04 * envolee * libre]
       }
-      p.teteZ = 0.08 * amp * Math.sin((Math.PI * c.temps) / 2)
-      p.teteX = 0.08
+      p.mainD = main(base.mainD, droite, 0)
+      p.mainG = main(base.mainG, gauche, -12)
+      // Les mains ne se croisent pas.
+      if (p.mainD[0] > p.mainG[0] - 0.12) {
+        const m = (p.mainD[0] + p.mainG[0]) / 2
+        p.mainD[0] = m - 0.06
+        p.mainG[0] = m + 0.06
+      }
+      p.teteZ += 0.06 * amp * Math.sin((Math.PI * c.temps) / 2)
+      // Le corps suit un peu les mains le long du clavier.
+      p.corpsY += -0.35 * ((p.mainD[0] + p.mainG[0]) / 2 + 0.03)
+      if (f === 'concentre') {
+        p.corpsX += 0.1 * w
+        p.teteX += 0.14 * w
+      } else if (f === 'tete-balance') {
+        p.teteZ += 0.16 * w * Math.sin((Math.PI * c.temps) / 2)
+        p.corpsZ += 0.04 * w * Math.sin((Math.PI * c.temps) / 2)
+        p.teteX -= 0.06 * w
+      } else if (f === 'envolee') {
+        p.corpsX -= 0.05 * w
+        p.teteX -= 0.08 * w
+      }
       break
     }
-    case 'chant': {
-      // Pendant une note : penché vers le micro, tête levée, bras qui s'ouvrent sur les notes longues.
-      const note = derniere(v.note, c.pas)
-      if (note) {
-        const tenue = note.depuis < note.attaque.duree ? 1 : impulsion(note.depuis - note.attaque.duree, 0.8)
-        const longue = Math.min(1, note.attaque.duree / 6)
-        p.corpsX = 0.09 * tenue * amp
-        p.teteX = -0.12 * tenue
-        p.brasDZ = -0.22 * tenue * longue
-        p.brasGZ = 0.22 * tenue * longue
-        p.brasDX = -0.12 * tenue * longue
-        p.brasGX = -0.12 * tenue * longue
+
+    case 'batterie': {
+      // Charleston : main droite sur la caisse claire ; caisse claire : main gauche sur le tom ;
+      // grosse caisse : tout le corps. Roulement : les deux mains descendent les futs.
+      const roulement = f === 'roulement' && c.temps % PHRASE >= PHRASE - 2
+      const coup = (liste: Attaque[] | undefined, test: (a: Attaque) => boolean, haut: number) => {
+        const n = autour(liste, c.pas, test)
+        return n ? { n, l: levee(n.depuis, n.dans, haut * (0.6 + 0.4 * n.attaque.velocite) * (0.8 + 0.2 * amp)) } : null
       }
+      let d, g
+      if (roulement) {
+        const futs = [FRAPPE.caisseClaire, FRAPPE.tom, FRAPPE.basse]
+        const cd = coup(v.mains, (a) => a.rang % 2 === 0, 1)
+        const cg = coup(v.mains, (a) => a.rang % 2 === 1, 1)
+        d = baguette(cd ? futs[Math.floor(cd.n.attaque.rang / 2) % 2] : FRAPPE.caisseClaire, cd?.l ?? 0.6)
+        g = baguette(cg ? futs[1 + (Math.floor(cg.n.attaque.rang / 2) % 2)] : FRAPPE.tom, cg?.l ?? 0.6)
+      } else {
+        const cd = coup(v.hihat, () => true, 0.55)
+        const cg = coup(v.snare, () => true, 1)
+        d = baguette(FRAPPE.caisseClaire, cd?.l ?? 0.5)
+        g = baguette(FRAPPE.tom, cg?.l ?? 0.8)
+        if (f === 'crash') {
+          // Grand coup de cymbale sur le premier temps de chaque mesure.
+          const avant = 4 - temps4
+          const k = w * (avant < 0.6 ? lisse(1 - avant / 0.6) : temps4 < 1.2 ? 1 - lisse((temps4 - 0.5) / 0.7) : 0)
+          if (k > 0) {
+            const l = levee(temps4 * 4, avant * 4, 1.3)
+            const cy = baguette(FRAPPE.cymbaleD, l)
+            d = { main: mixeV(d.main, cy.main, k), pointe: mixeV(d.pointe, cy.pointe, k) }
+          }
+        }
+      }
+      p.mainD = d.main
+      p.pointeD = d.pointe
+      p.mainG = g.main
+      p.pointeG = g.pointe
+      const grosse = derniere(v.kick, c.pas)
+      const eK = grosse ? impulsion(grosse.depuis, 1.5) * grosse.attaque.velocite : 0
+      p.ecrase -= 0.04 * eK
+      p.teteX += 0.12 * eK
+      if (f === 'tete-folle') {
+        p.teteX += 0.16 * w * amp * impulsion(fracTemps * 4, 0.8)
+        p.teteZ += 0.12 * w * Math.sin(Math.PI * c.temps)
+      }
+      if (roulement) p.corpsX += 0.06 * w
+      break
+    }
+
+    case 'chant': {
+      // Pendant une note : penché vers le micro, tête levée ; les bras s'ouvrent sur les notes longues.
+      const n = derniere(v.note, c.pas)
+      const tenue = n ? (n.depuis < n.attaque.duree ? 1 : impulsion(n.depuis - n.attaque.duree, 0.8)) : 0
+      const longue = n ? Math.min(1, n.attaque.duree / 6) : 0
+      const ouvre = tenue * longue
+      p.corpsX += 0.09 * tenue * amp
+      p.teteX += -0.12 * tenue
+      p.teteY += 0.08 * sens
+      // Base : une main vient devant la poitrine quand il chante ; l'autre s'ouvre vers le public
+      // sur les notes longues (côté qui change d'une phrase à l'autre).
+      const proche = (x: number): Vec => [x * 0.3, 0.78, 0.26]
+      const ouverte = (x: number): Vec => [x * 0.5, 0.95, 0.32]
+      const cote = sens // −1 : la main droite s'ouvre ; 1 : la gauche
+      let d = mixeV(POSTURES.chant.mainD, cote < 0 ? ouverte(-1) : proche(-1), cote < 0 ? ouvre : tenue * 0.6)
+      let g = mixeV(POSTURES.chant.mainG, cote > 0 ? ouverte(1) : proche(1), cote > 0 ? ouvre : tenue * 0.6)
+      if (f === 'micro') {
+        // Il prend le micro de la main droite, en se penchant ; la gauche se lève sur les notes longues.
+        p.corpsX += 0.14 * w
+        d = mixeV(d, POIGNEE_MICRO, w)
+        g = mixeV(g, [0.45, 1.0, 0.3], w * ouvre)
+      } else if (f === 'bras-tendu') {
+        // Bras gauche tendu vers le public, main droite sur le cœur.
+        g = mixeV(g, [0.34, 1.05, 0.44], w * Math.max(tenue, 0.4))
+        d = mixeV(d, [-0.12, 0.88, 0.26], w)
+        p.teteY += 0.12 * w
+      } else if (f === 'balance') {
+        // Grand balancement souple, mains basses qui marquent les temps 2 et 4.
+        p.corpsZ += 0.07 * w * Math.sin((Math.PI * c.temps) / 2)
+        p.corpsY += 0.12 * w * Math.sin((Math.PI * c.temps) / 4)
+        const claque = impulsion(((c.temps + 1) % 2) * 4, 1.2) * w
+        d = plus(d, [0.05 * claque, 0.08 * claque, 0.08 * claque])
+        g = plus(g, [-0.05 * claque, 0.08 * claque, 0.08 * claque])
+      }
+      p.mainD = d
+      p.mainG = g
       break
     }
   }
@@ -133,7 +400,11 @@ export function poseJoue(c: Contexte): Pose {
 /** Mélange de deux poses (t = 0 → a, t = 1 → b). */
 export function melanger(a: Pose, b: Pose, t: number): Pose {
   const r = { ...a }
-  for (const k of Object.keys(a) as (keyof Pose)[]) r[k] = a[k] + (b[k] - a[k]) * t
+  for (const k of ['y', 'ecrase', 'corpsX', 'corpsY', 'corpsZ', 'teteX', 'teteY', 'teteZ', 'manche'] as const) r[k] = a[k] + (b[k] - a[k]) * t
+  r.mainD = mixeV(a.mainD, b.mainD, t)
+  r.mainG = mixeV(a.mainG, b.mainG, t)
+  r.pointeD = a.pointeD && b.pointeD ? mixeV(a.pointeD, b.pointeD, t) : b.pointeD ?? a.pointeD
+  r.pointeG = a.pointeG && b.pointeG ? mixeV(a.pointeG, b.pointeG, t) : b.pointeG ?? a.pointeG
   return r
 }
 

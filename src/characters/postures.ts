@@ -1,0 +1,76 @@
+// Mesures partagées entre le dessin des robots (robots.tsx) et leurs gestes (src/director/gestes.ts) :
+// épaules, longueur des bras, position des instruments et posture de base de chaque musicien.
+// Aucune dépendance à Three.js : de simples nombres, en mètres, dans le repère du robot
+// (x vers la gauche du robot, y vers le haut, z vers le public).
+import type { Instrument } from '../audio/catalogue'
+
+export type Vec = [number, number, number]
+
+/** Épaules (droite du robot = côté x négatif). */
+export const EPAULE_D: Vec = [-0.3, 0.98, 0]
+export const EPAULE_G: Vec = [0.3, 0.98, 0]
+/** Bras : épaule → coude, coude → main ; le poignet est un peu avant la main. */
+export const BRAS = { haut: 0.25, bas: 0.23, poignet: 0.075 }
+
+/** Repère d'un instrument porté (guitare, basse) : position du corps de l'instrument, inclinaison, taille. */
+export interface Porte { position: Vec; angle: number; echelle: number }
+export const T_GUITARE: Porte = { position: [-0.06, 0.68, 0.275], angle: 0.42, echelle: 1.22 }
+export const T_BASSE: Porte = { position: [-0.05, 0.66, 0.28], angle: 0.5, echelle: 1.2 }
+
+/** Clavier posé devant Pixel (tourné : touches côté musicien). */
+export const CLAVIER = { y: 0.7, z: 0.42, largeur: 0.86 }
+/** Hauteur du dessus des touches. */
+export const DESSUS_TOUCHES = CLAVIER.y + 0.02
+
+/** Batterie de Pogo : centre des fûts et des cymbales. */
+export const KIT = {
+  grosse: [0, 0.27, 0.62] as Vec,
+  caisseClaire: [-0.3, 0.52, 0.42] as Vec,
+  tom: [0.06, 0.62, 0.5] as Vec,
+  basse: [0.36, 0.42, 0.44] as Vec,
+  cymbaleD: [-0.52, 0.98, 0.36] as Vec,
+  cymbaleG: [0.52, 1.04, 0.32] as Vec,
+}
+/** Point de frappe (dessus de la peau, côté musicien) de chaque fût et cymbale. */
+export const FRAPPE = {
+  caisseClaire: [-0.3, 0.575, 0.4] as Vec,
+  tom: [0.06, 0.685, 0.48] as Vec,
+  basse: [0.36, 0.525, 0.42] as Vec,
+  cymbaleD: [-0.46, 0.995, 0.27] as Vec,
+}
+/** Longueur utile d'une baguette (de la main à la pointe). */
+export const BAGUETTE = 0.28
+
+/** Pied de micro de Mellow : base et poignée du micro. */
+export const PIED_MICRO = { x: 0.02, z: 0.5, hauteur: 1.08 }
+export const POIGNEE_MICRO: Vec = [0.02, 1.13, 0.46]
+
+/**
+ * Où sont exprimées les cibles des mains :
+ * - « sol » : dans le repère du robot (instruments posés au sol, qui ne bougent pas avec lui) ;
+ * - « porte » : dans le repère de l'instrument porté (guitare, basse), avant mise à l'échelle.
+ */
+export type Ancrage = 'sol' | 'porte'
+
+export interface Posture {
+  ancrage: Ancrage
+  /** Mains au repos (prêtes à jouer). */
+  mainD: Vec
+  mainG: Vec
+  /** Direction vers laquelle plie chaque coude. */
+  poleD: Vec
+  poleG: Vec
+  /** Inclinaison de base de la tête (x, y, z). */
+  tete: Vec
+}
+
+export const POSTURES: Record<Instrument, Posture> = {
+  guitare: { ancrage: 'porte', mainD: [-0.05, 0.03, 0.07], mainG: [0.48, 0, 0.075], poleD: [-0.6, -0.7, -0.4], poleG: [0.4, -1, 0.2], tete: [0.12, -0.12, 0.08] },
+  basse: { ancrage: 'porte', mainD: [-0.02, 0.02, 0.075], mainG: [0.5, 0, 0.075], poleD: [-0.6, -0.7, -0.4], poleG: [0.4, -1, 0.2], tete: [0.12, -0.12, 0.08] },
+  piano: { ancrage: 'sol', mainD: [-0.2, DESSUS_TOUCHES + 0.05, CLAVIER.z - 0.03], mainG: [0.14, DESSUS_TOUCHES + 0.05, CLAVIER.z - 0.01], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.22, 0.1, -0.05] },
+  batterie: { ancrage: 'sol', mainD: [-0.3, 0.8, 0.17], mainG: [0.06, 0.88, 0.25], poleD: [-1, -0.6, -0.3], poleG: [1, -0.5, -0.4], tete: [0.1, 0, -0.1] },
+  chant: { ancrage: 'sol', mainD: [-0.4, 0.6, 0.12], mainG: [0.4, 0.6, 0.12], poleD: [-0.3, -1, -0.4], poleG: [0.3, -1, -0.4], tete: [-0.12, 0, 0.06] },
+}
+
+/** Nom d'instrument côté robot (dessin) → côté musique. */
+export const INSTRUMENT_DU_ROBOT = { guitare: 'guitare', basse: 'basse', clavier: 'piano', batterie: 'batterie', micro: 'chant' } as const

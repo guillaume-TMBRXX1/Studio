@@ -41,21 +41,42 @@ try {
     const p = partition('bat-01')
     const caisse = p.voix.snare[0].pas
     const ctx = (pas) => ({ instrument: 'batterie', partition: p, pas, temps: pas / 4, niveau: 0.6 })
-    const frappe = gestes.poseJoue(ctx(caisse + 0.15)).brasGX
-    const repos = gestes.poseJoue(ctx(caisse + 3.5)).brasGX
+    // Main gauche (caisse claire) : hauteur de la main juste après le coup et loin des coups.
+    const frappe = gestes.poseJoue(ctx(caisse + 0.15)).mainG[1]
+    const repos = gestes.poseJoue(ctx(caisse + 3.5)).mainG[1]
     const g = partition('gui-01')
-    const bas = g.voix.note.find((a) => a.rang % 2 === 0)
-    const avant = gestes.poseJoue({ instrument: 'guitare', partition: g, pas: bas.pas - 0.001 + 0.0005, temps: 0, niveau: 0.5 }).brasDX
-    const apres = gestes.poseJoue({ instrument: 'guitare', partition: g, pas: bas.pas + 1.5, temps: 0, niveau: 0.5 }).brasDX
-    const attente = [0, 0.7, 1.3, 2.9].map((s) => gestes.poseAttente(s))
-    const ecartAttente = Math.max(...attente.map((a) => Math.abs(a.ecrase - 1) + Math.abs(a.brasDX) + Math.abs(a.brasGX) + Math.abs(a.y)))
+    const bas = g.voix.note.find((a) => a.rang % 2 === 0 && a.rang > 0)
+    const avant = gestes.poseJoue({ instrument: 'guitare', partition: g, pas: bas.pas + 0.0005, temps: 0, niveau: 0.5 }).mainD[1]
+    const apres = gestes.poseJoue({ instrument: 'guitare', partition: g, pas: bas.pas + 1.5, temps: 0, niveau: 0.5 }).mainD[1]
+    // En attente : rien ne bouge à part la respiration.
+    const attente = ['batterie', 'guitare', 'chant'].flatMap((i) => [0, 0.7, 1.3, 2.9].map((s) => gestes.poseAttente(i, s)))
+    const ref = (i) => gestes.poseAttente(i, 0)
+    const ecartAttente = Math.max(...['batterie', 'guitare', 'chant'].flatMap((i) => [0.7, 1.3, 2.9].map((s) => {
+      const a = gestes.poseAttente(i, s), r = ref(i)
+      return Math.abs(a.ecrase - 1) + Math.abs(a.y) + [0, 1, 2].reduce((t, k) => t + Math.abs(a.mainD[k] - r.mainD[k]) + Math.abs(a.mainG[k] - r.mainG[k]), 0)
+    })))
     const temps = [0, 0.25, 0.5].map((t) => gestes.poseJoue({ instrument: 'basse', partition: partition('bas-01'), pas: t * 4, temps: t, niveau: 0.6 }))
-    return { frappe, repos, avant, apres, ecartAttente, ecraseSurTemps: temps[0].ecrase, ecraseEntre: temps[2].ecrase, yEntre: temps[2].y, yTemps: temps[0].y }
+    // Figures de scène : variées, et jamais deux fois la même de suite (sauf le jeu normal).
+    const figures = {}
+    let repetitions = 0
+    for (const i of ['batterie', 'basse', 'guitare', 'piano', 'chant']) {
+      const liste = Array.from({ length: 14 }, (_, k) => gestes.figureA(i, k))
+      figures[i] = new Set(liste).size
+      liste.forEach((f, k) => { if (k && f !== 'base' && f === liste[k - 1]) repetitions++ })
+    }
+    // Piano : la main droite se déplace le long du clavier en suivant la mélodie.
+    const pia = partition('pia-01')
+    const xs = Array.from({ length: 64 }, (_, k) => gestes.poseJoue({ instrument: 'piano', partition: pia, pas: k, temps: k / 4, niveau: 0.6 }).mainD[0])
+    const etendue = Math.max(...xs) - Math.min(...xs)
+    return { frappe, repos, avant, apres, ecartAttente, n: attente.length, ecraseSurTemps: temps[0].ecrase, ecraseEntre: temps[2].ecrase, yEntre: temps[2].y, yTemps: temps[0].y, figures, repetitions, etendue }
   })
-  verifier(pur.frappe > pur.repos + 0.25, `batteur : baguette basse juste après la caisse claire (${pur.frappe.toFixed(2)} contre ${pur.repos.toFixed(2)} au repos)`)
-  verifier(pur.apres > pur.avant + 0.2, `guitariste : la main descend sur un coup vers le bas (${pur.avant.toFixed(2)} → ${pur.apres.toFixed(2)})`)
+  verifier(pur.frappe < pur.repos - 0.05, `batteur : main basse sur le fût juste après la caisse claire (${pur.frappe.toFixed(2)} m contre ${pur.repos.toFixed(2)} m baguette levée)`)
+  verifier(pur.apres < pur.avant - 0.08, `guitariste : la main descend sur un coup vers le bas (${pur.avant.toFixed(2)} → ${pur.apres.toFixed(2)} m)`)
   verifier(pur.ecraseSurTemps < pur.ecraseEntre && pur.yEntre > pur.yTemps, 'rebond : écrasé sur le temps, en l\'air entre deux temps')
   verifier(pur.ecartAttente < 0.01, `en attente : immobile, à part la respiration (écart max ${pur.ecartAttente.toFixed(4)})`)
+  verifier(Object.values(pur.figures).every((n) => n >= 3), `figures de scène variées pour chaque musicien (${JSON.stringify(pur.figures)})`)
+  verifier(pur.repetitions === 0, 'jamais deux fois la même figure de suite')
+  verifier(pur.etendue > 0.05, `pianiste : la main suit la mélodie le long du clavier (amplitude ${pur.etendue.toFixed(2)} m)`)
 
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
@@ -87,7 +108,7 @@ try {
     while (performance.now() < fin) {
       const a = window.__anim.pogo
       const h = window.__studio.lireHorloge()
-      out.push({ pas: h.pas, bras: a.pose.brasGX, viv: a.vivacite })
+      out.push({ pas: h.pas, bras: -a.pose.mainG[1], viv: a.vivacite })
       await new Promise((r) => requestAnimationFrame(r))
     }
     const boucle = window.__studio.useAudio.getState().pistes.batterie.boucle
@@ -103,7 +124,7 @@ try {
     else if (depuis > 2.5) loin.push(e.bras)
   }
   const moy = (t) => t.reduce((a, b) => a + b, 0) / Math.max(1, t.length)
-  verifier(pres.length >= 2 && moy(pres) > moy(loin) + 0.15, `frappes calées sur la caisse claire (${pres.length} images au moment des coups : ${moy(pres).toFixed(2)} ; ailleurs : ${moy(loin).toFixed(2)})`)
+  verifier(pres.length >= 2 && moy(pres) > moy(loin) + 0.03, `frappes calées sur la caisse claire (main gauche ${(-moy(pres)).toFixed(2)} m au moment des coups ; ${(-moy(loin)).toFixed(2)} m ailleurs ; ${pres.length} images)`)
   await page.screenshot({ path: 'scripts/captures/animation-lecture.png' })
 
   console.log('Coupure')
@@ -113,10 +134,12 @@ try {
   await attendre(1200)
   const immobile = await page.evaluate(async () => {
     let max = 0
+    const r = window.__anim.pogo.pose
     for (let i = 0; i < 20; i++) {
       const p = window.__anim.pogo.pose
-      max = Math.max(max, Math.abs(p.brasGX) + Math.abs(p.brasDX) + Math.abs(p.y) + Math.abs(p.ecrase - 1))
-      await new Promise((r) => setTimeout(r, 80))
+      const mains = [0, 1, 2].reduce((t, k) => t + Math.abs(p.mainD[k] - r.mainD[k]) + Math.abs(p.mainG[k] - r.mainG[k]), 0)
+      max = Math.max(max, mains + Math.abs(p.y) + Math.abs(p.ecrase - 1))
+      await new Promise((res) => setTimeout(res, 80))
     }
     return max
   })

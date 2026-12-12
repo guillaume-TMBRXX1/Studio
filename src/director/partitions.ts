@@ -15,12 +15,25 @@ export interface Attaque {
   voix: string
   /** Rang de l'attaque dans sa voix (pour alterner : coup de médiator vers le bas puis vers le haut…). */
   rang: number
+  /** Hauteur moyenne des notes (numéro MIDI : 60 = do central) ; 0 pour la batterie. */
+  hauteur: number
+}
+
+const DEMI_TONS: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }
+/** « A3 », « C#4 », « Bb2 » → numéro MIDI (sans passer par Tone, pour rester léger et testable). */
+export function midi(note: string): number {
+  const m = /^([A-G])([#b]?)(-?\d+)$/.exec(note)
+  if (!m) return 0
+  return 12 * (Number(m[3]) + 1) + DEMI_TONS[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)
 }
 
 export interface Partition {
   id: string
   intensite: number
-  /** Attaques triées par voix : « kick », « snare », « hihat », ou « note » pour les autres instruments. */
+  /**
+   * Attaques triées par voix : « kick », « snare », « hihat », ou « note » pour les autres instruments.
+   * Batterie : « mains » réunit caisse claire et charleston (pour les roulements, main après main).
+   */
   voix: Record<string, Attaque[]>
 }
 
@@ -39,7 +52,10 @@ export function partition(id: string): Partition {
   const voix: Record<string, Attaque[]> = {}
   for (const ev of liste) {
     const nom = b.instrument === 'batterie' ? ev.notes[0] : 'note'
-    ;(voix[nom] ??= []).push({ pas: ev.pas, duree: ev.duree, velocite: ev.velocite, notes: ev.notes.length, voix: nom, rang: 0 })
+    const hauteur = b.instrument === 'batterie' ? 0 : ev.notes.reduce((s, n) => s + midi(n), 0) / ev.notes.length
+    const a = { pas: ev.pas, duree: ev.duree, velocite: ev.velocite, notes: ev.notes.length, voix: nom, rang: 0, hauteur }
+    ;(voix[nom] ??= []).push(a)
+    if (nom === 'snare' || nom === 'hihat') (voix.mains ??= []).push({ ...a, voix: 'mains' })
   }
   for (const liste of Object.values(voix)) {
     liste.sort((a, c) => a.pas - c.pas)
@@ -49,6 +65,18 @@ export function partition(id: string): Partition {
   cache.set(id, p)
   return p
 }
+
+/** Attaque suivante d'une voix (après `a`, en bouclant) et nombre de pas avant elle, vu depuis `pas`. */
+export function suivante(liste: Attaque[], a: Attaque, pas: number): { attaque: Attaque; dans: number } {
+  const s = liste[(a.rang + 1) % liste.length]
+  const p = ((pas % PAS_BOUCLE) + PAS_BOUCLE) % PAS_BOUCLE
+  let dans = s.pas - p
+  if (dans <= 0) dans += PAS_BOUCLE
+  return { attaque: s, dans }
+}
+
+/** Attaque précédente d'une voix (avant `a`, en bouclant). */
+export const precedente = (liste: Attaque[], a: Attaque) => liste[(a.rang - 1 + liste.length) % liste.length]
 
 /**
  * Dernière attaque d'une voix avant la position `pas` (dans la boucle, décimale), en tenant compte
