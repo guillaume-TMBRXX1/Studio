@@ -7,8 +7,9 @@ import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
 import { boucleA, type Plan } from '../director/arrangeur'
 import { ARRET, brancherLecteur, lireHorloge, type Horloge } from '../director/horloge'
 import { brancherSourceParDefaut } from '../director/source'
+import { chargerBanque } from './echantillons'
 
-export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -5, guitare: -9, piano: -8, chant: -6 }
+export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -2, guitare: -9, piano: -8, chant: -6 }
 
 interface Piste {
   synth: SynthPiste
@@ -321,3 +322,7 @@ brancherLecteur((): Horloge => {
   return { enLecture: true, pas, temps, mesure: Math.floor(pas / PAS_PAR_MESURE) }
 })
 brancherSourceParDefaut(moteur)
+
+// Les vrais sons (environ 1 Mo) sont téléchargés en arrière-plan, après les premiers éléments de la
+// page ; s'ils ne sont pas encore prêts au premier son, les synthés jouent en attendant.
+setTimeout(() => void chargerBanque(), 1200)

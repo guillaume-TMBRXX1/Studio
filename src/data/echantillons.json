@@ -1,0 +1,49 @@
+{
+  "batterie": {
+    "kick": [
+      "batterie/kick-1.mp3",
+      "batterie/kick-2.mp3"
+    ],
+    "snare": [
+      "batterie/snare-1.mp3",
+      "batterie/snare-2.mp3"
+    ],
+    "hihat": [
+      "batterie/hihat-1.mp3",
+      "batterie/hihat-2.mp3"
+    ]
+  },
+  "basse": {
+    "E1": "basse/E1.mp3",
+    "F#1": "basse/Fs1.mp3",
+    "G#1": "basse/Gs1.mp3",
+    "A#1": "basse/As1.mp3",
+    "C2": "basse/C2.mp3",
+    "D2": "basse/D2.mp3",
+    "E2": "basse/E2.mp3"
+  },
+  "guitare": {
+    "F3": "guitare/F3.mp3",
+    "G3": "guitare/G3.mp3",
+    "A3": "guitare/A3.mp3",
+    "B3": "guitare/B3.mp3",
+    "C#4": "guitare/Cs4.mp3",
+    "D#4": "guitare/Ds4.mp3",
+    "F4": "guitare/F4.mp3",
+    "G4": "guitare/G4.mp3"
+  },
+  "piano": {
+    "F2": "piano/F2.mp3",
+    "A2": "piano/A2.mp3",
+    "C#3": "piano/Cs3.mp3",
+    "F3": "piano/F3.mp3",
+    "A3": "piano/A3.mp3",
+    "C#4": "piano/Cs4.mp3",
+    "F4": "piano/F4.mp3",
+    "A4": "piano/A4.mp3",
+    "C#5": "piano/Cs5.mp3",
+    "F5": "piano/F5.mp3",
+    "A5": "piano/A5.mp3",
+    "C#6": "piano/Cs6.mp3"
+  }
+}

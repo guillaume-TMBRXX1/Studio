@@ -182,6 +182,14 @@ Sources possibles :
 - **Génération IA** : possible, mais il faut vérifier les conditions de l'outil utilisé. Les offres gratuites n'autorisent souvent pas l'usage commercial.
 - **Boucles composées en code** (Tone.js) : utiles pour le prototype, à remplacer ensuite.
 
+*Réalisé (bibliothèque sonore, premier lot)* : plutôt que des boucles enregistrées, le moteur rejoue les partitions
+avec de **vraies notes isolées** (CC0, Freesound) : batterie acoustique, basse au médiator, guitare, piano droit.
+Les packs complets sont gardés dans une release GitHub en brouillon (`sons-bruts-1`) ; les sons retenus, en qualité
+d'origine, sont dans `sons/` (avec `credits.md` et un `LISEZMOI.md` par instrument : utilisé, réserve, écarté), et
+leur version légère (≈ 1 Mo de MP3) dans `public/sons/`. Préparation : `scripts/preparer-sons.py`. Chargement en
+arrière-plan (`src/audio/echantillons.ts`) ; le synthé joue en attendant, au même volume. Le chant reste synthétisé
+tant qu'aucun pack de voix n'est disponible.
+
 ---
 
 ## 6. Après le prototype (hors périmètre pour l'instant)

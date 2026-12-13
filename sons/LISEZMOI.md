@@ -1,8 +1,21 @@
 # Bibliothèque sonore : sons d'origine
 
-Ce dossier reçoit les sons **tels qu'ils ont été téléchargés** (Freesound, enregistrements…). Ils ne sont pas
-envoyés aux visiteurs : ils sont préparés (découpe, volume homogène, recalage du tempo, compression) puis copiés
-dans `public/loops/`, le dossier que le site utilise réellement.
+Ce dossier garde les **sons retenus en qualité d'origine** (FLAC, sans perte), déjà coupés juste avant
+l'attaque et mis au même volume. Ils ne sont pas envoyés aux visiteurs : le site utilise leur version
+légère (MP3 mono) rangée dans `public/sons/`, et la liste de `src/data/echantillons.json`.
+
+Les packs complets téléchargés restent dans la release GitHub en brouillon **sons-bruts-1** : rien n'est
+perdu, et la « réserve » de chaque instrument (voir le `LISEZMOI.md` de chaque dossier) peut servir plus tard.
+
+## Comment les sons sont joués
+
+Le site ne lit pas de boucles enregistrées : il rejoue les **partitions** (`src/data/boucles.json`) avec ces
+notes isolées. La grille d'accords, le tempo et les gestes des robots restent ainsi parfaitement calés.
+
+- Batterie : deux prises par fût, jouées à tour de rôle (le son ne se répète pas mécaniquement).
+- Basse, guitare, piano : une prise toutes les 2 à 4 notes ; les notes intermédiaires sont transposées.
+- Au chargement de la page (environ 1 Mo), un synthé joue en attendant les vrais sons, au même volume.
+- Chant : encore synthétisé (aucun pack de voix pour l'instant).
 
 | Dossier | Instrument | Robot |
 |---|---|---|
@@ -28,5 +41,6 @@ dans `public/loops/`, le dossier que le site utilise réellement.
 - **Licence** : Creative Commons 0 de préférence ; « Attribution » (CC BY) accepté si le son est noté dans
   `credits.md`. Pas de « Noncommercial » ni de « Sampling+ ». Pas d'Apple Loops brutes (GarageBand).
 - **Format** : WAV, 44,1 ou 48 kHz. Les noms de fichiers peuvent rester ceux d'origine : ils seront renommés.
-- **Dépôt sur GitHub** : *Add file → Upload files* dans le bon dossier (25 Mo maximum par fichier).
-- Noter chaque son dans `credits.md`.
+- **Envoi** : packs entiers, dans leur zip d'origine, en pièces jointes d'une release GitHub en brouillon
+  (2 Go maximum par fichier). Le tri, la découpe et les crédits sont faits ensuite.
+- Chaque son retenu est noté dans `credits.md`.

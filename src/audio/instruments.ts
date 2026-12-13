@@ -1,10 +1,12 @@
-// Instruments synthétisés (boucles provisoires) : un « synthé » par piste, créé dans le contexte audio courant
+// Instruments : vrais sons enregistrés (batterie, basse, guitare, piano) avec un synthé de secours,
+// et voix de synthèse pour le chant. Un « synthé » par piste, créé dans le contexte audio courant
 // (ce qui permet aussi de les rendre hors ligne pour les tests).
 import * as Tone from 'tone'
 import type { Instrument } from './catalogue'
 import type { Evenement } from './motifs'
 
 import type { EffetVoix, Syllabe } from './voix'
+import { banqueChargee, chargerBanque, sonsEnregistres, type Banque } from './echantillons'
 export { EFFETS_VOIX, type EffetVoix } from './voix'
 
 export interface SynthPiste {
@@ -48,6 +50,8 @@ function basse(): SynthPiste {
     filter: { Q: 1.2, type: 'lowpass', rolloff: -24 },
     envelope: { attack: 0.005, decay: 0.25, sustain: 0.6, release: 0.18 },
     filterEnvelope: { attack: 0.005, decay: 0.2, sustain: 0.35, release: 0.2, baseFrequency: 110, octaves: 2.8 },
+    // −3 dB : même niveau que la basse enregistrée (dont les crêtes, plus marquées, limitent le gain).
+    volume: -3,
   }).connect(sortie)
   return {
     sortie,
@@ -173,8 +177,134 @@ function chant(): SynthPiste {
   }
 }
 
+// ——— Sons enregistrés ———————————————————————————————————————————————————————————————
+
+/** Jeu d'un instrument à partir de vrais sons (branché sur la même sortie que le synthé). */
+interface Jeu {
+  jouer(ev: Evenement, t: number, duree: number): void
+  liberer(): void
+}
+
+function versTone(b: AudioBuffer) {
+  return new Tone.ToneAudioBuffer(b)
+}
+
+/** Batterie acoustique : chaque frappe lance une prise, en alternant entre les prises disponibles. */
+function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
+  // Équilibre des fûts (les sons sont normalisés à la même crête).
+  const niveaux = { kick: 1.5, snare: 0.9, hihat: 0.38 }
+  const voix = (['kick', 'snare', 'hihat'] as const).map((v) => {
+    const gain = new Tone.Gain(niveaux[v]).connect(sortie)
+    return [v, { gain, prises: b.batterie[v].map(versTone), tour: 0 }] as [typeof v, { gain: Tone.Gain; prises: Tone.ToneAudioBuffer[]; tour: number }]
+  })
+  const table = Object.fromEntries(voix) as Record<'kick' | 'snare' | 'hihat', (typeof voix)[number][1]>
+  return {
+    jouer(ev, t) {
+      const v = table[ev.notes[0] as 'kick' | 'snare' | 'hihat'] ?? table.hihat
+      const prise = v.prises[v.tour++ % v.prises.length]
+      // Source créée dans le contexte de l'instrument (pendant un rendu hors ligne, le contexte
+      // global est déjà revenu au temps réel). Tone.js la libère lui-même une fois le son terminé.
+      const source = new Tone.ToneBufferSource({ url: prise, context: v.gain.context }).connect(v.gain)
+      // Frappe légère : plus douce, mais pas inaudible.
+      source.start(t, 0, undefined, ev.velocite ** 1.3)
+    },
+    liberer: () => voix.forEach(([, v]) => v.gain.dispose()),
+  }
+}
+
+/** Échantillonneur : chaque note jouée part de la prise la plus proche, transposée si besoin. */
+function echantillonneur(prises: Record<string, AudioBuffer>, release: number) {
+  const urls = Object.fromEntries(Object.entries(prises).map(([n, b]) => [n, versTone(b)]))
+  return new Tone.Sampler({ urls, release, attack: 0 })
+}
+
+function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
+  // Compresseur : l'attaque du médiator est très forte, on la tasse comme en studio.
+  const compresseur = new Tone.Compressor({ threshold: -22, ratio: 6, attack: 0.002, release: 0.12 }).connect(sortie)
+  const gain = new Tone.Gain(3.2).connect(compresseur)
+  const s = echantillonneur(b.basse, 0.08).connect(gain)
+  return {
+    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite),
+    liberer: () => [s, gain, compresseur].forEach((n) => n.dispose()),
+  }
+}
+
+function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
+  // Son clair : léger chorus. Son « crunch » : les mêmes cordes passées dans une saturation.
+  const chorus = new Tone.Chorus({ frequency: 1.1, delayTime: 3, depth: 0.35, wet: 0.25 }).connect(sortie).start()
+  const gainClair = new Tone.Gain(0.75).connect(chorus)
+  const clair = echantillonneur(b.guitare, 0.25).connect(gainClair)
+  const filtre = new Tone.Filter(3200, 'lowpass').connect(sortie)
+  const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
+  const gainCrunch = new Tone.Gain(0.55).connect(saturation)
+  const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
+  return {
+    jouer(ev, t, d) {
+      const s = ev.son === 'crunch' ? crunch : clair
+      // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
+      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, ev.velocite))
+    },
+    liberer: () => [clair, crunch, chorus, gainClair, filtre, saturation, gainCrunch].forEach((n) => n.dispose()),
+  }
+}
+
+function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
+  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.14 }).connect(sortie)
+  const gain = new Tone.Gain(0.9).connect(reverb)
+  const s = echantillonneur(b.piano, 0.5).connect(gain)
+  return {
+    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85),
+    liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
+  }
+}
+
+const ENREGISTRES: Partial<Record<Instrument, (b: Banque, sortie: Tone.ToneAudioNode) => Jeu>> = {
+  batterie: batterieEnregistree,
+  basse: basseEnregistree,
+  guitare: guitareEnregistree,
+  piano: pianoEnregistre,
+}
+
+/**
+ * Instrument « hybride » : le synthé joue tout de suite, puis les vrais sons prennent le relais
+ * dès que la banque est chargée. Les nœuds sont créés dans le contexte audio d'origine (même si
+ * la banque arrive pendant un export hors ligne, qui change temporairement de contexte).
+ */
+function avecEchantillons(synth: SynthPiste, fabrique: (b: Banque, sortie: Tone.ToneAudioNode) => Jeu): SynthPiste {
+  const contexte = Tone.getContext()
+  let reel: Jeu | null = null
+  let libere = false
+  const brancher = (b: Banque | null) => {
+    if (!b || reel || libere) return
+    const avant = Tone.getContext()
+    if (avant !== contexte) Tone.setContext(contexte)
+    try {
+      reel = fabrique(b, synth.sortie)
+    } finally {
+      if (avant !== contexte) Tone.setContext(avant)
+    }
+  }
+  brancher(banqueChargee())
+  const charge = reel ? Promise.resolve() : chargerBanque().then(brancher)
+  return {
+    ...synth,
+    pret: Promise.all([synth.pret, charge]),
+    jouer(ev, t, d) {
+      if (reel && sonsEnregistres) reel.jouer(ev, t, d)
+      else synth.jouer(ev, t, d)
+    },
+    liberer() {
+      libere = true
+      reel?.liberer()
+      synth.liberer()
+    },
+  }
+}
+
 export function creerSynth(instrument: Instrument): SynthPiste {
-  const synth = { batterie, basse, guitare, piano, chant }[instrument]()
+  const fabrique = ENREGISTRES[instrument]
+  const base = { batterie, basse, guitare, piano, chant }[instrument]()
+  const synth = fabrique ? avecEchantillons(base, fabrique) : base
   // Garde-fou : une même voix ne peut pas redémarrer à un instant antérieur ou égal au précédent
   // (Tone.js lève alors une erreur). Cela arrive quand l'appareil est saturé et que l'horloge
   // rattrape son retard, ou juste après une pause suivie d'une reprise. On décale d'une milliseconde.

@@ -1,6 +1,6 @@
 // Test du moteur audio (phase 1) dans Chromium headless.
 // Usage : npm run build && npm test
-// Vérifie : les 50 boucles sonnent (rendu hors ligne), tempo et horloge, démarrage quantifié,
+// Vérifie : les 50 boucles sonnent (rendu hors ligne), sons enregistrés chargés et équilibrés, tempo et horloge, démarrage quantifié,
 // coupure d'une piste, niveaux en temps réel, effets de voix, absence d'erreur.
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
@@ -48,6 +48,25 @@ try {
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
   verifier(saturees.length === 0, `aucune boucle ne sature${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
   verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
+
+  console.log('Sons enregistrés')
+  const banque = await page.evaluate(async () => {
+    const b = await window.__studio.echantillons.chargerBanque()
+    if (!b) return null
+    const notes = (t) => Object.keys(t).length
+    return { kick: b.batterie.kick.length, snare: b.batterie.snare.length, hihat: b.batterie.hihat.length, basse: notes(b.basse), guitare: notes(b.guitare), piano: notes(b.piano) }
+  })
+  verifier(!!banque && Object.values(banque).every((n) => n > 0), `la banque de sons se charge ${JSON.stringify(banque)}`)
+  // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
+  // quand les sons enregistrés prennent le relais).
+  const ecarts = []
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03']) {
+    const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
+    const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
+    const db = 20 * Math.log10(e.rms / s.rms)
+    if (Math.abs(db) > 3) ecarts.push(`${id} (${db.toFixed(1)} dB)`)
+  }
+  verifier(ecarts.length === 0, `vrais sons et synthés de secours au même niveau (±3 dB)${ecarts.length ? ' — ' + ecarts.join(', ') : ''}`)
 
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.

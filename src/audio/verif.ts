@@ -4,17 +4,21 @@ import * as Tone from 'tone'
 import { MESURES, TEMPO, boucle } from './catalogue'
 import { creerSynth } from './instruments'
 import { creerPartie } from './moteur'
+import { utiliserSonsEnregistres } from './echantillons'
 
-/** Rend la boucle `id` (4 mesures) et renvoie son niveau efficace (RMS) et sa crête. */
-export async function rendreBoucle(id: string) {
+/** Rend la boucle `id` (4 mesures, sons enregistrés ou de synthèse) et renvoie son niveau efficace (RMS) et sa crête. */
+export async function rendreBoucle(id: string, enregistres = true, avecSignal = false) {
+  utiliserSonsEnregistres(enregistres)
   const duree = (MESURES * 4 * 60) / TEMPO
   const tampon = await Tone.Offline(async ({ transport }) => {
     transport.bpm.value = TEMPO
     const synth = creerSynth(boucle(id).instrument)
     synth.sortie.toDestination()
+    await synth.pret
     creerPartie(id, synth).start(0)
     transport.start(0)
   }, duree + 0.5)
+  utiliserSonsEnregistres(true)
   const donnees = tampon.getChannelData(0)
   let somme = 0
   let crete = 0
@@ -22,5 +26,6 @@ export async function rendreBoucle(id: string) {
     somme += v * v
     crete = Math.max(crete, Math.abs(v))
   }
-  return { rms: Math.sqrt(somme / donnees.length), crete, secondes: tampon.duration }
+  const signal = avecSignal ? Array.from(donnees) : undefined
+  return { rms: Math.sqrt(somme / donnees.length), crete, secondes: tampon.duration, frequence: tampon.sampleRate, signal }
 }
