@@ -39,10 +39,21 @@ Quatre gestes d'environ une mesure, extraits de phrases enregistrées à 90 BPM 
 **Scratching samples** (bronxio) « own old ah », « paaah 2 », « own old uh », « fresh 13 ». Ils sont joués
 aux mesures 2 et 4 des boucles boom bap qui ont une ligne `scratch`, et Pogo scratche au même moment.
 
+### Kit trap (`trap/`, son « trap » : rap)
+
+Sons secs et très courts, pour les roulements de charleston (deux ou trois frappes dans une double-croche).
+
+| Fichier | Rôle | Origine |
+|---|---|---|
+| `kick-1.flac`, `kick-2.flac` | grosse caisse | My kicks 909-kick-2 et 909-kick-3 (cat-fox_alex) |
+| `snare-1.flac`, `snare-2.flac` | clap | Figure drum kits 3 technologic-clap et mansion-clap (tripjazz) |
+| `hihat-1.flac`, `hihat-2.flac` | charleston (80 et 50 ms) | Figure drum kits 3 technologic-hh-1 et mansion-hh (tripjazz) |
+
 ## Réserve (dans la release sons-bruts-2)
 
-- **Neezens 808 pack** (reathance) : 26 basses 808 (grosse caisse longue et accordée) : pour le **rap / trap**.
-- **TR-909 drum hits** (grd-music), **My kicks** (cat-fox_alex, dont 909 et big room) : pour la **house**.
+- **Neezens 808 pack** (reathance) : une 808 sert de basse au rap (voir `2-basse/808/`) ; les 25 autres sont
+  en réserve (plusieurs glissent beaucoup vers le grave, ce qui fausse la note).
+- **TR-909 drum hits** (grd-music), **My kicks** (cat-fox_alex, dont big room) : pour la **house**.
 - **Roland CR-5000 drum kit** (oceansonmars) : boîte à rythmes vintage (disco, synth-pop), sons et boucles.
 - **Figure drum kits 3** (tripjazz) : autres kits complets (elektro, mansion, technologic, tr-bob…).
 - **Digital drums** (isaacmedina), **Dungeon drums** (firnwald, 78 sons d'échantillonneur MPC 2000).

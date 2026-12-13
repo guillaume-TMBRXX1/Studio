@@ -41,6 +41,20 @@
         "batterie/lofi/hihat-1.mp3",
         "batterie/lofi/hihat-2.mp3"
       ]
+    },
+    "trap": {
+      "kick": [
+        "batterie/trap/kick-1.mp3",
+        "batterie/trap/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/trap/snare-1.mp3",
+        "batterie/trap/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/trap/hihat-1.mp3",
+        "batterie/trap/hihat-2.mp3"
+      ]
     }
   },
   "basse": {
@@ -110,5 +124,18 @@
     "D#4": "guitare-etouffee/Ds4.mp3",
     "F4": "guitare-etouffee/F4.mp3",
     "G4": "guitare-etouffee/G4.mp3"
+  },
+  "basse808": {
+    "C#1": "basse-808/Cs1.mp3"
+  },
+  "adlibs": {
+    "ayy": "adlibs/ayy.mp3",
+    "yep": "adlibs/yep.mp3",
+    "what": "adlibs/what.mp3",
+    "lets-go": "adlibs/lets-go.mp3",
+    "hold-up": "adlibs/hold-up.mp3",
+    "whoot": "adlibs/whoot.mp3",
+    "turn-it-up": "adlibs/turn-it-up.mp3",
+    "yeah": "adlibs/yeah.mp3"
   }
 }

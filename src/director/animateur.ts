@@ -7,7 +7,7 @@ import type { EffetVoix } from '../audio/voix'
 import type { RefsRobot } from '../characters/robots'
 import type { Horloge } from './horloge'
 import { partition, PAS_BOUCLE } from './partitions'
-import { figureA, lumieresPads, melanger, poseAttente, poseBase, poseJoue, silhouetteVoix, type Pose, type Vec } from './gestes'
+import { figureA, lumieres808, lumieresPads, melanger, poseAttente, poseBase, poseJoue, silhouetteVoix, type Pose, type Vec } from './gestes'
 import { materielDe, type Materiel } from './materiel'
 import { derniere } from './partitions'
 import { EPAULE_D, EPAULE_G, postureDe, T_BASSE, T_GUITARE } from '../characters/postures'
@@ -64,7 +64,7 @@ class Ressort {
 
 /** Raideur de chaque partie : les mains suivent vite, la tête et le corps avec un peu de retard. */
 const RAIDEUR = { corps: 22, tete: 16, rebond: 40, mains: 38, manche: 14 }
-const SCALAIRES = { y: 'rebond', ecrase: 'rebond', corpsX: 'corps', corpsY: 'corps', corpsZ: 'corps', teteX: 'tete', teteY: 'tete', teteZ: 'tete', manche: 'manche', disque: 'mains' } as const
+const SCALAIRES = { y: 'rebond', ecrase: 'rebond', corpsX: 'corps', corpsY: 'corps', corpsZ: 'corps', teteX: 'tete', teteY: 'tete', teteZ: 'tete', manche: 'manche', disque: 'mains', molette: 'mains' } as const
 
 // Vecteurs de travail.
 const V_EPAULE_D = new THREE.Vector3(...EPAULE_D)
@@ -235,6 +235,17 @@ export class Animateur {
         mat.color.copy(base).multiplyScalar(0.28 + 0.9 * (l ? l[i] : 0))
       })
     }
+
+    // Boîte à rythmes 808 : le pas en cours défile, la touche jouée s'allume ; la molette tourne sur les glissés.
+    if (refs.touches808?.length) {
+      const l = boucleEntendue && this.vivacite > 0.5 ? lumieres808(partition(boucleEntendue), pas % PAS_BOUCLE) : null
+      refs.touches808.forEach((m, i) => {
+        const mat = m.material as THREE.MeshBasicMaterial
+        const base = (mat.userData.base ??= mat.color.clone()) as THREE.Color
+        mat.color.copy(base).multiplyScalar(0.22 + 0.95 * (l ? l[i] : 0))
+      })
+    }
+    refs.molette?.rotation.set(0, pose.molette, 0)
 
     // Yeux : expression « joue » ou « repos », et clignements aléatoires.
     if (refs.yeuxJoue && refs.yeuxRepos) {

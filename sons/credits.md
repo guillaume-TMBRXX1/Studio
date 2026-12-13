@@ -19,6 +19,10 @@ et la licence d'origine.
 | Scratching samples | bronxio | CC0 | https://freesound.org/people/bronxio/packs/14641/ |
 | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/people/pjcohen/packs/21521/ |
 | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/people/guitarmaster/packs/3567/ |
+| My kicks | cat-fox_alex | CC0 | https://freesound.org/people/cat-fox_alex/packs/45202/ |
+| Neezens 808 pack (from Samplebox) | reathance | CC0 | https://freesound.org/people/reathance/packs/27247/ |
+| Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/people/sadiquecat/packs/43353/ |
+| Vocalizations | henriquedesa | CC0 | https://freesound.org/people/henriquedesa/packs/15459/ |
 
 ## Sons retenus
 
@@ -96,3 +100,18 @@ et la licence d'origine.
 | `3-guitare/funk-etouffee/F4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56122/ |
 | `3-guitare/funk/G4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56127/ |
 | `3-guitare/funk-etouffee/G4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56128/ |
+| `1-batterie/trap/kick-1.flac` | My kicks | cat-fox_alex | CC0 | https://freesound.org/s/864642/ |
+| `1-batterie/trap/kick-2.flac` | My kicks | cat-fox_alex | CC0 | https://freesound.org/s/865893/ |
+| `1-batterie/trap/snare-1.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/512796/ |
+| `1-batterie/trap/snare-2.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/518823/ |
+| `1-batterie/trap/hihat-1.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/512795/ |
+| `1-batterie/trap/hihat-2.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/518843/ |
+| `2-basse/808/Cs1.flac` | Neezens 808 pack (from Samplebox) | reathance | CC0 | https://freesound.org/s/482068/ |
+| `5-chant/adlibs/ayy.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802501/ |
+| `5-chant/adlibs/yep.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802538/ |
+| `5-chant/adlibs/what.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802536/ |
+| `5-chant/adlibs/lets-go.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802526/ |
+| `5-chant/adlibs/hold-up.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802517/ |
+| `5-chant/adlibs/whoot.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802537/ |
+| `5-chant/adlibs/turn-it-up.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802539/ |
+| `5-chant/adlibs/yeah.flac` | Vocalizations | henriquedesa | CC0 | https://freesound.org/s/251753/ |

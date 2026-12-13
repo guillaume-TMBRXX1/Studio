@@ -4,6 +4,7 @@ import donnees from '../data/boucles.json'
 import boomBap from '../data/ambiances/boom-bap.json'
 import funk70 from '../data/ambiances/funk-70.json'
 import lofiChill from '../data/ambiances/lofi-chill.json'
+import rapTrap from '../data/ambiances/rap-trap.json'
 import type { Syllabe } from './voix'
 import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
@@ -18,6 +19,7 @@ export interface Accord {
   notes: string[]
 }
 
+/** Batterie : x frappe, o frappe légère, r roulement de 2 frappes dans le pas, t roulement de 3 (triolet). */
 export interface MotifBatterie {
   kick: string
   snare: string
@@ -30,6 +32,7 @@ export interface MotifBasse { rythme: string }
 /**
  * Basse, symboles du rythme : R fondamentale, 3 tierce, 5 quinte, O octave, 7 septième, a / A note de passage
  * un demi-ton sous / au-dessus de la fondamentale de la mesure suivante (relie les accords), - tenue, . silence.
+ * Basse 808 (rap) : ^ monte à l'octave en glissant, _ revient sur la fondamentale en glissant.
  */
 /**
  * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) ; claviers piano / rhodes /
@@ -41,6 +44,8 @@ export interface MotifChant {
   melodie: string[]
   /** Syllabe chantée (« ah » par défaut). */
   syllabe?: Syllabe
+  /** Ad-libs (rap) : une ligne de 16 pas par mesure, chiffre 1 à 8 = interjection (voir ADLIBS), . silence. */
+  adlibs?: string[]
 }
 
 export interface Boucle {
@@ -65,6 +70,7 @@ export const BOUCLES: Boucle[] = [
   ...avecAmbiance(boomBap, boomBap.ambiance),
   ...avecAmbiance(funk70, funk70.ambiance),
   ...avecAmbiance(lofiChill, lofiChill.ambiance),
+  ...avecAmbiance(rapTrap, rapTrap.ambiance),
 ]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */

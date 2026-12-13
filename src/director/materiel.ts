@@ -1,11 +1,12 @@
 // Instrument tenu sur scène par chaque musicien : il change avec le style. Pogo passe aux platines en
 // boom bap et au pad de samples en lo-fi, Pixel joue sur un Rhodes ou un clavinet quand la boucle en a
-// le son, Mellow prend un micro vintage en funk. Module pur (sans Three.js), partagé par la scène et les gestes.
+// le son, Mellow prend un micro vintage en funk. En rap, Brutus joue la basse 808 sur une boîte à rythmes
+// et Mellow rappe micro à la main. Module pur (sans Three.js), partagé par la scène et les gestes.
 import { boucle, ambianceDe, type Instrument } from '../audio/catalogue'
 import { sonDe } from '../audio/motifs'
 import { ambianceCourante, type Ambiance } from '../audio/styles'
 
-export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'guitare' | 'piano' | 'rhodes' | 'clavinet' | 'micro' | 'micro-vintage'
+export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'boite-808' | 'guitare' | 'piano' | 'rhodes' | 'clavinet' | 'micro' | 'micro-vintage' | 'micro-main'
 
 export const MATERIEL_DEFAUT: Record<Instrument, Materiel> = {
   batterie: 'kit',
@@ -21,12 +22,14 @@ export const NOMS_MATERIEL: Record<Materiel, string> = {
   platines: 'aux platines',
   pads: 'au pad de samples',
   basse: 'à la basse',
+  'boite-808': 'à la boîte à rythmes 808',
   guitare: 'à la guitare',
   piano: 'au piano',
   rhodes: 'au piano électrique',
   clavinet: 'au clavinet',
   micro: 'au micro',
   'micro-vintage': 'au micro vintage',
+  'micro-main': 'au micro à la main',
 }
 
 /** Matériel d'un instrument dans une ambiance (pour le clavier : celui de son son par défaut). */

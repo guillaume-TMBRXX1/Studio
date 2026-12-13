@@ -92,6 +92,20 @@ for m, nette, etouffee in [(55, 56125, 56126), (57, 56103, 56104), (59, 56109, 5
     liste['guitareFunk'][nom(m)] = ajouter('3-guitare/funk', 'guitare-funk', nom(m), nette, duree=0.75, fondu=0.2, cible_db=-16, mode='rms')
     liste['guitareEtouffee'][nom(m)] = ajouter('3-guitare/funk-etouffee', 'guitare-etouffee', nom(m), etouffee, duree=0.3, fondu=0.1, cible_db=-4, mode='pic')
 
+# Rap / trap : grosses caisses 909 sèches (cat-fox_alex), claps et charlestons très courts (tripjazz),
+# pour les roulements de charleston.
+liste['batterie']['trap'] = kit('1-batterie/trap', 'batterie/trap', {
+    'kick': [864642, 865893], 'snare': [512796, 518823], 'hihat': [512795, 518843]})
+
+# Basse 808 (reathance) : une seule prise, do#1, hauteur parfaitement stable sur 8 s (mesurée au pyin) ;
+# elle est transposée note par note (comme dans les productions trap) et glisse d'une note à l'autre.
+liste['basse808'] = {'C#1': ajouter('2-basse/808', 'basse-808', 'C#1', 482068, duree=4.0, fondu=1.5, cible_db=-1, mode='pic')}
+
+# Ad-libs du rappeur (sadiquecat, henriquedesa) : interjections courtes, lancées entre les phrases.
+ADLIBS = [('ayy', 802501), ('yep', 802538), ('what', 802536), ('lets-go', 802526),
+          ('hold-up', 802517), ('whoot', 802537), ('turn-it-up', 802539), ('yeah', 251753)]
+liste['adlibs'] = {cle: ajouter('5-chant/adlibs', 'adlibs', cle, ident, duree=1.0, fondu=0.08, cible_db=-15, mode='rms') for cle, ident in ADLIBS}
+
 json.dump(liste, open(chemin_liste, 'w'), indent=2, ensure_ascii=False)
 json.dump(credits, open(os.path.join(BRUTS, '..', 'credits-2.json'), 'w'), indent=1)
 print('ok', len(credits))

@@ -200,7 +200,14 @@ le charleston, écoute au casque). Lo-fi : Pogo au pad de samples (grosse caisse
 à droite, le pad frappé s'allume). Pixel joue sur un piano électrique ou un clavinet quand la boucle en a le son ;
 Mellow prend un micro vintage en funk. Au changement, le musicien fait un petit saut et le nouvel instrument sort
 de terre. Le panneau des styles annonce qui change d'instrument.
-*Reste* : les autres styles (rap avec basse 808 pour Brutus, house avec synthé pour Pixel…).
+*Réalisé (étape 3, rap)* : ambiance **Rap · Trap** (140 BPM, sans swing, grille sombre Am – Fmaj7 – Dm – E,
+50 boucles `rt-`). Basse 808 enregistrée, transposée note par note et monophonique, qui glisse à l'octave et revient
+(symboles `^` et `_` des lignes de basse) ; kit trap sec avec roulements de charleston (`r` : deux frappes dans la
+double-croche, `t` : triolet) ; ad-libs du rappeur (« ayy », « yeah », « hold up »… : ligne `adlibs` des boucles de
+chant). Sur scène : Pogo aux platines, Brutus à une boîte à rythmes 808 (il frappe la touche du pas de chaque note,
+le pas en cours défile en lumière, la molette tourne sur les glissés), Mellow rappe micro à la main (micro contre la
+bouche pendant les phrases, petit coup de la main libre sur chaque syllabe, bras levé sur chaque ad-lib).
+*Reste* : les autres styles (house avec synthé pour Pixel, soul, disco…).
 
 ---
 
@@ -224,8 +231,10 @@ tant qu'aucun pack de voix n'est disponible.
 *Réalisé (deuxième lot, release `sons-bruts-2`)* : 36 packs analysés (tous CC0). Retenus et intégrés : un kit
 boom bap et un kit lo-fi (sons « vinyle », charleston old school), des scratchs (joués aux mesures 2 et 4 des
 boucles boom bap, quand Pogo scratche), une contrebasse (son « ronde » du boom bap et du lo-fi), une Stratocaster
-funk claire et étouffée. En réserve pour les prochains styles : basses 808 (rap), TR-909 et CR-5000 (house,
-disco), percussions (funk, soul), trompette (cuivres), ad-libs de voix. Préparation : `scripts/preparer-sons-2.py`.
+funk claire et étouffée ; puis pour le rap, un kit trap (909, claps et charlestons très courts), une basse 808
+(hauteur mesurée, stable sur 8 s) et huit ad-libs de voix. En réserve pour les prochains styles : TR-909 et
+CR-5000 (house, disco), percussions (funk, soul), trompette (cuivres), autres interjections de voix.
+Préparation : `scripts/preparer-sons-2.py`.
 
 ---
 

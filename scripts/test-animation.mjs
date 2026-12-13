@@ -107,6 +107,37 @@ try {
   verifier(style.allumes >= 1, `le pad frappé s'allume (${style.allumes})`)
   verifier(['casque', 'scratch'].every((f) => style.figures.includes(f)) && !style.figures.includes('crash'), `figures des platines : ${style.figures.join(', ')}`)
 
+  console.log('Rap : boîte à rythmes 808 et micro à la main (calcul pur)')
+  const rap = await page.evaluate(() => {
+    const { gestes, partition, materiel } = window.__studio
+    const materiels = ['batterie', 'basse', 'chant'].map((i) => materiel.materielDe(i, `rt-${i.slice(0, 3)}-01`))
+    // Boîte 808 : la main gauche frappe la touche du pas 0 sur la première note ; la molette tourne sur le glissé.
+    const pb = partition('rt-bas-03')
+    const ctxB = (pas) => ({ instrument: 'basse', partition: pb, pas, temps: pas / 4, niveau: 0.6, materiel: 'boite-808' })
+    const surNote = gestes.poseJoue(ctxB(0.05)).mainG
+    const avantNote = gestes.poseJoue(ctxB(63)).mainG
+    const glisse = pb.voix.note.find((a) => a.glisse)
+    const molette = gestes.poseJoue(ctxB(glisse.pas + 1.5)).molette
+    const lumieres = gestes.lumieres808(pb, 0.2)
+    // Micro à la main : contre la bouche pendant une phrase, plus bas dans un silence ; bras levé sur un ad-lib.
+    const pc = partition('rt-cha-01')
+    const ctxC = (pas) => ({ instrument: 'chant', partition: pc, pas, temps: pas / 4, niveau: 0.6, materiel: 'micro-main' })
+    const enPhrase = gestes.poseJoue(ctxC(2)).mainD[1]
+    const silence = gestes.poseJoue(ctxC(28)).mainD[1]
+    const adlib = pc.voix.adlib[0]
+    const brasAdlib = gestes.poseJoue(ctxC(adlib.pas + 1.5)).mainG[1]
+    const brasAvant = gestes.poseJoue(ctxC(adlib.pas - 3)).mainG[1]
+    const figures = new Set(Array.from({ length: 40 }, (_, i) => gestes.figureA('chant', i + 1, 'micro-main')))
+    return { materiels, surNote, avantNote, molette, allumee: lumieres[0], enPhrase, silence, brasAdlib, brasAvant, adlibs: pc.voix.adlib.length, figures: [...figures] }
+  })
+  verifier(rap.materiels.join(' ') === 'platines boite-808 micro-main', `rap : Pogo aux platines, Brutus à la boîte à rythmes 808, Mellow au micro à la main (${rap.materiels.join(', ')})`)
+  verifier(rap.surNote[1] < rap.avantNote[1] - 0.02 && rap.surNote[0] > 0.2, `808 : la main gauche frappe la touche du premier pas (${rap.surNote[1].toFixed(3)} m contre ${rap.avantNote[1].toFixed(3)} juste avant)`)
+  verifier(Math.abs(rap.molette) > 0.5, `808 : la molette tourne pendant le glissé (${rap.molette.toFixed(2)} rad)`)
+  verifier(rap.allumee > 0.5, `808 : la touche jouée s'allume (${rap.allumee.toFixed(2)})`)
+  verifier(rap.enPhrase > rap.silence + 0.08, `micro à la main : contre la bouche quand il rappe, plus bas dans les silences (${rap.enPhrase.toFixed(2)} m contre ${rap.silence.toFixed(2)})`)
+  verifier(rap.adlibs === 2 && rap.brasAdlib > 1.35 && rap.brasAdlib > rap.brasAvant + 0.3, `ad-lib : Mellow lève le bras (${rap.brasAvant.toFixed(2)} → ${rap.brasAdlib.toFixed(2)} m)`)
+  verifier(['penche', 'rebond', 'bras-leve'].every((f) => rap.figures.includes(f)) && !rap.figures.includes('micro'), `figures du rappeur : ${rap.figures.join(', ')}`)
+
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
@@ -214,8 +245,14 @@ try {
   verifier(await attendreMateriel('pogo', 'pads'), 'lo-fi : Pogo passe au pad de samples')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-pads.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('rap-trap'))
+  verifier(await attendreMateriel('brutus', 'boite-808'), 'rap : Brutus passe à la boîte à rythmes 808')
+  verifier(await attendreMateriel('mellow', 'micro-main') && await attendreMateriel('pogo', 'platines'), 'Mellow prend le micro à la main, Pogo les platines')
+  verifier(await attendreEtat('brutus', 'joue', 6000), 'et Brutus joue aussitôt sur la boîte à rythmes')
+  await attendre(1500)
+  await page.screenshot({ path: 'scripts/captures/animation-rap.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
-  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro'), 'retour en pop : batterie et micro d\'origine')
+  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse'), 'retour en pop : batterie, basse et micro d\'origine')
 
   console.log('Sortie')
   await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()

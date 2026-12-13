@@ -3,6 +3,7 @@
 import { transposer } from './notes'
 import { MESURES, ambianceDe, type Accord, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
 import { sonParDefaut } from './styles'
+import { ADLIBS } from './voix'
 
 export const PAS_PAR_MESURE = 16
 
@@ -15,10 +16,15 @@ export interface Evenement {
   notes: string[]
   velocite: number
   /**
-   * Variante de son : batterie naturel / poussiere / feutre ; basse mediator / ronde ; guitare clair / crunch /
-   * muet / funk ; claviers piano / rhodes / clavinet ; chant : la syllabe. Batterie, voix « scratch » : platines.
+   * Variante de son : batterie naturel / poussiere / feutre / trap ; basse mediator / ronde / 808 ; guitare clair / crunch /
+   * muet / funk ; claviers piano / rhodes / clavinet ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
+   * Batterie, voix « scratch » : platines.
    */
   son?: string
+  /** Roulement (charleston trap) : nombre de frappes serrées dans la durée de l'évènement (2 ou 3). */
+  repete?: number
+  /** Basse 808 : la note glisse depuis la précédente au lieu d'être rejouée. */
+  glisse?: boolean
 }
 
 const transpose = transposer
@@ -39,7 +45,10 @@ function batterie(m: MotifBatterie, son?: string): Evenement[] {
     const src = mesure === MESURES - 1 && m.remplissage ? m.remplissage : m
     for (const voix of ['kick', 'snare', 'hihat'] as const) {
       ;[...src[voix]].forEach((c, i) => {
-        if (c === 'x' || c === 'o') ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45, son })
+        const pas = mesure * PAS_PAR_MESURE + i
+        if (c === 'x' || c === 'o') ev.push({ pas, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45, son })
+        // Roulements (trap) : r = deux frappes dans la double-croche, t = trois (triolet).
+        else if (c === 'r' || c === 't') ev.push({ pas, duree: 1, notes: [voix], velocite: 0.8, son, repete: c === 'r' ? 2 : 3 })
       })
     }
     // Scratch : une mesure sur deux, pour qu'il reste un événement.
@@ -65,7 +74,13 @@ function basse(m: MotifBasse, grille: Accord[], son?: string): Evenement[] {
       if (c in intervalle) note = transpose(accord.fondamentale, intervalle[c])
       else if (c === 'a') note = transpose(suivante, -1)
       else if (c === 'A') note = transpose(suivante, 1)
-      if (note) ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: tenue(m.rythme, i), notes: [note], velocite: c === 'R' ? 1 : 0.85, son })
+      // 808 : ^ monte à l'octave en glissant, _ redescend sur la fondamentale en glissant.
+      else if (c === '^') note = transpose(accord.fondamentale, 12)
+      else if (c === '_') note = accord.fondamentale
+      if (!note) return
+      const e: Evenement = { pas: mesure * PAS_PAR_MESURE + i, duree: tenue(m.rythme, i), notes: [note], velocite: c === 'R' ? 1 : 0.85, son }
+      if (c === '^' || c === '_') e.glisse = true
+      ev.push(e)
     })
   })
   return ev
@@ -104,7 +119,14 @@ function chant(m: MotifChant): Evenement[] {
       ev.push({ pas: mesure * PAS_PAR_MESURE + i * 2, duree: n * 2, notes: [j], velocite: 0.85, son: m.syllabe ?? 'ah' })
     })
   })
-  return ev
+  // Ad-libs (rap) : une ligne de 16 pas par mesure ; un chiffre lance l'interjection correspondante.
+  m.adlibs?.forEach((ligne, mesure) => {
+    ;[...ligne].forEach((c, i) => {
+      const nom = ADLIBS[Number(c) - 1]
+      if (nom) ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: 4, notes: ['adlib'], velocite: 1, son: nom })
+    })
+  })
+  return ev.sort((a, b) => a.pas - b.pas)
 }
 
 /** Son d'une boucle : le sien s'il est précisé, sinon celui de son ambiance. */

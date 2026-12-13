@@ -68,6 +68,25 @@ try {
   verifier(harmonie.pianoBoomBap === 'A2+G3+B3+C4+E4', `accords enrichis (Am9 au piano : ${harmonie.pianoBoomBap})`)
   verifier(harmonie.sons.join(' ') === 'muet rhodes poussiere', `sons par défaut de l'ambiance : guitare funk étouffée, Rhodes lo-fi, batterie boom bap (${harmonie.sons.join(' ')})`)
 
+  console.log('Rap : roulements, basse 808, ad-libs')
+  const rap = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    const charleston = ev('rt-bat-04').filter((e) => e.notes[0] === 'hihat' && e.pas < 16)
+    const basse = ev('rt-bas-03').filter((e) => e.pas < 16)
+    const chant = ev('rt-cha-01').filter((e) => e.notes[0] === 'adlib')
+    return {
+      roulements: charleston.filter((e) => e.repete === 3).map((e) => e.pas),
+      basse: basse.map((e) => e.notes[0] + (e.glisse ? '~' : '')),
+      sons: [...new Set(ev('rt-bas-01').map((e) => e.son)), ...new Set(ev('rt-bat-01').map((e) => e.son))],
+      adlibs: chant.map((e) => `${Math.floor(e.pas / 16) + 1}:${e.son}`),
+    }
+  })
+  verifier(rap.roulements.join(',') === '6,7,14,15', `charleston trap : roulements en triolet aux pas ${rap.roulements.join(', ')}`)
+  verifier(rap.basse.join(' ') === 'A1 A2~ A1~', `808 : la fondamentale, puis glissé à l'octave et retour (${rap.basse.join(' ')})`)
+  verifier(rap.sons.join(' ') === '808 trap', `sons par défaut du rap : basse 808, kit trap (${rap.sons.join(' ')})`)
+  verifier(rap.adlibs.join(' ') === '2:ayy 4:yeah', `ad-libs du rappeur entre les phrases (${rap.adlibs.join(', ')})`)
+
   console.log('Sons enregistrés')
   const banque = await page.evaluate(async () => {
     const b = await window.__studio.echantillons.chargerBanque()
@@ -75,7 +94,8 @@ try {
     const notes = (t) => Object.keys(t).length
     const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
     return {
-      naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), scratch: b.scratch.length,
+      naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), trap: kit(b.batterie.trap), scratch: b.scratch.length,
+      basse808: notes(b.basse808), adlibs: notes(b.adlibs),
       basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
     }
   })
@@ -83,7 +103,7 @@ try {
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)
@@ -101,6 +121,29 @@ try {
   })
   verifier(scratch.mesures.join(',') === '2,4', `boom bap : un scratch aux mesures ${scratch.mesures.join(' et ')}`)
   verifier(scratch.crete < 1.2, `le scratch ne sature pas (crête ${scratch.crete.toFixed(2)})`)
+
+  // Basse 808 : une seule prise transposée ; le glissé change vraiment la hauteur de la note qui sonne.
+  const glisse = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('rt-bas-03', true, true)
+    const pas = 60 / 140 / 4
+    // Hauteur par autocorrélation sur une fenêtre de 80 ms (fondamentale entre 40 et 160 Hz).
+    const hauteur = (k) => {
+      const debut = Math.round((k * pas + 0.02) * r.frequence)
+      const n = Math.round(0.08 * r.frequence)
+      const x = r.signal.slice(debut, debut + n)
+      let meilleur = 0, retard = 0
+      for (let l = Math.round(r.frequence / 160); l <= Math.round(r.frequence / 40); l++) {
+        let s = 0
+        for (let i = 0; i + l < x.length; i++) s += x[i] * x[i + l]
+        s /= x.length - l
+        if (s > meilleur) { meilleur = s; retard = l }
+      }
+      return r.frequence / retard
+    }
+    return { la1: hauteur(4), la2: hauteur(10), retour: hauteur(14), crete: r.crete }
+  })
+  const juste = (f, cible) => Math.abs(1200 * Math.log2(f / cible)) < 60
+  verifier(juste(glisse.la1, 55) && juste(glisse.la2, 110) && juste(glisse.retour, 55), `808 : la1 → glissé au la2 → retour (${glisse.la1.toFixed(0)}, ${glisse.la2.toFixed(0)}, ${glisse.retour.toFixed(0)} Hz)`)
 
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
@@ -190,6 +233,16 @@ try {
   verifier(style.enLecture, 'la musique repart au nouveau tempo')
   const n5 = await niveauxMax(2000)
   verifier(Object.values(n5).every((v) => v > 0.02), `les 5 pistes sonnent dans le nouveau style ${JSON.stringify(Object.fromEntries(Object.entries(n5).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('rap-trap'))
+  await attendre(1500)
+  const rapLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(rapLecture.tempo === 140 && rapLecture.pistes.every((id) => id && id.startsWith('rt-')), `rap : 140 BPM, chaque musicien prend une boucle trap (${rapLecture.pistes.join(', ')})`)
+  const n6 = await niveauxMax(2500)
+  verifier(Object.values(n6).every((v) => v > 0.02), `les 5 pistes sonnent en rap ${JSON.stringify(Object.fromEntries(Object.entries(n6).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

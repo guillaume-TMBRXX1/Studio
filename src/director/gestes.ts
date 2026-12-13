@@ -9,7 +9,7 @@
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/voix'
-import { BAGUETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, type Vec } from '../characters/postures'
+import { BAGUETTE, BOITE_808, BOUCHE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
 
@@ -30,6 +30,8 @@ export interface Pose {
   manche: number
   /** Platines : le disque que la main fait aller et venir (scratch), en radians. */
   disque: number
+  /** Boîte à rythmes 808 : rotation de la molette de hauteur (glissés), en radians. */
+  molette: number
   /** Cibles des mains (repère du sol, ou de l'instrument porté : voir postures.ts). */
   mainD: Vec
   mainG: Vec
@@ -134,7 +136,7 @@ export function figureA(instrument: Instrument, phrase: number, materiel?: strin
 export function poseBase(instrument: Instrument, materiel?: string): Pose {
   const p = postureDe(instrument, materiel)
   return {
-    y: 0, ecrase: 1, corpsX: 0, corpsY: 0, corpsZ: 0, teteX: 0, teteY: 0, teteZ: 0, manche: 0, disque: 0,
+    y: 0, ecrase: 1, corpsX: 0, corpsY: 0, corpsZ: 0, teteX: 0, teteY: 0, teteZ: 0, manche: 0, disque: 0, molette: 0,
     mainD: [...p.mainD], mainG: [...p.mainG], pointeD: null, pointeG: null,
   }
 }
@@ -169,6 +171,8 @@ export function poseAttente(instrument: Instrument, secondes: number, materiel?:
     p.mainG = g.main
     p.pointeG = g.pointe
   }
+  // Micro à la main : tenu le long du corps, capsule vers le haut.
+  if (materiel === 'micro-main') p.pointeD = [0.1, 1, 0.25]
   return p
 }
 
@@ -222,6 +226,14 @@ export function poseJoue(c: Contexte): Pose {
   }
   if (c.instrument === 'batterie' && c.materiel === 'pads') {
     jeuPads(p, c, f, w, amp, fracTemps)
+    return p
+  }
+  if (c.instrument === 'basse' && c.materiel === 'boite-808') {
+    jeuBoite808(p, c, f, w, amp, sens)
+    return p
+  }
+  if (c.instrument === 'chant' && c.materiel === 'micro-main') {
+    jeuMicroMain(p, c, f, w, amp, fracTemps)
     return p
   }
   switch (c.instrument) {
@@ -529,10 +541,122 @@ export function lumieresPads(partition: Contexte['partition'], pas: number): num
   return l
 }
 
+/** Touche de pas d'une note de basse sur la boîte à rythmes : sa position dans la mesure. */
+const toucheDe = (a: Attaque) => touche808(a.pas % 16)
+/** Main qui frappe une note : la gauche pour la première moitié de la mesure, la droite pour la seconde. */
+const aGauche = (a: Attaque) => a.pas % 16 < 8
+
+/**
+ * Boîte à rythmes 808 (rap) : chaque note de basse est une touche de pas frappée du doigt ; un glissé
+ * (^, _) fait tourner la molette de hauteur à la main droite. Brutus, massif, plie sur chaque note.
+ */
+function jeuBoite808(p: Pose, c: Contexte, f: string, w: number, amp: number, sens: number) {
+  const base = postureDe('basse', 'boite-808')
+  const v = c.partition.voix.note
+  const doigt = (test: (a: Attaque) => boolean, repos: Vec): Vec => {
+    const n = autour(v, c.pas, (a) => !a.glisse && test(a))
+    if (!n) return repos
+    const de = toucheDe(n.attaque)
+    const vers = toucheDe(n.suivante)
+    const t = lisse(1 - n.dans / 1.5)
+    const appui = impulsion(n.depuis, 2) * (0.6 + 0.4 * n.attaque.velocite)
+    const souleve = (1 - lisse(n.dans / 1.5)) * (1 - appui)
+    return [mixe(de[0], vers[0], t), BOITE_808.dessus + 0.045 - 0.022 * appui + 0.035 * souleve, de[2] - 0.01]
+  }
+  p.mainG = doigt(aGauche, base.mainG)
+  p.mainD = doigt((a) => !aGauche(a), base.mainD)
+  // Glissé : la main droite rejoint la molette un peu avant, la tourne pendant la note, puis revient.
+  const g = autour(v, c.pas, (a) => !!a.glisse)
+  if (g) {
+    const pendant = g.depuis < g.attaque.duree ? 1 : impulsion(g.depuis - g.attaque.duree, 1.2)
+    const k = Math.max(pendant, 1 - lisse(g.dans / 2))
+    const monte = g.attaque.hauteur >= precedenteHauteur(v!, g.attaque)
+    p.mainD = mixeV(p.mainD, MOLETTE_808, k)
+    p.molette = (monte ? 1 : -1) * 1.2 * pendant * lisse(g.depuis / 1.2)
+  }
+  // Le corps plie sur chaque note grave, la tête suit lourdement.
+  const n = derniere(v, c.pas)
+  const e = n ? impulsion(n.depuis, 1.1) * n.attaque.velocite : 0
+  p.ecrase -= 0.035 * e * amp
+  p.teteX += 0.1 * e
+  p.corpsX += 0.07
+  if (f === 'lourd') {
+    p.corpsZ += 0.07 * w * Math.sin((Math.PI * c.temps) / 2)
+    p.y -= 0.03 * w
+  } else if (f === 'concentre') {
+    p.corpsX += 0.08 * w
+    p.teteX += 0.14 * w
+  } else if (f === 'regard') {
+    p.corpsY += 0.2 * w * sens
+    p.teteY += 0.3 * w * sens
+  }
+}
+
+/** Hauteur de la note jouée avant `a` (pour savoir si un glissé monte ou descend). */
+function precedenteHauteur(liste: Attaque[], a: Attaque) {
+  return liste[(a.rang - 1 + liste.length) % liste.length].hauteur
+}
+
+/**
+ * Lumière des 16 touches de la boîte à rythmes (0 → 1) : le pas en cours défile, la touche de la
+ * note de basse jouée s'allume fort puis s'éteint.
+ */
+export function lumieres808(partition: Contexte['partition'], pas: number): number[] {
+  const l = new Array(16).fill(0)
+  l[Math.floor(positif(pas)) % 16] = 0.35
+  const d = derniere(partition.voix.note, pas)
+  if (d) {
+    const i = d.attaque.pas % 16
+    l[i] = Math.max(l[i], impulsion(d.depuis, 0.7) * (0.5 + 0.5 * d.attaque.velocite))
+  }
+  return l
+}
+
+/**
+ * Micro à la main (rap) : la main droite garde le micro contre la bouche pendant les phrases et
+ * l'abaisse dans les silences ; la main gauche ponctue chaque syllabe d'un petit coup sec, et se lève
+ * bien haut sur chaque ad-lib. Le corps rebondit sur tous les temps.
+ */
+function jeuMicroMain(p: Pose, c: Contexte, f: string, w: number, amp: number, fracTemps: number) {
+  const v = c.partition.voix
+  const n = derniere(v.note, c.pas)
+  const tenue = n ? (n.depuis < n.attaque.duree ? 1 : impulsion(n.depuis - n.attaque.duree, 0.45)) : 0
+  const ad = derniere(v.adlib, c.pas)
+  const adlib = ad && ad.depuis < 7 ? lisse(ad.depuis / 0.7) * lisse((7 - ad.depuis) / 2.5) : 0
+  // Micro : à la bouche quand il rappe (ou lance un ad-lib), sinon un peu plus bas.
+  const contre: Vec = [BOUCHE[0] - 0.1, BOUCHE[1] - 0.2, BOUCHE[2] - 0.02]
+  const abaisse: Vec = [-0.22, 0.88, 0.26]
+  p.mainD = mixeV(abaisse, contre, Math.max(tenue, adlib))
+  p.pointeD = [BOUCHE[0] - p.mainD[0], BOUCHE[1] - p.mainD[1], BOUCHE[2] - p.mainD[2]]
+  // Main gauche : un petit coup vers le bas sur chaque syllabe (le geste des rappeurs).
+  const s = autour(v.note, c.pas)
+  let g: Vec = [0.3, 0.86, 0.3]
+  if (s) {
+    const e = impulsion(s.depuis, 1.6) * s.attaque.velocite
+    const prepare = 1 - lisse(s.dans / 1.2)
+    g = [0.3 - 0.03 * e, 0.92 - 0.08 * e + 0.04 * prepare * (1 - e), 0.3 + 0.05 * e]
+  }
+  if (f === 'bras-leve') g = mixeV(g, [0.32 + 0.06 * Math.sin(Math.PI * c.temps), 1.42, 0.2], w)
+  p.mainG = mixeV(g, [0.36, 1.5, 0.22], adlib)
+  // Rebond du rappeur : sur chaque temps, tête qui plonge franchement.
+  const temps = impulsion(fracTemps * 4, 1.2)
+  p.teteX += 0.08 * amp * temps
+  p.y -= 0.015 * amp * temps
+  p.corpsX += 0.04 + 0.05 * tenue
+  p.teteY += 0.12 * adlib
+  if (f === 'penche') {
+    p.corpsX += 0.12 * w
+    p.teteX -= 0.04 * w
+  } else if (f === 'rebond') {
+    p.y += 0.045 * w * Math.abs(Math.sin(Math.PI * c.temps))
+    p.ecrase -= 0.03 * w * temps
+  }
+}
+
 /** Mélange de deux poses (t = 0 → a, t = 1 → b). */
 export function melanger(a: Pose, b: Pose, t: number): Pose {
   const r = { ...a }
-  for (const k of ['y', 'ecrase', 'corpsX', 'corpsY', 'corpsZ', 'teteX', 'teteY', 'teteZ', 'manche', 'disque'] as const) r[k] = a[k] + (b[k] - a[k]) * t
+  for (const k of ['y', 'ecrase', 'corpsX', 'corpsY', 'corpsZ', 'teteX', 'teteY', 'teteZ', 'manche', 'disque', 'molette'] as const) r[k] = a[k] + (b[k] - a[k]) * t
   r.mainD = mixeV(a.mainD, b.mainD, t)
   r.mainG = mixeV(a.mainG, b.mainG, t)
   r.pointeD = a.pointeD && b.pointeD ? mixeV(a.pointeD, b.pointeD, t) : b.pointeD ?? a.pointeD

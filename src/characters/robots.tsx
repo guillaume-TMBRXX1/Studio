@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
-import { BRAS, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, pad, PADS, PIED_MICRO, PLATINES, postureDe, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
+import { BOITE_808, BRAS, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
 
 // ————— Définitions —————
@@ -345,6 +345,9 @@ export interface RefsRobot {
   disques?: (THREE.Group | null)[]
   /** Pad de samples : les 16 pads, qui s'allument quand on les frappe. */
   pads?: THREE.Mesh[]
+  /** Boîte à rythmes 808 : les 16 touches de pas (lumineuses) et la molette de hauteur. */
+  touches808?: THREE.Mesh[]
+  molette?: THREE.Group | null
 }
 
 function Tete({ def, yeux, refs }: { def: DefRobot; yeux: YeuxRobot | { repos: YeuxRobot; joue: YeuxRobot }; refs?: RefsRobot }) {
@@ -1072,6 +1075,110 @@ function Pads({ refs }: { refs?: RefsRobot }) {
   )
 }
 
+/** Couleurs des touches de pas, par groupes de quatre (comme sur les boîtes à rythmes des années 80). */
+const COULEURS_PAS = ['#FF4A3D', '#FF9A2E', '#FFD84A', '#F4EEDC']
+
+/**
+ * Boîte à rythmes de Brutus (rap, basse 808) : un long boîtier sur pied, 16 touches de pas lumineuses
+ * côté musicien, une rangée de potentiomètres et la grosse molette de hauteur côté public.
+ */
+function Boite808({ refs }: { refs?: RefsRobot }) {
+  const c = usePal()
+  const { dessus, z } = BOITE_808
+  if (refs) refs.touches808 = []
+  const pied = dessus - 0.06
+  const [mx, my, mz] = MOLETTE_808
+  return (
+    <group>
+      {/* Boîtier : dessus gris clair, flancs sombres */}
+      <mesh position={[0, dessus - 0.04, z]} castShadow>
+        <boxGeometry args={[0.7, 0.07, 0.34]} />
+        <Plastique color="#2A2522" rugosite={0.45} />
+      </mesh>
+      <mesh position={[0, dessus - 0.004, z]}>
+        <boxGeometry args={[0.68, 0.004, 0.32]} />
+        <Plastique color="#B9B3AA" rugosite={0.5} />
+      </mesh>
+      <mesh position={[0, dessus - 0.04, z + 0.172]}>
+        <boxGeometry args={[0.68, 0.012, 0.004]} />
+        <Neon />
+      </mesh>
+      <Halo position={[0, dessus - 0.05, z + 0.19]} taille={0.65} force={0.4} />
+      {/* Bande sombre sous les touches de pas */}
+      <mesh position={[0, dessus - 0.001, touche808(0)[2]]}>
+        <boxGeometry args={[0.62, 0.003, 0.06]} />
+        <Plastique color="#3A3430" rugosite={0.5} />
+      </mesh>
+      {/* Potentiomètres (un par son), côté public */}
+      {Array.from({ length: 8 }, (_, i) => (
+        <mesh key={i} position={[0.27 - i * 0.05, dessus + 0.01, z + 0.1]}>
+          <cylinderGeometry args={[0.013, 0.015, 0.022, 14]} />
+          <Plastique color={c.noir} />
+        </mesh>
+      ))}
+      {/* Petit écran */}
+      <mesh position={[0.15, dessus, z + 0.02]}>
+        <boxGeometry args={[0.16, 0.004, 0.06]} />
+        <Ecran />
+      </mesh>
+      {/* Molette de hauteur (glissés de la 808) : elle tourne sous la main */}
+      <group position={[mx, my - 0.02, mz]} ref={(o) => void (refs && (refs.molette = o))} userData={{ horsFusion: true }}>
+        <mesh>
+          <cylinderGeometry args={[0.04, 0.044, 0.035, 24]} />
+          <meshStandardMaterial color="#D8D2CA" roughness={0.25} metalness={0.8} />
+        </mesh>
+        <mesh position={[0, 0.019, 0.026]}>
+          <boxGeometry args={[0.008, 0.004, 0.022]} />
+          <meshBasicMaterial color={c.neon} toneMapped={false} />
+        </mesh>
+      </group>
+      {/* Touches de pas : chacune sa matière, pour s'allumer seule */}
+      {Array.from({ length: 16 }, (_, i) => {
+        const [x, , zz] = touche808(i)
+        return (
+          <mesh key={i} position={[x, dessus + 0.004, zz]} userData={{ horsFusion: true }} ref={(m) => void (m && refs?.touches808 && (refs.touches808[i] = m))}>
+            <boxGeometry args={[0.027, 0.012, 0.036]} />
+            <meshBasicMaterial color={COULEURS_PAS[Math.floor(i / 4)]} toneMapped={false} />
+          </mesh>
+        )
+      })}
+      {/* Pied : colonne et trois branches */}
+      <mesh position={[0, pied / 2, z]}>
+        <cylinderGeometry args={[0.02, 0.02, pied, 10]} />
+        <Metal />
+      </mesh>
+      {[0, 2.1, 4.2].map((a) => (
+        <mesh key={a} position={[Math.sin(a) * 0.13, 0.02, z + Math.cos(a) * 0.13]} rotation={[0, a, 0]}>
+          <boxGeometry args={[0.02, 0.02, 0.28]} />
+          <Metal />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+/** Micro tenu à la main (rap) : il suit l'axe de la main ; capsule ronde à grille, bague néon. */
+function MicroMain() {
+  const c = usePal()
+  return (
+    <group>
+      <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.03, 0.02, 0.2, 16]} />
+        <Plastique color={c.noir} rugosite={0.4} />
+      </mesh>
+      <mesh position={[0, 0, 0.19]}>
+        <torusGeometry args={[0.033, 0.008, 8, 24]} />
+        <Neon />
+      </mesh>
+      <mesh position={[0, 0, 0.235]}>
+        <sphereGeometry args={[0.052, 24, 18]} />
+        <meshStandardMaterial color="#5A5F60" roughness={0.45} metalness={0.6} />
+      </mesh>
+      <Halo position={[0, 0, 0.235]} taille={0.22} force={0.45} />
+    </group>
+  )
+}
+
 const KIT = { grosse: VV(MESURES_KIT.grosse), caisseClaire: VV(MESURES_KIT.caisseClaire), tom: VV(MESURES_KIT.tom), basse: VV(MESURES_KIT.basse) }
 
 function Fut({ position, r, h, axe = 'y' }: { position: THREE.Vector3; r: number; h: number; axe?: 'y' | 'z' }) {
@@ -1234,16 +1341,19 @@ function PiedMicro({ vintage = false }: { vintage?: boolean }) {
 
 /**
  * Un robot complet. `materiel` : instrument tenu quand il change avec le style (src/director/materiel.ts) :
- * platines ou pad de samples pour le batteur, Rhodes ou clavinet pour le clavier, micro vintage pour le chant.
+ * platines ou pad de samples pour le batteur, boîte à rythmes 808 pour le bassiste, Rhodes ou clavinet pour le
+ * clavier, micro vintage ou micro à la main pour le chant.
  */
 export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot; materiel?: string }) {
   const joue = pose === 'joue'
   const inst = def.instrument
   const posture = postureDe(INSTRUMENT_DU_ROBOT[inst], materiel)
   const kit = inst === 'batterie' && (!materiel || materiel === 'kit')
+  const microMain = inst === 'micro' && materiel === 'micro-main'
   const eD = VV(EPAULE_D)
   const eG = VV(EPAULE_G)
-  const porte = inst === 'guitare' ? T_GUITARE : inst === 'basse' ? T_BASSE : null
+  // La basse n'est pas portée quand Brutus joue sur la boîte à rythmes 808.
+  const porte = inst === 'guitare' ? T_GUITARE : inst === 'basse' && materiel !== 'boite-808' ? T_BASSE : null
   // Pose de départ des bras (le metteur en scène la remplace à chaque image quand le robot est animé).
   const depart = useMemo(() => {
     const vers = (v: Vec) => (joue && posture.ancrage === 'porte' && porte ? sur(porte, v[0], v[1], v[2]) : VV(v))
@@ -1252,7 +1362,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
     const poleD = joue ? VV(posture.poleD) : V(-0.5, 0, -1)
     const poleG = joue ? VV(posture.poleG) : V(0.5, 0, -1)
     // Baguettes : pointées vers le fût qu'elles vont frapper.
-    const pointeD = joue && kit ? V(0, -0.25, 0.25) : null
+    const pointeD = joue && kit ? V(0, -0.25, 0.25) : joue && microMain ? V(0.1, 1, 0.25) : null
     const pointeG = joue && kit ? V(0, -0.25, 0.25) : null
     const o = () => ({ haut: new THREE.Quaternion(), bas: new THREE.Quaternion(), main: new THREE.Quaternion() })
     return {
@@ -1265,11 +1375,15 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
     // Pièces animées propres à un instrument : retirées quand le musicien en change.
     if (materiel !== 'platines') refs.disques = undefined
     if (materiel !== 'pads') refs.pads = undefined
+    if (materiel !== 'boite-808') {
+      refs.touches808 = undefined
+      refs.molette = undefined
+    }
     refs.brasD ??= { haut: null, bas: null, main: null }
     refs.brasG ??= { haut: null, bas: null, main: null }
   }
   const teteRot: Vec = joue ? posture.tete : [0, 0, 0]
-  const objetD: ReactNode = joue && kit ? <Baguette /> : null
+  const objetD: ReactNode = joue && kit ? <Baguette /> : joue && microMain ? <MicroMain /> : null
   const objetG: ReactNode = joue && kit ? <Baguette /> : null
   const ecart = joue ? 0.04 : 0
   const [, hTete] = def.tete
@@ -1332,7 +1446,8 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
             {joue && kit && <Batterie />}
             {joue && inst === 'batterie' && materiel === 'platines' && <Platines refs={refs} />}
             {joue && inst === 'batterie' && materiel === 'pads' && <Pads refs={refs} />}
-            {joue && inst === 'micro' && <PiedMicro vintage={materiel === 'micro-vintage'} />}
+            {joue && inst === 'basse' && materiel === 'boite-808' && <Boite808 refs={refs} />}
+            {joue && inst === 'micro' && !microMain && <PiedMicro vintage={materiel === 'micro-vintage'} />}
           </Fusion>
         </group>
       </group>

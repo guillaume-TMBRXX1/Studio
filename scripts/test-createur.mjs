@@ -164,7 +164,13 @@ try {
 
   console.log('Styles musicaux')
   await bouton(/^Style : Pop/).tap()
-  verifier(await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).isVisible(), 'le panneau des styles s\'ouvre (Pop, Hip-hop, Funk, Lo-fi)')
+  verifier(await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).isVisible(), 'le panneau des styles s\'ouvre (Pop, Hip-hop, Rap, Funk, Lo-fi)')
+  // Rap : trois musiciens changent d'instrument.
+  await page.getByRole('radiogroup', { name: 'Ambiances Rap' }).getByRole('radio').first().tap()
+  await attendre(800)
+  const sceneRap = await page.locator('.scene-style').textContent().catch(() => '')
+  verifier(/Pogo aux platines/.test(sceneRap) && /Brutus à la boîte à rythmes 808/.test(sceneRap) && /Mellow au micro à la main/.test(sceneRap), `rap : « ${sceneRap} »`)
+  await capture('5-styles-rap')
   await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).getByRole('radio').first().tap()
   await attendre(800)
   const lofi = await page.evaluate(() => {

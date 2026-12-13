@@ -9,7 +9,7 @@ export type Kit = Record<VoixBatterie, AudioBuffer[]>
 
 export interface Banque {
   /**
-   * Batterie : un kit par son (naturel : acoustique ; poussiere : boom bap ; feutre : lo-fi), plusieurs
+   * Batterie : un kit par son (naturel : acoustique ; poussiere : boom bap ; feutre : lo-fi ; trap : rap), plusieurs
    * prises par voix, jouées à tour de rôle pour un son plus vivant.
    */
   batterie: Record<string, Kit>
@@ -24,6 +24,10 @@ export interface Banque {
   guitareFunk: Record<string, AudioBuffer>
   guitareEtouffee: Record<string, AudioBuffer>
   piano: Record<string, AudioBuffer>
+  /** Basse 808 (rap) : une seule prise, transposée note par note. */
+  basse808: Record<string, AudioBuffer>
+  /** Ad-libs du rappeur (« ayy », « yeah »…), par nom. */
+  adlibs: Record<string, AudioBuffer>
 }
 
 let promesse: Promise<Banque | null> | null = null
@@ -73,7 +77,7 @@ export function chargerBanque(): Promise<Banque | null> {
         hihat: await Promise.all(k.hihat.map(charger)),
       })
       const kits = await Promise.all(Object.entries(liste.batterie).map(async ([nom, k]) => [nom, await kit(k)] as const))
-      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano] = await Promise.all([
+      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs] = await Promise.all([
         Promise.all(liste.scratch.map(charger)),
         chargerNotes(liste.basse),
         chargerNotes(liste.contrebasse),
@@ -81,8 +85,10 @@ export function chargerBanque(): Promise<Banque | null> {
         chargerNotes(liste.guitareFunk),
         chargerNotes(liste.guitareEtouffee),
         chargerNotes(liste.piano),
+        chargerNotes(liste.basse808),
+        chargerNotes(liste.adlibs),
       ])
-      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano }
+      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs }
       return banque
     } catch (e) {
       console.warn('Sons enregistrés indisponibles, sons de synthèse utilisés.', e)

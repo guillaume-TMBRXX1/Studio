@@ -2,9 +2,9 @@
   "legende": {
     "tempo": "battements par minute",
     "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées)",
-    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) ; basse : mediator (basse électrique) / ronde (contrebasse) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) ; piano : piano / rhodes / clavinet",
+    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) ; piano : piano / rhodes / clavinet",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
-    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; chant : micro / micro-vintage. Le clavier suit le son (piano, rhodes, clavinet)."
+    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main. Le clavier suit le son (piano, rhodes, clavinet)."
   },
   "styles": [
     {
@@ -19,6 +19,13 @@
       "nom": "Hip-hop",
       "ambiances": [
         "boom-bap"
+      ]
+    },
+    {
+      "id": "rap",
+      "nom": "Rap",
+      "ambiances": [
+        "rap-trap"
       ]
     },
     {
@@ -37,7 +44,6 @@
     }
   ],
   "bientot": [
-    "Rap",
     "Soul",
     "Blues",
     "R'n'B",
@@ -288,6 +294,68 @@
       },
       "materiel": {
         "batterie": "pads"
+      }
+    },
+    {
+      "id": "rap-trap",
+      "style": "rap",
+      "nom": "Trap",
+      "description": "Basses 808 qui glissent, charlestons rapides",
+      "tempo": 140,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "Am",
+          "fondamentale": "A1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Fmaj7",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm",
+          "fondamentale": "D1",
+          "notes": [
+            "A3",
+            "D4",
+            "F4"
+          ]
+        },
+        {
+          "nom": "E",
+          "fondamentale": "E1",
+          "notes": [
+            "G#3",
+            "B3",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "trap",
+        "basse": "808",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "materiel": {
+        "batterie": "platines",
+        "basse": "boite-808",
+        "chant": "micro-main"
       }
     }
   ]

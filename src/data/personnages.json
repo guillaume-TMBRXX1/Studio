@@ -1,5 +1,5 @@
 {
-  "_lisezMoi": "Personnalité de mouvement de chaque musicien. rebond, balancement, hochement : amplitudes (1 = normal). demiTemps : il marque un temps sur deux (plus posé). retardTete : retard de la tête sur le temps (en fraction de temps), pour un mouvement souple. figures : gestes de scène tirés au sort toutes les deux mesures, avec leur poids (« base » = jeu normal). figuresMateriel : figures propres à un instrument de style (platines, pad de samples), à la place des figures habituelles.",
+  "_lisezMoi": "Personnalité de mouvement de chaque musicien. rebond, balancement, hochement : amplitudes (1 = normal). demiTemps : il marque un temps sur deux (plus posé). retardTete : retard de la tête sur le temps (en fraction de temps), pour un mouvement souple. figures : gestes de scène tirés au sort toutes les deux mesures, avec leur poids (« base » = jeu normal). figuresMateriel : figures propres à un instrument de style (platines, pad de samples, boîte à rythmes 808, micro à la main), à la place des figures habituelles.",
   "guitare": {
     "robot": "Nébule",
     "caractere": "Fougueuse : elle saute, lève le manche, secoue la tête",
@@ -29,6 +29,14 @@
       "lourd": 2,
       "plie": 2,
       "regard": 1
+    },
+    "figuresMateriel": {
+      "boite-808": {
+        "base": 3,
+        "lourd": 2,
+        "concentre": 2,
+        "regard": 1
+      }
     }
   },
   "piano": {
@@ -88,6 +96,14 @@
       "micro": 2,
       "bras-tendu": 2,
       "balance": 2
+    },
+    "figuresMateriel": {
+      "micro-main": {
+        "base": 3,
+        "penche": 2,
+        "rebond": 2,
+        "bras-leve": 1
+      }
     }
   }
 }

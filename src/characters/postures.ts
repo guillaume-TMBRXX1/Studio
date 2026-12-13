@@ -59,6 +59,17 @@ export const pad = (colonne: number, rangee: number): Vec => [(colonne - 1.5) * 
 /** Pads joués : grosse caisse et caisse claire à gauche, charleston à droite. */
 export const PADS_JOUES = { kick: pad(3, 0), snare: pad(2, 1), hihat: [pad(0, 2), pad(1, 2)] as Vec[] }
 
+/**
+ * Boîte à rythmes de Brutus (rap, basse 808) : 16 touches de pas en ligne côté musicien (la première à
+ * sa gauche), molette de hauteur au milieu, côté public, pour les glissés.
+ */
+export const BOITE_808 = { dessus: 0.76, z: 0.42, pas: 0.036 }
+export const touche808 = (i: number): Vec => [(7.5 - i) * BOITE_808.pas, BOITE_808.dessus, BOITE_808.z - 0.07]
+export const MOLETTE_808: Vec = [-0.06, BOITE_808.dessus + 0.03, BOITE_808.z + 0.05]
+
+/** Micro tenu à la main (Mellow en rap) : la capsule arrive devant le bas du visage, sous l'écran. */
+export const BOUCHE: Vec = [0, 1.21, 0.38]
+
 /** Pied de micro de Mellow : base et poignée du micro. */
 export const PIED_MICRO = { x: 0.02, z: 0.5, hauteur: 1.08 }
 export const POIGNEE_MICRO: Vec = [0.02, 1.13, 0.46]
@@ -90,10 +101,12 @@ export const POSTURES: Record<Instrument, Posture> = {
   chant: { ancrage: 'sol', mainD: [-0.4, 0.6, 0.12], mainG: [0.4, 0.6, 0.12], poleD: [-0.3, -1, -0.4], poleG: [0.3, -1, -0.4], tete: [-0.12, 0, 0.06] },
 }
 
-/** Postures propres aux instruments qui changent avec le style (le clavier et le micro gardent les leurs). */
+/** Postures propres aux instruments qui changent avec le style (le clavier et le micro sur pied gardent les leurs). */
 export const POSTURES_MATERIEL: Record<string, Posture> = {
   platines: { ancrage: 'sol', mainD: DISQUE_D, mainG: CROSSFADER, poleD: [-1, -0.4, -0.3], poleG: [1, -0.4, -0.3], tete: [0.24, 0.12, -0.04] },
   pads: { ancrage: 'sol', mainD: [-0.07, PADS.dessus + 0.05, PADS.z], mainG: [0.08, PADS.dessus + 0.05, PADS.z - 0.04], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.26, 0, -0.03] },
+  'boite-808': { ancrage: 'sol', mainD: [-0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], mainG: [0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.24, 0, -0.03] },
+  'micro-main': { ancrage: 'sol', mainD: [-0.3, 0.78, 0.2], mainG: [0.4, 0.6, 0.12], poleD: [-0.6, -1, -0.2], poleG: [0.3, -1, -0.4], tete: [-0.06, 0, 0.04] },
 }
 
 /** Posture d'un musicien selon son matériel (celle de l'instrument si le matériel n'en a pas de propre). */
