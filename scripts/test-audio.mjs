@@ -165,12 +165,12 @@ try {
     return position / temps - 1
   })
   verifier(Math.abs(shuffle - 2 / 3) < 0.04, `shuffle : le contretemps tombe aux 2/3 du temps (${shuffle.toFixed(2)})`)
-  // Note tirée entendue : la guitare part sous le do dièse et l'atteint.
+  // Note tirée entendue : la guitare part sous le do dièse et l'atteint (départ mesuré après l'attaque du médiator, qui brouille la hauteur).
   const tiree = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('bl-gui-02', true, true)
     const hauteur = (t) => {
       const debut = Math.round(t * r.frequence)
-      const x = r.signal.slice(debut, debut + Math.round(0.03 * r.frequence))
+      const x = r.signal.slice(debut, debut + Math.round(0.02 * r.frequence))
       let meilleur = 0, retard = 0
       for (let l = Math.round(r.frequence / 400); l <= Math.round(r.frequence / 200); l++) {
         let s = 0
@@ -180,7 +180,7 @@ try {
       }
       return r.frequence / retard
     }
-    return { debut: hauteur(0.002), fin: hauteur(0.3) }
+    return { debut: hauteur(0.03), fin: hauteur(0.3) }
   })
   verifier(tiree.fin > tiree.debut * 1.02 && Math.abs(1200 * Math.log2(tiree.fin / 277.18)) < 60, `bend : la guitare monte de ${tiree.debut.toFixed(0)} à ${tiree.fin.toFixed(0)} Hz (do dièse = 277 Hz)`)
 
