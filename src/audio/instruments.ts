@@ -79,7 +79,7 @@ function guitare(): SynthPiste {
     jouer(ev, t, d) {
       const s = ev.son === 'crunch' ? crunch : clair
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, ev.velocite))
+      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
     },
     liberer: () => [clair, crunch, chorus, saturation, filtre, sortie].forEach((n) => n.dispose()),
   }
@@ -99,7 +99,7 @@ function piano(): SynthPiste {
   synth.maxPolyphony = 24
   return {
     sortie,
-    jouer: (ev, t, d) => ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, ev.velocite * 0.8)),
+    jouer: (ev, t, d) => ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1))),
     liberer: () => [synth, reverb, sortie].forEach((n) => n.dispose()),
   }
 }
@@ -212,6 +212,9 @@ function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   }
 }
 
+/** Gain d'une note seule (arpège) par rapport à une note d'accord : ≈ +4 dB. */
+const ARPEGE = 1.6
+
 /** Échantillonneur : chaque note jouée part de la prise la plus proche, transposée si besoin. */
 function echantillonneur(prises: Record<string, AudioBuffer>, release: number) {
   const urls = Object.fromEntries(Object.entries(prises).map(([n, b]) => [n, versTone(b)]))
@@ -241,8 +244,10 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   return {
     jouer(ev, t, d) {
       const s = ev.son === 'crunch' ? crunch : clair
+      // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
+      const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, ev.velocite))
+      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, v))
     },
     liberer: () => [clair, crunch, chorus, gainClair, filtre, saturation, gainCrunch].forEach((n) => n.dispose()),
   }
@@ -253,7 +258,7 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const gain = new Tone.Gain(0.9).connect(reverb)
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
-    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85),
+    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1)),
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
   }
 }

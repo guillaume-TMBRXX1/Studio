@@ -9,7 +9,7 @@ import { ARRET, brancherLecteur, lireHorloge, type Horloge } from '../director/h
 import { brancherSourceParDefaut } from '../director/source'
 import { chargerBanque } from './echantillons'
 
-export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -2, guitare: -9, piano: -8, chant: -6 }
+export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -2, guitare: -1, piano: 0, chant: -6 }
 
 interface Piste {
   synth: SynthPiste
