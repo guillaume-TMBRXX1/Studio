@@ -9,7 +9,7 @@
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/voix'
-import { axeTrompette, BAGUETTE, BOITE_808, BOUTON_FILTRE, BOUCHE, EMBOUCHURE, LONG_TROMPETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
+import { axeTrompette, BAGUETTE, BOITE_808, BOUTON_FILTRE, HARMONICA_D, HARMONICA_G, LEVRES, BOUCHE, EMBOUCHURE, LONG_TROMPETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
 
@@ -237,6 +237,10 @@ export function poseJoue(c: Contexte): Pose {
     jeuTrompette(p, c, f, w, amp, sens)
     return p
   }
+  if (c.instrument === 'chant' && c.materiel === 'harmonica') {
+    jeuHarmonica(p, c, f, w, amp)
+    return p
+  }
   if (c.instrument === 'chant' && c.materiel === 'micro-main') {
     jeuMicroMain(p, c, f, w, amp, fracTemps)
     return p
@@ -251,6 +255,13 @@ export function poseJoue(c: Contexte): Pose {
       if (n) {
         const x = mixe(case_(n.attaque.hauteur), case_(n.suivante.hauteur), lisse(1 - n.dans / 1.2))
         p.mainG = [x, -0.005, 0.075 - 0.012 * impulsion(n.depuis, 2)]
+      }
+      // Note tirée (blues) : le doigt pousse la corde pendant le bend et la tient ; la tête accompagne.
+      if (n?.attaque.tire && n.depuis < n.attaque.duree + 1) {
+        const pousse = n.depuis < n.attaque.duree ? lisse(n.depuis / 0.7) : 1 - lisse(n.depuis - n.attaque.duree)
+        p.mainG = [p.mainG[0], p.mainG[1] + POUSSE_CORDE * pousse, p.mainG[2]]
+        p.teteZ += 0.12 * pousse
+        p.teteX -= 0.06 * pousse
       }
       if (!basse) {
         // Médiator : coups alternés vers le bas puis vers le haut ; la main reste là où le coup l'a amenée.
@@ -667,16 +678,54 @@ function jeuMicroMain(p: Pose, c: Contexte, f: string, w: number, amp: number, f
   }
 }
 
+/** Distance parcourue par le doigt qui pousse la corde pendant un bend (repère de la guitare). */
+const POUSSE_CORDE = 0.025
+
 /**
- * Trompette (soul) : à la bouche pendant les phrases, baissée dans les silences ; les doigts enfoncent les
- * pistons à chaque note ; le pavillon se relève sur les notes longues, et le corps se cambre un peu.
+ * Harmonica (blues) : les deux mains en coupe contre la bouche pendant les phrases, plus bas dans les silences ;
+ * sur les notes longues la main gauche s'ouvre et se ferme (le « wah » des harmonicistes) ; sur une note tirée,
+ * la tête part en arrière.
  */
+function jeuHarmonica(p: Pose, c: Contexte, f: string, w: number, amp: number) {
+  const v = c.partition.voix
+  const n = autour(v.note, c.pas)
+  let joue = 0
+  let longue = 0
+  let tire = 0
+  if (n) {
+    const pendant = n.depuis < n.attaque.duree ? 1 : impulsion(n.depuis - n.attaque.duree, 0.4)
+    joue = Math.max(pendant, 1 - lisse((n.dans - 1) / 3))
+    longue = pendant * Math.min(1, n.attaque.duree / 6)
+    if (n.attaque.tire && n.depuis < n.attaque.duree) tire = lisse(n.depuis / 1.2)
+  }
+  const bas = (x: number): Vec => [x * 0.2, 0.86, 0.26]
+  p.mainD = mixeV(bas(-1), HARMONICA_D, joue)
+  // Wah : la main gauche s'écarte puis revient en rythme sur les notes longues (plus franchement en figure « mains »).
+  const wah = (longue * 0.6 + (f === 'mains' ? w : 0)) * (0.5 + 0.5 * Math.sin((Math.PI * c.pas) / 2))
+  const g: Vec = [HARMONICA_G[0] + 0.05 * wah, HARMONICA_G[1] - 0.02 * wah, HARMONICA_G[2] - 0.03 * wah]
+  p.mainG = mixeV(bas(1), g, joue)
+  // Mains en coupe, tournées vers la bouche (l'harmonica est sur son support).
+  p.pointeD = [LEVRES[0] - p.mainD[0], LEVRES[1] - p.mainD[1], LEVRES[2] - p.mainD[2]]
+  p.teteX = p.teteX * 0.4 - 0.1 * tire * joue
+  p.corpsX += 0.04 + 0.04 * joue * amp
+  if (f === 'balance') {
+    p.corpsZ += 0.06 * w * Math.sin((Math.PI * c.temps) / 2)
+    p.y -= 0.02 * w * Math.abs(Math.sin((Math.PI * c.temps) / 2))
+  } else if (f === 'penche') {
+    p.corpsX += 0.1 * w
+  }
+}
+
 /** Tour du bouton de filtre du synthé, du filtre fermé au filtre ouvert (radians). */
 const BALAYAGE_BOUTON = 4.2
 
 /** Rotation du buste quand la trompette est à la bouche (radians). */
 const TORSION_TROMPETTE = 0.5
 
+/**
+ * Trompette (soul) : à la bouche pendant les phrases, baissée dans les silences ; les doigts enfoncent les
+ * pistons à chaque note ; le pavillon se relève sur les notes longues, et le corps se cambre un peu.
+ */
 function jeuTrompette(p: Pose, c: Contexte, f: string, w: number, amp: number, sens: number) {
   const v = c.partition.voix.note
   const n = autour(v, c.pas)

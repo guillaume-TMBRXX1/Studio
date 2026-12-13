@@ -2,7 +2,7 @@
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
 import { INSTRUMENTS, MESURES, boucle, type Instrument } from './catalogue'
-import { ambiance, ambianceCourante, surAmbiance, type Ambiance } from './styles'
+import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'
 import { creerCouleur, type Couleur } from './couleur'
 import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
@@ -57,7 +57,7 @@ export function creerMixage() {
 export function reglerAmbiance(transport: ReturnType<typeof Tone.getTransport>, couleur: Couleur, a: Ambiance) {
   transport.bpm.value = a.tempo
   transport.swing = a.swing
-  transport.swingSubdivision = '16n'
+  transport.swingSubdivision = subdivisionSwing(a)
   couleur.appliquer(a)
 }
 

@@ -172,6 +172,26 @@ try {
   verifier(house.mainBouton[0] > 0.45 && house.mainStabs[0] < 0.4, `synthé : la main gauche tient le bouton du filtre pendant un balayage (x ${house.mainBouton[0].toFixed(2)} m), elle reste aux touches sinon (x ${house.mainStabs[0].toFixed(2)} m)`)
   verifier(house.boutonFin < house.boutonDebut - 3, `le bouton du filtre tourne au fil de la boucle (${house.boutonDebut.toFixed(2)} → ${house.boutonFin.toFixed(2)} rad)`)
 
+  console.log('Blues : bends et harmonica (calcul pur)')
+  const blues = await page.evaluate(() => {
+    const { gestes, partition, materiel } = window.__studio
+    const materiels = [['chant', 'bl-cha-01'], ['chant', 'bl-cha-03'], ['guitare', 'bl-gui-02'], ['batterie', 'bl-bat-01']].map(([i, b]) => materiel.materielDe(i, b))
+    // Bend : le doigt pousse la corde pendant la note tirée.
+    const pg = partition('bl-gui-02')
+    const ctxG = (pas) => ({ instrument: 'guitare', partition: pg, pas, temps: pas / 4, niveau: 0.6, materiel: 'guitare' })
+    const avant = gestes.poseJoue(ctxG(0.01)).mainG[1]
+    const pousse = gestes.poseJoue(ctxG(3)).mainG[1]
+    // Harmonica : mains contre la bouche sur une note, plus bas dans le silence qui suit.
+    const ph = partition('bl-cha-03')
+    const ctxH = (pas) => ({ instrument: 'chant', partition: ph, pas, temps: pas / 4, niveau: 0.6, materiel: 'harmonica' })
+    const note = gestes.poseJoue(ctxH(1))
+    const silence = gestes.poseJoue(ctxH(26))
+    return { materiels, pousse: pousse - avant, mainsNote: note.mainD[1], mainsSilence: silence.mainD[1], gauche: note.mainG[1] }
+  })
+  verifier(blues.materiels.join(' ') === 'micro-vintage harmonica guitare kit', `blues : Mellow au micro vintage, à l'harmonica sur les boucles d'harmonica ; Nébule à la guitare, Pogo à la batterie (${blues.materiels.join(', ')})`)
+  verifier(blues.pousse > 0.015, `bend : le doigt pousse la corde pendant la note tirée (${(blues.pousse * 1000).toFixed(0)} mm)`)
+  verifier(blues.mainsNote > 1.05 && blues.gauche > 1.03 && blues.mainsNote > blues.mainsSilence + 0.15, `harmonica : les deux mains en coupe sous la bouche sur la note (${blues.mainsNote.toFixed(2)} m), plus bas dans le silence (${blues.mainsSilence.toFixed(2)} m)`)
+
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
@@ -296,6 +316,12 @@ try {
   verifier(await attendreEtat('pogo', 'joue', 6000), 'et Pogo mixe aussitôt')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-house.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-chicago'))
+  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('nebule', 'guitare'), 'blues : Pogo retrouve sa batterie, Nébule garde sa guitare')
+  const mellowBlues = await page.evaluate(() => window.__anim.mellow?.materiel)
+  verifier(mellowBlues === 'micro-vintage' || mellowBlues === 'harmonica', `Mellow au micro vintage ou à l'harmonica selon sa boucle (${mellowBlues})`)
+  await attendre(1500)
+  await page.screenshot({ path: 'scripts/captures/animation-blues.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
   verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse') && await attendreMateriel('nebule', 'guitare'), 'retour en pop : batterie, basse, guitare et micro d\'origine')
 

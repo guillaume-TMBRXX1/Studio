@@ -25,6 +25,8 @@ export interface Evenement {
   repete?: number
   /** Basse 808 : la note glisse depuis la précédente au lieu d'être rejouée. */
   glisse?: boolean
+  /** Note tirée (blues) : elle part de `tire` demi-tons plus bas et monte jusqu'à sa hauteur (bend). */
+  tire?: number
   /** Charleston ouvert (house). */
   ouvert?: boolean
   /** Synthé : ouverture du filtre (0 fermé → 1 ouvert), quand la boucle a un balayage. */
@@ -71,7 +73,7 @@ function basse(m: MotifBasse, grille: Accord[], son?: string): Evenement[] {
   const ev: Evenement[] = []
   grille.forEach((accord, mesure) => {
     const majSept = /maj/.test(accord.nom)
-    const intervalle: Record<string, number> = { R: 0, '3': estMineur(accord) ? 3 : 4, '5': 7, O: 12, '7': majSept ? 11 : 10 }
+    const intervalle: Record<string, number> = { R: 0, '3': estMineur(accord) ? 3 : 4, '5': 7, '6': 9, O: 12, '7': majSept ? 11 : 10 }
     // Note de passage : un demi-ton sous (a) ou au-dessus (A) de la prochaine fondamentale, dans le même
     // registre que celle-ci (la ligne de basse « glisse » vers l'accord suivant).
     const suivante = grille[(mesure + 1) % grille.length].fondamentale
@@ -104,6 +106,10 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
         // Le piano ajoute la fondamentale à la main gauche pour un son plus plein.
         const notes = instrument === 'piano' ? [transpose(accord.fondamentale, 12), ...voicing] : voicing
         ev.push({ pas, duree: tenue(m.rythme, i), notes, velocite: i % 4 === 0 ? 0.9 : 0.7, son })
+      } else if (m.jeu === 'arpege' && c === 'b') {
+        // Note bleue (blues) : la tierce mineure, tirée d'un demi-ton jusqu'à la tierce majeure de l'accord.
+        const tierce = transpose(accord.fondamentale, 28 + decalage)
+        ev.push({ pas, duree: tenue(m.rythme, i), notes: [tierce], velocite: 0.9, son, tire: 1 })
       } else if (m.jeu === 'arpege' && '12345'.includes(c)) {
         const note = c === '4' ? aigu : c === '5' ? voicing[3] ?? voicing[2] : voicing[Number(c) - 1]
         ev.push({ pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son })
@@ -123,8 +129,12 @@ function chant(m: MotifChant): Evenement[] {
       if (j === '-' || j === '.') return
       let n = 1
       while (jetons[i + n] === '-') n++
+      // « A4~ » : note tirée d'un demi-ton (bend d'harmonica).
+      const tiree = j.endsWith('~')
       // 8 croches par mesure : une croche = 2 pas.
-      ev.push({ pas: mesure * PAS_PAR_MESURE + i * 2, duree: n * 2, notes: [j], velocite: 0.85, son: m.syllabe ?? 'ah' })
+      const e: Evenement = { pas: mesure * PAS_PAR_MESURE + i * 2, duree: n * 2, notes: [tiree ? j.slice(0, -1) : j], velocite: 0.85, son: m.harmonica ? 'harmonica' : (m.syllabe ?? 'ah') }
+      if (tiree) e.tire = 1
+      ev.push(e)
     })
   })
   // Ad-libs (rap) : une ligne de 16 pas par mesure ; un chiffre lance l'interjection correspondante.

@@ -19,6 +19,8 @@ export interface Ambiance {
   tempo: number
   /** 0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées). */
   swing: number
+  /** Blues : le swing porte sur les croches (shuffle en triolets) et non sur les doubles-croches. */
+  swingCroches?: boolean
   grille: Accord[]
   /** Son par défaut de chaque instrument (une boucle peut le changer). */
   sons: { batterie: SonBatterie; basse: SonBasse; guitare: SonGuitare; piano: SonClavier }
@@ -74,3 +76,6 @@ export function surAmbiance(f: (a: Ambiance) => void) {
 export function sonParDefaut(a: Ambiance, inst: Instrument): string | undefined {
   return inst === 'chant' ? undefined : a.sons[inst]
 }
+
+/** Subdivision sur laquelle porte le swing : les croches (shuffle du blues) ou les doubles-croches. */
+export const subdivisionSwing = (a: Ambiance) => (a.swingCroches ? '8n' : '16n')

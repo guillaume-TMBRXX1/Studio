@@ -26,6 +26,13 @@ export const DESSUS_TOUCHES = CLAVIER.y + 0.02
  * dans le repère du musicien. Il tourne quand le filtre s'ouvre.
  */
 export const BOUTON_FILTRE: Vec = [CLAVIER.largeur / 2 + 0.09, CLAVIER.y + 0.04, CLAVIER.z - 0.06]
+/**
+ * Harmonica (blues) : mains en coupe juste sous la bouche (repère du musicien) ; l'harmonica est posé
+ * contre les lèvres (LEVRES), sur un support autour du cou.
+ */
+export const HARMONICA_D: Vec = [-0.08, 1.1, 0.31]
+export const HARMONICA_G: Vec = [0.08, 1.08, 0.33]
+export const LEVRES: Vec = [0, 1.19, 0.37]
 
 /** Batterie de Pogo : centre des fûts et des cymbales. */
 export const KIT = {
@@ -125,6 +132,8 @@ export const POSTURES_MATERIEL: Record<string, Posture> = {
   pads: { ancrage: 'sol', mainD: [-0.07, PADS.dessus + 0.05, PADS.z], mainG: [0.08, PADS.dessus + 0.05, PADS.z - 0.04], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.26, 0, -0.03] },
   'boite-808': { ancrage: 'sol', mainD: [-0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], mainG: [0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.24, 0, -0.03] },
   trompette: { ancrage: 'sol', mainD: [-0.25, 0.85, 0.25], mainG: [0.35, 0.65, 0.1], poleD: [-0.8, -1, -0.2], poleG: [0.8, -1, -0.2], tete: [-0.04, 0, 0] },
+  // Harmonica : les deux mains en coupe sous la bouche, l'harmonica dans l'axe de la main droite.
+  harmonica: { ancrage: 'sol', mainD: HARMONICA_D, mainG: HARMONICA_G, poleD: [-0.8, -1, -0.3], poleG: [0.8, -1, -0.3], tete: [-0.1, 0, 0] },
   'micro-main': { ancrage: 'sol', mainD: [-0.3, 0.78, 0.2], mainG: [0.4, 0.6, 0.12], poleD: [-0.6, -1, -0.2], poleG: [0.3, -1, -0.4], tete: [-0.06, 0, 0.04] },
 }
 

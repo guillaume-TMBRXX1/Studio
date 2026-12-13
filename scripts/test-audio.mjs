@@ -133,6 +133,57 @@ try {
   })
   verifier(brillance[3] > brillance[0] * 2 && brillance.every((n, i) => !i || n > brillance[i - 1]), `le synthé s'éclaircit mesure après mesure (${brillance.join(' → ')} passages par zéro)`)
 
+  console.log('Blues : shuffle, boogie, notes tirées, harmonica')
+  const blues = await page.evaluate(() => {
+    const { motifs, catalogue, styles } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    const a = styles.AMBIANCES.find((x) => x.id === 'blues-chicago')
+    const bend = ev('bl-gui-02')[0]
+    const harmo = ev('bl-cha-03')[0]
+    return {
+      swing: `${a.swing} ${styles.subdivisionSwing(a)}`,
+      boogie: ev('bl-bas-01').filter((e) => e.pas < 16).map((e) => e.notes[0]),
+      bend: `${bend.notes[0]} tirée de ${bend.tire}`,
+      harmonica: `${harmo.son} ${harmo.notes[0]} tirée de ${harmo.tire}`,
+      voix: ev('bl-cha-01')[0].son,
+    }
+  })
+  verifier(blues.swing === '0.5 8n', `blues : shuffle, le swing porte sur les croches (${blues.swing})`)
+  verifier(blues.boogie.join(' ') === 'A1 C#2 E2 F#2 G2 F#2 E2 C#2', `basse boogie : fondamentale, tierce, quinte, sixte, septième (${blues.boogie.join(' ')})`)
+  verifier(blues.bend === 'C#4 tirée de 1' && blues.harmonica === 'harmonica C5 tirée de 1' && blues.voix === 'ou', `note bleue tirée à la guitare (${blues.bend}), harmonica (${blues.harmonica}), voix chantée sur les autres boucles`)
+  // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
+  const shuffle = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
+    const temps = (60 / 88) * r.frequence
+    // Énergie des aigus (différence d'un échantillon au suivant), lissée, sur le 2e temps (charleston seul).
+    let meilleur = 0, position = 0
+    for (let i = Math.round(temps * 1.3); i < Math.round(temps * 1.95); i++) {
+      let e = 0
+      for (let k = 0; k < 64; k++) e += Math.abs(r.signal[i + k + 1] - r.signal[i + k])
+      if (e > meilleur) { meilleur = e; position = i }
+    }
+    return position / temps - 1
+  })
+  verifier(Math.abs(shuffle - 2 / 3) < 0.04, `shuffle : le contretemps tombe aux 2/3 du temps (${shuffle.toFixed(2)})`)
+  // Note tirée entendue : la guitare part sous le do dièse et l'atteint.
+  const tiree = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('bl-gui-02', true, true)
+    const hauteur = (t) => {
+      const debut = Math.round(t * r.frequence)
+      const x = r.signal.slice(debut, debut + Math.round(0.03 * r.frequence))
+      let meilleur = 0, retard = 0
+      for (let l = Math.round(r.frequence / 400); l <= Math.round(r.frequence / 200); l++) {
+        let s = 0
+        for (let i = 0; i + l < x.length; i++) s += x[i] * x[i + l]
+        s /= x.length - l
+        if (s > meilleur) { meilleur = s; retard = l }
+      }
+      return r.frequence / retard
+    }
+    return { debut: hauteur(0.002), fin: hauteur(0.3) }
+  })
+  verifier(tiree.fin > tiree.debut * 1.02 && Math.abs(1200 * Math.log2(tiree.fin / 277.18)) < 60, `bend : la guitare monte de ${tiree.debut.toFixed(0)} à ${tiree.fin.toFixed(0)} Hz (do dièse = 277 Hz)`)
+
   console.log('Sons enregistrés')
   const banque = await page.evaluate(async () => {
     const b = await window.__studio.echantillons.chargerBanque()
@@ -149,7 +200,7 @@ try {
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05', 'bl-bat-01', 'bl-bas-01', 'bl-gui-02', 'bl-gui-03', 'bl-pia-01']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)
@@ -309,6 +360,16 @@ try {
   verifier(houseLecture.tempo === 124 && houseLecture.pistes.every((id) => id && id.startsWith('ho-')), `house : 124 BPM, chaque musicien prend une boucle house (${houseLecture.pistes.join(', ')})`)
   const n8 = await niveauxMax(2500)
   verifier(Object.values(n8).every((v) => v > 0.02), `les 5 pistes sonnent en house ${JSON.stringify(Object.fromEntries(Object.entries(n8).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-chicago'))
+  await attendre(1500)
+  const bluesLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(bluesLecture.tempo === 88 && bluesLecture.pistes.every((id) => id && id.startsWith('bl-')), `blues : 88 BPM, chaque musicien prend une boucle blues (${bluesLecture.pistes.join(', ')})`)
+  const n9 = await niveauxMax(2500)
+  verifier(Object.values(n9).every((v) => v > 0.02), `les 5 pistes sonnent en blues ${JSON.stringify(Object.fromEntries(Object.entries(n9).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

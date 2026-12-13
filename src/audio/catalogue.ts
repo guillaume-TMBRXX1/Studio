@@ -7,6 +7,7 @@ import lofiChill from '../data/ambiances/lofi-chill.json'
 import rapTrap from '../data/ambiances/rap-trap.json'
 import soul60 from '../data/ambiances/soul-60.json'
 import house from '../data/ambiances/house-club.json'
+import blues from '../data/ambiances/blues-chicago.json'
 import type { Syllabe } from './voix'
 import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
@@ -33,14 +34,15 @@ export interface MotifBatterie {
 }
 export interface MotifBasse { rythme: string }
 /**
- * Basse, symboles du rythme : R fondamentale, 3 tierce, 5 quinte, O octave, 7 septième, a / A note de passage
+ * Basse, symboles du rythme : R fondamentale, 3 tierce, 5 quinte, 6 sixte (boogie du blues), O octave, 7 septième, a / A note de passage
  * un demi-ton sous / au-dessus de la fondamentale de la mesure suivante (relie les accords), - tenue, . silence.
  * Basse 808 (rap) : ^ monte à l'octave en glissant, _ revient sur la fondamentale en glissant.
  */
 /**
  * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) /
  * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue / synthe. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
- * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième.
+ * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième, b note bleue (tierce mineure
+ * tirée jusqu'à la tierce majeure : blues).
  */
 export interface MotifHarmonie {
   jeu: 'accord' | 'arpege'
@@ -54,6 +56,8 @@ export interface MotifChant {
   melodie: string[]
   /** Syllabe chantée (« ah » par défaut). */
   syllabe?: Syllabe
+  /** Harmonica (blues) : Mellow joue la mélodie à l'harmonica au lieu de la chanter. « A4~ » : note tirée. */
+  harmonica?: boolean
   /** Ad-libs (rap) : une ligne de 16 pas par mesure, chiffre 1 à 8 = interjection (voir ADLIBS), . silence. */
   adlibs?: string[]
 }
@@ -83,6 +87,7 @@ export const BOUCLES: Boucle[] = [
   ...avecAmbiance(rapTrap, rapTrap.ambiance),
   ...avecAmbiance(soul60, soul60.ambiance),
   ...avecAmbiance(house, house.ambiance),
+  ...avecAmbiance(blues, blues.ambiance),
 ]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */

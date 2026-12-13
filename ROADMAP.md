@@ -220,7 +220,16 @@ désaccordées, filtre résonant, chorus : son « synthe » du clavier) ; une bo
 (`"balayage": true`) : le filtre s'ouvre de mesure en mesure. Quelques boucles gardent un piano house. Sur scène :
 Pogo mixe aux platines, Pixel passe à un synthé noir (potentiomètres, écran, module latéral) et tourne le gros
 bouton du filtre de la main gauche pendant les balayages.
-*Reste* : les autres styles annoncés « Bientôt » (blues, R'n'B). Le disco ne sera pas fait.
+*Réalisé (étape 6, blues)* : ambiance **Blues · Chicago** (88 BPM, grille A7 – D7 – A7 – E7, 50 boucles `bl-`).
+Shuffle en triolets : le swing porte sur les croches (`"swingCroches": true` dans `styles.json`). Basse boogie
+(nouveau symbole `6`, la sixte), notes bleues tirées à la guitare (symbole `b` des arpèges : la tierce mineure
+qui monte jusqu'à la tierce majeure, sur les vrais sons comme en synthèse), piano boogie-woogie, orgue et piano
+électrique. Harmonica de synthèse (anche, mains en coupe, souffle) sur les boucles de chant `"harmonica": true`,
+avec notes tirées (`A4~`). Pas de nouveaux enregistrements : aucun pack disponible ne contient d'harmonica.
+Sur scène : Pogo retrouve sa batterie, Nébule pousse la corde et penche la tête sur chaque bend, Mellow chante
+au micro vintage ou passe à l'harmonica (sur un support autour du cou, mains en coupe devant la bouche, la main
+gauche qui s'ouvre et se ferme sur les notes longues).
+*Reste* : le R'n'B, dernier style annoncé « Bientôt ». Le disco ne sera pas fait.
 
 ---
 

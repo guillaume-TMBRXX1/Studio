@@ -2,12 +2,13 @@
 // boom bap et au pad de samples en lo-fi, Pixel joue sur un Rhodes ou un clavinet quand la boucle en a
 // le son, Mellow prend un micro vintage en funk. En rap, Brutus joue la basse 808 sur une boîte à rythmes
 // et Mellow rappe micro à la main. En soul, Nébule prend la trompette sur les boucles de cuivres, Pixel l'orgue.
-// En house, Pogo passe aux platines et Pixel au synthé. Module pur (sans Three.js), partagé par la scène et les gestes.
-import { boucle, ambianceDe, type Instrument } from '../audio/catalogue'
+// En house, Pogo passe aux platines et Pixel au synthé. En blues, Mellow sort son harmonica sur les boucles
+// d'harmonica. Module pur (sans Three.js), partagé par la scène et les gestes.
+import { boucle, ambianceDe, type Instrument, type MotifChant } from '../audio/catalogue'
 import { sonDe } from '../audio/motifs'
 import { ambianceCourante, type Ambiance } from '../audio/styles'
 
-export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'boite-808' | 'guitare' | 'trompette' | 'piano' | 'rhodes' | 'clavinet' | 'orgue' | 'synthe' | 'micro' | 'micro-vintage' | 'micro-main'
+export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'boite-808' | 'guitare' | 'trompette' | 'piano' | 'rhodes' | 'clavinet' | 'orgue' | 'synthe' | 'micro' | 'micro-vintage' | 'micro-main' | 'harmonica'
 
 export const MATERIEL_DEFAUT: Record<Instrument, Materiel> = {
   batterie: 'kit',
@@ -34,6 +35,7 @@ export const NOMS_MATERIEL: Record<Materiel, string> = {
   micro: 'au micro',
   'micro-vintage': 'au micro vintage',
   'micro-main': 'au micro à la main',
+  harmonica: "à l'harmonica",
 }
 
 /** La guitare devient une trompette quand le son est « cuivres ». */
@@ -55,5 +57,6 @@ export function materielDe(instrument: Instrument, idBoucle: string | null): Mat
   const b = boucle(idBoucle.replace(/^final:/, ''))
   if (instrument === 'piano') return (sonDe(b) as Materiel | undefined) ?? 'piano'
   if (instrument === 'guitare') return materielGuitare(sonDe(b))
+  if (instrument === 'chant' && (b.motif as MotifChant).harmonica) return 'harmonica'
   return materielAmbiance(instrument, ambianceDe(b))
 }

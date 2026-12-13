@@ -120,16 +120,25 @@ function guitare(): SynthPiste {
     volume: -8,
   }).connect(saturation)
   const souffle = cuivresSynth(sortie)
+  // Notes tirées (blues) : une voix à part, dont on fait glisser la hauteur (detune) jusqu'à la note.
+  const tireeClair = new Tone.Synth({ oscillator: { type: 'fattriangle', count: 2, spread: 14 } as Tone.OmniOscillatorOptions, envelope: { attack: 0.004, decay: 0.6, sustain: 0.35, release: 0.4 } }).connect(chorus)
+  const tireeCrunch = new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.004, decay: 0.4, sustain: 0.45, release: 0.25 }, volume: -8 }).connect(saturation)
   return {
     sortie,
     jouer(ev, t, d) {
       if (ev.son === 'cuivres') return souffle.jouer(ev, t, d)
+      if (ev.tire) {
+        const voix = ev.son === 'crunch' ? tireeCrunch : tireeClair
+        voix.detune.setValueAtTime(-100 * ev.tire, t)
+        voix.detune.linearRampToValueAtTime(0, t + TIRE)
+        return voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite * ARPEGE)
+      }
       const s = ev.son === 'crunch' ? crunch : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
     },
-    liberer: () => [clair, crunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, tireeClair, tireeCrunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -300,11 +309,34 @@ function chant(): SynthPiste {
     volume: -4,
   }).connect(vibrato)
 
+  // Harmonica (blues) : anche libre imitée par une onde à impulsions étroite, filtrée comme par les mains en
+  // coupe ; trémolo (la main qui s'ouvre et se ferme) et un souffle léger. Les effets de voix s'y appliquent aussi.
+  const coupe = new Tone.Filter({ type: 'bandpass', frequency: 1300, Q: 0.7 }).connect(hauteur)
+  const mains = new Tone.Tremolo({ frequency: 5.5, depth: 0.28, spread: 0 }).start().connect(coupe)
+  const harmonica = new Tone.MonoSynth({
+    oscillator: { type: 'pulse', width: 0.22 } as Tone.OmniOscillatorOptions,
+    portamento: 0,
+    filter: { type: 'lowpass', frequency: 2600, Q: 1.5 },
+    envelope: { attack: 0.03, decay: 0.15, sustain: 0.8, release: 0.12 },
+    filterEnvelope: { attack: 0.04, decay: 0.3, sustain: 0.7, release: 0.12, baseFrequency: 700, octaves: 2.2 },
+    volume: NIVEAU_HARMONICA,
+  }).connect(mains)
+  const souffle = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.1 }, volume: NIVEAU_HARMONICA - 22 }).connect(coupe)
+
   return {
     sortie,
     entree: formants,
     jouer: (ev, t, d) => {
       if (ev.notes[0] === 'adlib') return // les ad-libs sont de vrais enregistrements
+      if (ev.son === 'harmonica') {
+        // Note tirée : elle part un demi-ton plus bas et remonte (comme en aspirant plus fort).
+        harmonica.detune.cancelScheduledValues(t)
+        harmonica.detune.setValueAtTime(ev.tire ? -100 * ev.tire : 0, t)
+        if (ev.tire) harmonica.detune.linearRampToValueAtTime(0, t + TIRE * 1.6)
+        harmonica.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
+        souffle.triggerAttackRelease(d * 0.92, t, ev.velocite)
+        return
+      }
       // Syllabe de la note : départ sur la consonne, puis glissement vers la voyelle.
       const s = SYLLABES_VOIX[(ev.son as Syllabe) ?? 'ah'] ?? SYLLABES_VOIX.ah
       filtres.forEach(([filtre, gain], k) => {
@@ -327,7 +359,7 @@ function chant(): SynthPiste {
       echo.wet.rampTo(e === 'echo' ? 0.45 : 0, 0.05)
       reverb.wet.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
     },
-    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, hauteur, robot, echo, reverb, sortie].forEach((n) => n.dispose()),
+    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, reverb, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -421,6 +453,10 @@ const NIVEAU_CONTREBASSE = 3.2
 /** Kit trap (sons très denses : −6 dB) et basse 808 (rap). */
 const NIVEAU_TRAP = 0.5
 const NIVEAU_808 = 0.92
+/** Durée d'une note tirée (bend) : le temps de monter jusqu'à la note (secondes). */
+const TIRE = 0.18
+/** Harmonica (volume en dB, au niveau de la voix chantée). */
+const NIVEAU_HARMONICA = 2
 /** House : kit TR-909, basse synthé (enregistrée ; volume en dB de celle de secours), synthé de Pixel. */
 const NIVEAU_HOUSE = 0.5
 const NIVEAU_BASSE_SYNTHE = 1
@@ -535,8 +571,21 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const gainTrompette = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle)
   const coupee = echantillonneur(b.trompette, 0.08).connect(gainTrompette)
   const tenue = echantillonneur(b.trompetteTenue, 0.2).connect(gainTrompette)
+  const cordes = Object.entries(b.guitare).map(([n, tampon]) => ({ hauteur: midi(n), prise: versTone(tampon) }))
   return {
     jouer(ev, t, d) {
+      if (ev.tire && ev.son !== 'cuivres') {
+        // Note tirée (blues) : la prise la plus proche, lue plus lentement puis à sa vraie vitesse (bend).
+        const h = midi(ev.notes[0])
+        const c = cordes.reduce((a, x) => (Math.abs(x.hauteur - h) < Math.abs(a.hauteur - h) ? x : a))
+        const vers = ev.son === 'crunch' ? gainCrunch : gainClair
+        const source = new Tone.ToneBufferSource({ url: c.prise, context: vers.context, fadeOut: 0.08, curve: 'linear' }).connect(vers)
+        source.playbackRate.setValueAtTime(2 ** ((h - ev.tire - c.hauteur) / 12), t)
+        source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + TIRE)
+        source.start(t, 0, undefined, ev.velocite * ARPEGE)
+        source.stop(t + d * 0.95)
+        return
+      }
       if (ev.son === 'cuivres') {
         // Section de cuivres : les notes d'un accord partent ensemble.
         const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)

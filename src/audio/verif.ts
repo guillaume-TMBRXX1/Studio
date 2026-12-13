@@ -5,6 +5,7 @@ import { MESURES, ambianceDe, boucle } from './catalogue'
 import { creerSynth } from './instruments'
 import { creerPartie } from './moteur'
 import { utiliserSonsEnregistres } from './echantillons'
+import { subdivisionSwing } from './styles'
 
 /** Rend la boucle `id` (4 mesures, sons enregistrés ou de synthèse) et renvoie son niveau efficace (RMS) et sa crête. */
 export async function rendreBoucle(id: string, enregistres = true, avecSignal = false) {
@@ -14,7 +15,7 @@ export async function rendreBoucle(id: string, enregistres = true, avecSignal = 
   const tampon = await Tone.Offline(async ({ transport }) => {
     transport.bpm.value = a.tempo
     transport.swing = a.swing
-    transport.swingSubdivision = '16n'
+    transport.swingSubdivision = subdivisionSwing(a)
     const synth = creerSynth(boucle(id).instrument)
     synth.sortie.toDestination()
     await synth.pret

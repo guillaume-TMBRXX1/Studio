@@ -1,10 +1,10 @@
 {
   "legende": {
     "tempo": "battements par minute",
-    "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées)",
+    "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées) ; swingCroches : le swing porte sur les croches (shuffle du blues, en triolets)",
     "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
-    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main. Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
+    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
   },
   "styles": [
     {
@@ -36,6 +36,13 @@
       ]
     },
     {
+      "id": "blues",
+      "nom": "Blues",
+      "ambiances": [
+        "blues-chicago"
+      ]
+    },
+    {
       "id": "funk",
       "nom": "Funk",
       "ambiances": [
@@ -58,7 +65,6 @@
     }
   ],
   "bientot": [
-    "Blues",
     "R'n'B"
   ],
   "ambiances": [
@@ -495,6 +501,71 @@
       },
       "materiel": {
         "batterie": "platines"
+      }
+    },
+    {
+      "id": "blues-chicago",
+      "style": "blues",
+      "nom": "Chicago",
+      "description": "Shuffle, guitare qui pleure et harmonica",
+      "tempo": 88,
+      "swing": 0.5,
+      "swingCroches": true,
+      "grille": [
+        {
+          "nom": "A7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "A3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "D7",
+          "fondamentale": "D2",
+          "notes": [
+            "F#3",
+            "A3",
+            "C4",
+            "D4"
+          ]
+        },
+        {
+          "nom": "A7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "A3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "E7",
+          "fondamentale": "E1",
+          "notes": [
+            "G#3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "crunch",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 11000,
+        "vinyle": 0.12,
+        "bande": 0.05
+      },
+      "materiel": {
+        "chant": "micro-vintage"
       }
     }
   ]

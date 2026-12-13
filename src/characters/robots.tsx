@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
-import { BOITE_808, BOUTON_FILTRE, BRAS, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
+import { BOITE_808, BOUTON_FILTRE, BRAS, LEVRES, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
 
 // ————— Définitions —————
@@ -1385,6 +1385,49 @@ function Boite808({ refs }: { refs?: RefsRobot }) {
   )
 }
 
+/**
+ * Harmonica (blues) : posé contre la bouche sur un support en fil de métal qui passe autour du cou (comme les
+ * bluesmen qui jouent aussi de la guitare) ; boîte chromée, peigne noir percé de trous vers la bouche, liseré néon.
+ * Repère : centré sur les lèvres, z vers le public.
+ */
+function Harmonica() {
+  const c = usePal()
+  return (
+    <group position={[0, -0.005, 0.03]}>
+      {/* Support : deux tiges qui repartent vers le cou (sous la tête), reliées par la pince */}
+      {[-1, 1].map((k) => (
+        <mesh key={k} position={[k * 0.095, -0.03, -0.12]} rotation={[Math.PI / 2 + 0.3, 0, 0]}>
+          <cylinderGeometry args={[0.005, 0.005, 0.24, 6]} />
+          <Metal />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.002, -0.004]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.005, 0.005, 0.2, 6]} />
+        <Metal />
+      </mesh>
+      <mesh castShadow>
+        <boxGeometry args={[0.17, 0.042, 0.046]} />
+        <Metal />
+      </mesh>
+      <mesh position={[0, 0, -0.024]}>
+        <boxGeometry args={[0.164, 0.018, 0.004]} />
+        <Plastique color={c.noir} rugosite={0.4} />
+      </mesh>
+      {Array.from({ length: 10 }, (_, i) => (
+        <mesh key={i} position={[-0.0702 + i * 0.0156, 0, 0.0235]}>
+          <boxGeometry args={[0.008, 0.01, 0.002]} />
+          <meshBasicMaterial color="#120F10" />
+        </mesh>
+      ))}
+      <mesh position={[0, -0.022, 0]}>
+        <boxGeometry args={[0.172, 0.003, 0.048]} />
+        <Neon />
+      </mesh>
+      <Halo position={[0, 0, 0.02]} taille={0.2} force={0.35} />
+    </group>
+  )
+}
+
 /** Micro tenu à la main (rap) : il suit l'axe de la main ; capsule ronde à grille, bague néon. */
 function MicroMain() {
   const c = usePal()
@@ -1578,6 +1621,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
   const posture = postureDe(INSTRUMENT_DU_ROBOT[inst], materiel)
   const kit = inst === 'batterie' && (!materiel || materiel === 'kit')
   const microMain = inst === 'micro' && materiel === 'micro-main'
+  const harmonica = inst === 'micro' && materiel === 'harmonica'
   const trompette = inst === 'guitare' && materiel === 'trompette'
   const eD = VV(EPAULE_D)
   const eG = VV(EPAULE_G)
@@ -1641,6 +1685,12 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
               <Fusion>
                 <Tete def={def} yeux={yeuxTete} refs={refs} />
               </Fusion>
+              {/* Harmonica sur son support, devant la bouche : il suit la tête. */}
+              {joue && harmonica && (
+                <group position={[LEVRES[0], LEVRES[1] - 1.14 - 0.02 - hTete / 2, LEVRES[2] - 0.01]}>
+                  <Harmonica />
+                </group>
+              )}
             </group>
           </group>
           {/* Bras articulés : épaule, coude, main */}
@@ -1674,7 +1724,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
             {joue && inst === 'batterie' && materiel === 'platines' && <Platines refs={refs} />}
             {joue && inst === 'batterie' && materiel === 'pads' && <Pads refs={refs} />}
             {joue && inst === 'basse' && materiel === 'boite-808' && <Boite808 refs={refs} />}
-            {joue && inst === 'micro' && !microMain && <PiedMicro vintage={materiel === 'micro-vintage'} />}
+            {joue && inst === 'micro' && !microMain && !harmonica && <PiedMicro vintage={materiel === 'micro-vintage'} />}
           </Fusion>
         </group>
       </group>

@@ -111,6 +111,12 @@
         "penche": 2,
         "rebond": 2,
         "bras-leve": 1
+      },
+      "harmonica": {
+        "base": 3,
+        "balance": 2,
+        "penche": 2,
+        "mains": 1
       }
     }
   }
