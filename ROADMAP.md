@@ -171,6 +171,23 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
   - Chargement : écran d'attente instantané ; le moteur audio (Tone.js) est chargé après l'affichage puis préchargé en
     arrière-plan (programme initial : 380 → 307 Ko compressés).
 
+### Phase 9 — Styles musicaux (variété, richesse, harmonie)
+Objectif : un STUDIO plus riche et plus varié. L'utilisateur choisit un **style** puis une **ambiance** (sous-catégorie) ;
+tout le groupe s'adapte : tempo, groove, accords, sons, instruments et gestes des robots.
+
+- **Catalogue des styles** (`src/data/styles.json`) : hip-hop (boom bap, old school, jazzy), rap (trap, drill, cloud),
+  soul (classique, néo-soul), funk (années 70, électro-funk), blues (shuffle, lent), R'n'B (années 90, moderne),
+  disco (classique, nu-disco), lo-fi (chill, jazzy), house (deep house, French touch), pop (le style actuel).
+- **Par ambiance** : tempo, swing, une ou plusieurs grilles d'accords (accords enrichis : septièmes, neuvièmes),
+  **10 boucles par instrument**, un jeu de sons (kit de batterie, basse, claviers…), une texture éventuelle
+  (craquement de vinyle en lo-fi).
+- **Instruments selon le style** : un robot peut changer d'instrument (platines ou pad de samples pour Pogo en rap
+  et lo-fi, piano électrique ou synthé pour Pixel, basse 808 pour Brutus…), avec ses modèles 3D et ses gestes.
+- **Plus d'harmonie** : grilles propres à chaque ambiance, voicings plus riches, lignes de basse qui relient les
+  accords (notes de passage), mélodies proposées dans la gamme du style.
+- **Premier lot** : hip-hop boom bap, funk années 70, lo-fi chill (complets, pour valider la structure), puis un style
+  à la fois au rythme de la bibliothèque sonore.
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)
