@@ -24,6 +24,8 @@ export interface Ambiance {
   sons: { batterie: SonBatterie; basse: SonBasse; guitare: SonGuitare; piano: SonClavier }
   /** Couleur du mixage : filtre (Hz), craquements de vinyle et pleurage de cassette (0 → 1). */
   couleur: { filtre: number; vinyle: number; bande: number }
+  /** Instrument tenu sur scène quand il change avec le style (platines, pad de samples, micro vintage…). */
+  materiel?: Partial<Record<Instrument, string>>
 }
 
 export interface Style {

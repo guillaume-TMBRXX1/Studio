@@ -175,6 +175,8 @@ try {
   verifier(lofi.ambiance === 'lofi-chill' && lofi.tempo === 76, `style lo-fi choisi en un toucher : ${lofi.tempo} BPM`)
   verifier(lofi.ids.length > 0 && lofi.ids.every((id) => id.startsWith('lf-') || id.startsWith('ma-melodie-')), `les musiciens passent sur des boucles lo-fi (${lofi.ids.join(', ')})`)
   verifier(await bouton(/^Style : Lo-fi/).isVisible() || (await page.getByRole('heading', { name: /Style · Lo-fi/ }).isVisible()), 'le titre du panneau affiche le nouveau style')
+  const scene = await page.locator('.scene-style').textContent().catch(() => '')
+  verifier(/Pogo au pad de samples/.test(scene ?? ''), `le panneau annonce les changements d'instrument (« ${scene} »)`)
   await capture('5-styles')
   await bouton('Terminé').tap()
   verifier(await bouton(/^Style : Lo-fi/).isVisible(), 'la pastille affiche « Lo-fi » une fois le panneau refermé')

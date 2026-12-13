@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
-import { BRAS, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, PIED_MICRO, POSTURES, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
+import { BRAS, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, pad, PADS, PIED_MICRO, PLATINES, postureDe, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
 
 // ————— Définitions —————
@@ -339,6 +339,12 @@ export interface RefsRobot {
   paupieres?: THREE.Group | null
   yeuxRepos?: THREE.Group | null
   yeuxJoue?: THREE.Group | null
+  /** Instruments posés au sol : ils grandissent quand le musicien change d'instrument. */
+  sol?: THREE.Group | null
+  /** Platines : disque droit (scratch) et disque gauche. */
+  disques?: (THREE.Group | null)[]
+  /** Pad de samples : les 16 pads, qui s'allument quand on les frappe. */
+  pads?: THREE.Mesh[]
 }
 
 function Tete({ def, yeux, refs }: { def: DefRobot; yeux: YeuxRobot | { repos: YeuxRobot; joue: YeuxRobot }; refs?: RefsRobot }) {
@@ -792,39 +798,92 @@ function Sangle({ t }: { t: Tenu }) {
 
 const CLAVIER = MESURES_CLAVIER
 
-function Clavier() {
+/**
+ * Clavier de Pixel, selon le son joué : piano de scène (pied en X), piano électrique façon Rhodes
+ * (caisse noire, couvercle métal, pieds droits) ou clavinet (caisse en bois, interrupteurs colorés).
+ * Les touches restent au même endroit : les gestes sont les mêmes.
+ */
+function Clavier({ variante = 'piano' }: { variante?: string }) {
   const c = usePal()
   const { y, z, largeur } = CLAVIER
   const n = 22
+  const rhodes = variante === 'rhodes'
+  const clavinet = variante === 'clavinet'
+  const caisse = rhodes ? '#2A211D' : clavinet ? '#8E5530' : c.brun
+  const hCaisse = rhodes ? 0.09 : 0.06
   // Tourné d'un demi-tour : les touches côté musicien, le panneau de commandes côté public.
   return (
     <group position={[0, y, z]} rotation={[0, Math.PI, 0]}>
-      <mesh position={[0, -0.03, 0]} castShadow>
-        <boxGeometry args={[largeur + 0.08, 0.06, 0.3]} />
-        <Plastique color={c.brun} rugosite={0.4} />
+      <mesh position={[0, -hCaisse / 2, 0]} castShadow>
+        <boxGeometry args={[largeur + 0.08, hCaisse, 0.3]} />
+        <Plastique color={caisse} rugosite={clavinet ? 0.55 : 0.4} />
       </mesh>
-      <mesh position={[0, -0.03, 0.152]}>
+      <mesh position={[0, -hCaisse / 2, 0.152]}>
         <boxGeometry args={[largeur + 0.06, 0.012, 0.004]} />
         <Neon />
       </mesh>
       <Halo position={[0, -0.03, 0.17]} taille={0.5} force={0.3} />
-      {/* Panneau de commandes */}
-      <mesh position={[0, 0.012, -0.1]}>
-        <boxGeometry args={[largeur + 0.04, 0.03, 0.08]} />
-        <Plastique color={c.noir} rugosite={0.4} />
-      </mesh>
-      {[-0.3, -0.24, -0.18].map((x) => (
-        <mesh key={x} position={[x, 0.032, -0.1]}>
-          <cylinderGeometry args={[0.016, 0.016, 0.02, 14]} />
-          <Plastique color={c.coque} />
-        </mesh>
-      ))}
-      {[0.05, 0.03, 0.06, 0.02, 0.045, 0.035].map((hh, i) => (
-        <mesh key={'o' + i} position={[0.1 + i * 0.03, 0.03, -0.1]}>
-          <boxGeometry args={[0.012, hh * 0.4, 0.04]} />
-          <Neon />
-        </mesh>
-      ))}
+      {rhodes && (
+        <>
+          {/* Couvercle métal arrondi et joues noires */}
+          <mesh position={[0, 0.03, -0.09]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.04, 0.04, largeur + 0.07, 24, 1, false, 0, Math.PI]} />
+            <Metal />
+          </mesh>
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[(s * (largeur + 0.07)) / 2, 0.0, 0]}>
+              <boxGeometry args={[0.03, 0.07, 0.3]} />
+              <Plastique color="#1A1512" rugosite={0.5} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.074, -0.09]}>
+            <boxGeometry args={[0.16, 0.004, 0.012]} />
+            <Neon />
+          </mesh>
+        </>
+      )}
+      {clavinet && (
+        <>
+          {/* Panneau noir, rangée d'interrupteurs colorés, joues en bois */}
+          <mesh position={[0, 0.012, -0.1]}>
+            <boxGeometry args={[largeur + 0.04, 0.03, 0.08]} />
+            <Plastique color={c.noir} rugosite={0.4} />
+          </mesh>
+          {['#E8473A', '#F2B233', '#E8473A', '#F2B233', '#3FA7D6', '#3FA7D6', '#F2EAE0', '#F2EAE0'].map((coul, i) => (
+            <mesh key={i} position={[-0.32 + i * 0.04, 0.032, -0.1]}>
+              <boxGeometry args={[0.024, 0.014, 0.036]} />
+              <Plastique color={coul} rugosite={0.35} />
+            </mesh>
+          ))}
+          {[-1, 1].map((s) => (
+            <mesh key={s} position={[(s * (largeur + 0.07)) / 2, 0.01, 0]}>
+              <boxGeometry args={[0.03, 0.05, 0.3]} />
+              <Plastique color="#6E3F22" rugosite={0.6} />
+            </mesh>
+          ))}
+        </>
+      )}
+      {!rhodes && !clavinet && (
+        <>
+          {/* Panneau de commandes */}
+          <mesh position={[0, 0.012, -0.1]}>
+            <boxGeometry args={[largeur + 0.04, 0.03, 0.08]} />
+            <Plastique color={c.noir} rugosite={0.4} />
+          </mesh>
+          {[-0.3, -0.24, -0.18].map((x) => (
+            <mesh key={x} position={[x, 0.032, -0.1]}>
+              <cylinderGeometry args={[0.016, 0.016, 0.02, 14]} />
+              <Plastique color={c.coque} />
+            </mesh>
+          ))}
+          {[0.05, 0.03, 0.06, 0.02, 0.045, 0.035].map((hh, i) => (
+            <mesh key={'o' + i} position={[0.1 + i * 0.03, 0.03, -0.1]}>
+              <boxGeometry args={[0.012, hh * 0.4, 0.04]} />
+              <Neon />
+            </mesh>
+          ))}
+        </>
+      )}
       {Array.from({ length: n }, (_, i) => (
         <mesh key={i} position={[-largeur / 2 + (i + 0.5) * (largeur / n), 0.008, 0.04]}>
           <boxGeometry args={[largeur / n - 0.004, 0.022, 0.16]} />
@@ -839,16 +898,175 @@ function Clavier() {
             <meshStandardMaterial color={c.noir} roughness={0.35} />
           </mesh>
         ))}
-      {/* Pied en X */}
-      {[-1, 1].map((s) => (
-        <group key={s} position={[s * 0.32, -0.36, 0]}>
-          {[-1, 1].map((k) => (
-            <mesh key={k} rotation={[0, 0, k * 0.55]}>
-              <cylinderGeometry args={[0.014, 0.014, 0.76, 10]} />
-              <Metal />
+      {rhodes || clavinet ? (
+        // Quatre pieds droits
+        [-1, 1].flatMap((s) =>
+          [-1, 1].map((k) => (
+            <mesh key={`${s}${k}`} position={[s * 0.4, -(y + hCaisse) / 2, k * 0.1]}>
+              <cylinderGeometry args={[0.016, 0.012, y - hCaisse, 10]} />
+              {rhodes ? <Metal /> : <Plastique color={c.noir} rugosite={0.5} />}
             </mesh>
-          ))}
+          )),
+        )
+      ) : (
+        // Pied en X
+        [-1, 1].map((s) => (
+          <group key={s} position={[s * 0.32, -0.36, 0]}>
+            {[-1, 1].map((k) => (
+              <mesh key={k} rotation={[0, 0, k * 0.55]}>
+                <cylinderGeometry args={[0.014, 0.014, 0.76, 10]} />
+                <Metal />
+              </mesh>
+            ))}
+          </group>
+        ))
+      )}
+    </group>
+  )
+}
+
+/**
+ * Platines de Pogo (boom bap) : deux platines sur une table, table de mixage au milieu.
+ * Les disques sont hors fusion : ils tournent, et le droit va et vient sous la main (scratch).
+ */
+function Platines({ refs }: { refs?: RefsRobot }) {
+  const c = usePal()
+  const { table, dessus, z, ecart, rayon } = PLATINES
+  if (refs) refs.disques = [null, null]
+  return (
+    <group>
+      <mesh position={[0, table - 0.02, z]} castShadow>
+        <boxGeometry args={[1.02, 0.04, 0.42]} />
+        <Plastique color={c.noir} rugosite={0.5} />
+      </mesh>
+      <mesh position={[0, table - 0.02, z + 0.212]}>
+        <boxGeometry args={[1.0, 0.01, 0.004]} />
+        <Neon />
+      </mesh>
+      <Halo position={[0, table - 0.06, z + 0.24]} taille={0.8} force={0.35} />
+      {/* Pieds de la table */}
+      {[-1, 1].flatMap((s) =>
+        [-1, 1].map((k) => (
+          <mesh key={`${s}${k}`} position={[s * 0.46, (table - 0.04) / 2, z + k * 0.17]}>
+            <cylinderGeometry args={[0.014, 0.014, table - 0.04, 10]} />
+            <Metal />
+          </mesh>
+        )),
+      )}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * ecart, table, z]}>
+          {/* Socle */}
+          <mesh position={[0, 0.03, 0]} castShadow>
+            <boxGeometry args={[0.36, 0.06, 0.32]} />
+            <Plastique color={c.vesteSombre} rugosite={0.35} />
+          </mesh>
+          <mesh position={[0, 0.07, 0]}>
+            <cylinderGeometry args={[rayon + 0.008, rayon + 0.008, 0.012, 40]} />
+            <Metal />
+          </mesh>
+          {/* Disque (tourne) : sillons sombres, étiquette lumineuse, repère pour voir le scratch */}
+          <group position={[0, dessus - table - 0.003, 0]} ref={(o) => void (refs?.disques && (refs.disques[s < 0 ? 0 : 1] = o))} userData={{ horsFusion: true }}>
+            <mesh>
+              <cylinderGeometry args={[rayon, rayon, 0.006, 48]} />
+              <meshStandardMaterial color="#141212" roughness={0.25} />
+            </mesh>
+            <mesh position={[0, 0.0035, 0]}>
+              <cylinderGeometry args={[0.042, 0.042, 0.002, 28]} />
+              <Neon />
+            </mesh>
+            <mesh position={[0.07, 0.0035, 0]}>
+              <boxGeometry args={[0.05, 0.002, 0.008]} />
+              <meshBasicMaterial color={c.neonClair} toneMapped={false} />
+            </mesh>
+          </group>
+          {/* Bras de lecture, côté public */}
+          <mesh position={[0.135, 0.09, 0.04]} rotation={[0, 0.35, 0]}>
+            <boxGeometry args={[0.012, 0.012, 0.18]} />
+            <Metal />
+          </mesh>
+          <mesh position={[0.14, 0.075, 0.12]}>
+            <cylinderGeometry args={[0.022, 0.022, 0.03, 16]} />
+            <Metal />
+          </mesh>
         </group>
+      ))}
+      {/* Table de mixage : boutons, deux faders, vumètres, crossfader côté musicien */}
+      <group position={[0, table, z]}>
+        <mesh position={[0, 0.04, 0]} castShadow>
+          <boxGeometry args={[0.18, 0.08, 0.32]} />
+          <Plastique color={c.noir} rugosite={0.4} />
+        </mesh>
+        {[0.1, 0.05, 0].flatMap((zz) =>
+          [-0.04, 0.04].map((x) => (
+            <mesh key={`${zz}${x}`} position={[x, 0.088, zz]}>
+              <cylinderGeometry args={[0.014, 0.014, 0.016, 14]} />
+              <Plastique color={c.coque} />
+            </mesh>
+          )),
+        )}
+        {[-0.04, 0.04].map((x) => (
+          <mesh key={x} position={[x, 0.082, -0.05]}>
+            <boxGeometry args={[0.012, 0.004, 0.06]} />
+            <Neon />
+          </mesh>
+        ))}
+        <mesh position={[0, 0.082, -0.11]}>
+          <boxGeometry args={[0.12, 0.004, 0.01]} />
+          <meshStandardMaterial color="#2a2a2a" roughness={0.6} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+/** Pad de samples de Pogo (lo-fi) : 16 pads lumineux sur un pied, petit écran côté public. */
+function Pads({ refs }: { refs?: RefsRobot }) {
+  const c = usePal()
+  const { dessus, z } = PADS
+  if (refs) refs.pads = []
+  const pied = dessus - 0.06
+  return (
+    <group>
+      <mesh position={[0, dessus - 0.035, z + 0.06]} castShadow>
+        <boxGeometry args={[0.44, 0.06, 0.56]} />
+        <Plastique color="#2A2522" rugosite={0.45} />
+      </mesh>
+      <mesh position={[0, dessus - 0.035, z + 0.342]}>
+        <boxGeometry args={[0.42, 0.012, 0.004]} />
+        <Neon />
+      </mesh>
+      <Halo position={[0, dessus - 0.05, z + 0.36]} taille={0.55} force={0.4} />
+      {/* Écran et boutons, côté public */}
+      <mesh position={[0.07, dessus - 0.003, z + 0.25]}>
+        <boxGeometry args={[0.18, 0.004, 0.08]} />
+        <Ecran />
+      </mesh>
+      {[-0.13, -0.08].map((x) => (
+        <mesh key={x} position={[x, dessus, z + 0.25]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.014, 14]} />
+          <Plastique color={c.noir} />
+        </mesh>
+      ))}
+      {/* Pads : chacun sa matière, pour s'allumer seul */}
+      {Array.from({ length: 16 }, (_, i) => {
+        const [x, , zz] = pad(i % 4, Math.floor(i / 4))
+        return (
+          <mesh key={i} position={[x, dessus - 0.004, zz]} userData={{ horsFusion: true }} ref={(m) => void (m && refs?.pads && (refs.pads[i] = m))}>
+            <boxGeometry args={[0.072, 0.012, 0.072]} />
+            <meshBasicMaterial color={c.neon} toneMapped={false} />
+          </mesh>
+        )
+      })}
+      {/* Pied : colonne et trois branches */}
+      <mesh position={[0, pied / 2, z + 0.05]}>
+        <cylinderGeometry args={[0.018, 0.018, pied, 10]} />
+        <Metal />
+      </mesh>
+      {[0, 2.1, 4.2].map((a) => (
+        <mesh key={a} position={[Math.sin(a) * 0.12, 0.02, z + 0.05 + Math.cos(a) * 0.12]} rotation={[0, a, 0]}>
+          <boxGeometry args={[0.02, 0.02, 0.26]} />
+          <Metal />
+        </mesh>
       ))}
     </group>
   )
@@ -951,7 +1169,8 @@ function Baguette() {
 
 const MICRO = V(PIED_MICRO.x, PIED_MICRO.hauteur, PIED_MICRO.z) // pied posé devant, micro à hauteur du bas de l'écran
 
-function PiedMicro() {
+/** Pied de micro ; `vintage` : grosse capsule chromée à grille (micro des années 50 à 70). */
+function PiedMicro({ vintage = false }: { vintage?: boolean }) {
   const c = usePal()
   return (
     <group>
@@ -967,6 +1186,30 @@ function PiedMicro() {
         <cylinderGeometry args={[0.014, 0.014, 1.08, 10]} />
         <Metal />
       </mesh>
+      {vintage ? (
+        <group position={[MICRO.x, MICRO.y, MICRO.z]} rotation={[-0.3, 0, 0]}>
+          <mesh position={[0, 0.03, 0]}>
+            <cylinderGeometry args={[0.012, 0.016, 0.06, 12]} />
+            <Metal />
+          </mesh>
+          <mesh position={[0, 0.14, 0]} scale={[1, 1, 0.72]}>
+            <capsuleGeometry args={[0.065, 0.075, 10, 24]} />
+            <meshStandardMaterial color="#D8D2CA" roughness={0.18} metalness={0.85} />
+          </mesh>
+          {/* Grille : barreaux verticaux sur la face avant */}
+          {[-0.04, -0.02, 0, 0.02, 0.04].map((x) => (
+            <mesh key={x} position={[x, 0.14, 0.047]}>
+              <boxGeometry args={[0.006, 0.14, 0.006]} />
+              <meshStandardMaterial color="#5A5F60" roughness={0.4} metalness={0.7} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.06, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.03, 0.006, 8, 24]} />
+            <Neon />
+          </mesh>
+          <Halo position={[0, 0.14, 0.07]} taille={0.3} force={0.5} />
+        </group>
+      ) : (
       <group position={[MICRO.x, MICRO.y, MICRO.z]} rotation={[-0.55, 0, 0]}>
         <mesh position={[0, 0.06, 0]}>
           <cylinderGeometry args={[0.02, 0.026, 0.14, 16]} />
@@ -982,16 +1225,22 @@ function PiedMicro() {
         </mesh>
         <Halo position={[0, 0.13, 0]} taille={0.22} force={0.5} />
       </group>
+      )}
     </group>
   )
 }
 
 // ————— Robot complet —————
 
-export function Robot({ def, pose = 'repos', yeux, refs }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot }) {
+/**
+ * Un robot complet. `materiel` : instrument tenu quand il change avec le style (src/director/materiel.ts) :
+ * platines ou pad de samples pour le batteur, Rhodes ou clavinet pour le clavier, micro vintage pour le chant.
+ */
+export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot; materiel?: string }) {
   const joue = pose === 'joue'
   const inst = def.instrument
-  const posture = POSTURES[INSTRUMENT_DU_ROBOT[inst]]
+  const posture = postureDe(INSTRUMENT_DU_ROBOT[inst], materiel)
+  const kit = inst === 'batterie' && (!materiel || materiel === 'kit')
   const eD = VV(EPAULE_D)
   const eG = VV(EPAULE_G)
   const porte = inst === 'guitare' ? T_GUITARE : inst === 'basse' ? T_BASSE : null
@@ -1003,22 +1252,25 @@ export function Robot({ def, pose = 'repos', yeux, refs }: { def: DefRobot; pose
     const poleD = joue ? VV(posture.poleD) : V(-0.5, 0, -1)
     const poleG = joue ? VV(posture.poleG) : V(0.5, 0, -1)
     // Baguettes : pointées vers le fût qu'elles vont frapper.
-    const pointeD = joue && inst === 'batterie' ? V(0, -0.25, 0.25) : null
-    const pointeG = joue && inst === 'batterie' ? V(0, -0.25, 0.25) : null
+    const pointeD = joue && kit ? V(0, -0.25, 0.25) : null
+    const pointeG = joue && kit ? V(0, -0.25, 0.25) : null
     const o = () => ({ haut: new THREE.Quaternion(), bas: new THREE.Quaternion(), main: new THREE.Quaternion() })
     return {
       d: orienterBras(eD, mainD, poleD, pointeD, o()),
       g: orienterBras(eG, mainG, poleG, pointeG, o()),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [joue, inst])
+  }, [joue, inst, materiel])
   if (refs) {
+    // Pièces animées propres à un instrument : retirées quand le musicien en change.
+    if (materiel !== 'platines') refs.disques = undefined
+    if (materiel !== 'pads') refs.pads = undefined
     refs.brasD ??= { haut: null, bas: null, main: null }
     refs.brasG ??= { haut: null, bas: null, main: null }
   }
   const teteRot: Vec = joue ? posture.tete : [0, 0, 0]
-  const objetD: ReactNode = joue && inst === 'batterie' ? <Baguette /> : null
-  const objetG: ReactNode = joue && inst === 'batterie' ? <Baguette /> : null
+  const objetD: ReactNode = joue && kit ? <Baguette /> : null
+  const objetG: ReactNode = joue && kit ? <Baguette /> : null
   const ecart = joue ? 0.04 : 0
   const [, hTete] = def.tete
   // Les deux expressions sont montées quand la pose est « joue » et que les refs sont demandées (animation).
@@ -1074,11 +1326,15 @@ export function Robot({ def, pose = 'repos', yeux, refs }: { def: DefRobot; pose
           )}
         </group>
         {/* Instruments posés au sol : ils ne bougent pas avec le musicien */}
-        <Fusion>
-          {joue && inst === 'clavier' && <Clavier />}
-          {joue && inst === 'batterie' && <Batterie />}
-          {joue && inst === 'micro' && <PiedMicro />}
-        </Fusion>
+        <group ref={(o) => void (refs && (refs.sol = o))}>
+          <Fusion key={materiel}>
+            {joue && inst === 'clavier' && <Clavier variante={materiel} />}
+            {joue && kit && <Batterie />}
+            {joue && inst === 'batterie' && materiel === 'platines' && <Platines refs={refs} />}
+            {joue && inst === 'batterie' && materiel === 'pads' && <Pads refs={refs} />}
+            {joue && inst === 'micro' && <PiedMicro vintage={materiel === 'micro-vintage'} />}
+          </Fusion>
+        </group>
       </group>
     </Ctx.Provider>
   )

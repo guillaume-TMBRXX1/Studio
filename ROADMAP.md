@@ -194,7 +194,13 @@ Funk · Années 70, Lo-fi · Chill ; les autres styles affichés « Bientôt »)
 sons (batterie poussiéreuse ou feutrée, basse ronde, guitare étouffée, Rhodes, clavinet) et sa couleur sonore
 (filtre, craquement de vinyle, bande qui pleure : `src/audio/couleur.ts`). Changer de style garde les musiciens sur scène
 et leur donne la boucle de même rang ; le morceau et la vidéo suivent le tempo du style.
-*Reste* : instruments et gestes des robots selon le style, puis les autres styles.
+*Réalisé (étape 2)* : les robots changent d'instrument avec le style (`src/director/materiel.ts`, réglé par
+ambiance dans `styles.json`). Boom bap : Pogo aux platines (il scratche sur la caisse claire, coupe au crossfader sur
+le charleston, écoute au casque). Lo-fi : Pogo au pad de samples (grosse caisse et caisse claire à gauche, charleston
+à droite, le pad frappé s'allume). Pixel joue sur un piano électrique ou un clavinet quand la boucle en a le son ;
+Mellow prend un micro vintage en funk. Au changement, le musicien fait un petit saut et le nouvel instrument sort
+de terre. Le panneau des styles annonce qui change d'instrument.
+*Reste* : les autres styles (rap avec basse 808 pour Brutus, house avec synthé pour Pixel…).
 
 ---
 

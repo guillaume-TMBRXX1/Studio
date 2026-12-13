@@ -7,9 +7,10 @@ import type { EffetVoix } from '../audio/voix'
 import type { RefsRobot } from '../characters/robots'
 import type { Horloge } from './horloge'
 import { partition, PAS_BOUCLE } from './partitions'
-import { figureA, melanger, poseAttente, poseBase, poseJoue, silhouetteVoix, type Pose, type Vec } from './gestes'
+import { figureA, lumieresPads, melanger, poseAttente, poseBase, poseJoue, silhouetteVoix, type Pose, type Vec } from './gestes'
+import { materielDe, type Materiel } from './materiel'
 import { derniere } from './partitions'
-import { EPAULE_D, EPAULE_G, POSTURES, T_BASSE, T_GUITARE } from '../characters/postures'
+import { EPAULE_D, EPAULE_G, postureDe, T_BASSE, T_GUITARE } from '../characters/postures'
 import { poserBras } from '../characters/rig'
 
 export type EtatMusicien = 'absent' | 'entree' | 'attente' | 'joue' | 'sortie'
@@ -31,6 +32,10 @@ export interface ExtrasChant {
 
 const DUREE_ENTREE = 0.7
 const DUREE_SORTIE = 0.4
+/** Changement d'instrument (nouveau style) : petit saut, et le nouvel instrument sort de terre. */
+const DUREE_BASCULE = 0.65
+/** Vitesse des platines : 33 tours par minute. */
+const TOURS_PAR_SECONDE = 33 / 60
 const SECONDES_PAR_PAS = 60 / 100 / 4
 
 /** Courbe « rebond » : dépasse un peu puis se pose (entrée en scène). */
@@ -59,7 +64,7 @@ class Ressort {
 
 /** Raideur de chaque partie : les mains suivent vite, la tête et le corps avec un peu de retard. */
 const RAIDEUR = { corps: 22, tete: 16, rebond: 40, mains: 38, manche: 14 }
-const SCALAIRES = { y: 'rebond', ecrase: 'rebond', corpsX: 'corps', corpsY: 'corps', corpsZ: 'corps', teteX: 'tete', teteY: 'tete', teteZ: 'tete', manche: 'manche' } as const
+const SCALAIRES = { y: 'rebond', ecrase: 'rebond', corpsX: 'corps', corpsY: 'corps', corpsZ: 'corps', teteX: 'tete', teteY: 'tete', teteZ: 'tete', manche: 'manche', disque: 'mains' } as const
 
 // Vecteurs de travail.
 const V_EPAULE_D = new THREE.Vector3(...EPAULE_D)
@@ -87,6 +92,12 @@ export class Animateur {
   pose: Pose
   /** Figure de scène en cours (pour les tests). */
   figure = 'base'
+  /** Instrument tenu (il change avec le style) ; null avant la première image. */
+  materiel: Materiel | null = null
+  /** Avancement du changement d'instrument (1 = terminé). */
+  private bascule = 1
+  /** Angle des deux disques (platines). */
+  private disques = [0, 0]
   /** Pose réellement affichée : la pose calculée, adoucie par des ressorts. */
   private ressorts: Record<string, Ressort> = {}
   private mains: { d: Ressort[]; g: Ressort[]; pd: Ressort[]; pg: Ressort[] }
@@ -149,6 +160,13 @@ export class Animateur {
     }
     const avantEntree = piste ? h.mesure < piste.entree : false
     const boucleEntendue = avantEntree ? this.bouclePrecedente : this.boucleCourante
+    // Instrument tenu : celui du style de la boucle entendue. Quand il change, petit saut de bascule.
+    const materiel = materielDe(this.instrument, boucleEntendue ?? this.boucleCourante)
+    if (materiel !== this.materiel) {
+      if (this.materiel !== null && this.etat !== 'entree' && this.etat !== 'absent') this.bascule = 0
+      this.materiel = materiel
+    }
+    this.bascule = Math.min(1, this.bascule + dt / DUREE_BASCULE)
     const joue = this.etat !== 'entree' && this.etat !== 'sortie' && present && h.enLecture && !!piste && !piste.coupe && !!boucleEntendue
     if (this.etat === 'attente' || this.etat === 'joue') this.etat = joue ? 'joue' : 'attente'
     this.vivacite += ((joue ? 1 : 0) - this.vivacite) * Math.min(1, dt * (joue ? 8 : 5))
@@ -161,15 +179,20 @@ export class Animateur {
       pas = Math.floor(pas / 2) * 2
       temps = Math.floor(temps * 2) / 2
     }
-    const repos = poseAttente(this.instrument, this.secondes)
+    const repos = poseAttente(this.instrument, this.secondes, materiel)
     let pose = repos
     this.figure = 'base'
     if (this.vivacite > 0.001 && boucleEntendue) {
-      const enJeu = poseJoue({ instrument: this.instrument, partition: partition(boucleEntendue), pas: pas % PAS_BOUCLE, temps, niveau: piste?.niveau ?? 0, effetVoix: effet })
+      const enJeu = poseJoue({ instrument: this.instrument, partition: partition(boucleEntendue), pas: pas % PAS_BOUCLE, temps, niveau: piste?.niveau ?? 0, effetVoix: effet, materiel })
       pose = melanger(repos, enJeu, this.vivacite)
-      this.figure = figureA(this.instrument, Math.floor(temps / 8))
+      this.figure = figureA(this.instrument, Math.floor(temps / 8), materiel)
     }
     // Pendant l'entrée en scène, la pose est prise telle quelle (le robot apparaît déjà en place).
+    // Bascule vers un autre instrument : il saute (le nouvel instrument apparaît pendant le saut).
+    if (this.bascule < 1) {
+      const t = this.bascule
+      pose = { ...pose, y: pose.y + 0.13 * Math.sin(Math.PI * Math.min(1, t / 0.7)), corpsY: pose.corpsY + 0.25 * Math.sin(Math.PI * t) }
+    }
     pose = this.adoucir(pose, dt, this.etat === 'entree' && this.progression < 0.05)
     this.pose = pose
 
@@ -191,6 +214,27 @@ export class Animateur {
     }
     refs.tete?.rotation.set(pose.teteX, pose.teteY, pose.teteZ)
     this.placerMains(refs, pose)
+    if (refs.sol) {
+      const k = Math.max(0.001, this.bascule < 1 ? sortieDeBoite(this.bascule) : 1)
+      refs.sol.scale.set(k, k, k)
+    }
+    // Platines : les disques tournent à 33 tours ; le scratch fait aller et venir le disque droit.
+    if (refs.disques) {
+      const vitesse = 2 * Math.PI * TOURS_PAR_SECONDE * this.vivacite * dt
+      this.disques[0] -= vitesse
+      this.disques[1] -= vitesse
+      refs.disques[0]?.rotation.set(0, this.disques[0] + pose.disque, 0)
+      refs.disques[1]?.rotation.set(0, this.disques[1], 0)
+    }
+    // Pad de samples : le pad frappé s'allume.
+    if (refs.pads?.length) {
+      const l = boucleEntendue && this.vivacite > 0.5 ? lumieresPads(partition(boucleEntendue), pas % PAS_BOUCLE) : null
+      refs.pads.forEach((m, i) => {
+        const mat = m.material as THREE.MeshBasicMaterial
+        const base = (mat.userData.base ??= mat.color.clone()) as THREE.Color
+        mat.color.copy(base).multiplyScalar(0.28 + 0.9 * (l ? l[i] : 0))
+      })
+    }
 
     // Yeux : expression « joue » ou « repos », et clignements aléatoires.
     if (refs.yeuxJoue && refs.yeuxRepos) {
@@ -222,7 +266,7 @@ export class Animateur {
    */
   private placerMains(refs: RefsRobot, pose: Pose) {
     if (!refs.corps || !refs.brasD || !refs.brasG) return
-    const posture = POSTURES[this.instrument]
+    const posture = postureDe(this.instrument, this.materiel ?? undefined)
     cibleD.set(...pose.mainD)
     cibleG.set(...pose.mainG)
     if (posture.ancrage === 'porte' && refs.porte) {

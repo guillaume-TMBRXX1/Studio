@@ -102,7 +102,8 @@ function chant(m: MotifChant): Evenement[] {
 }
 
 /** Son d'une boucle : le sien s'il est précisé, sinon celui de son ambiance. */
-function sonDe(b: Boucle): string | undefined {
+/** Son joué par une boucle : le sien, sinon celui de son ambiance. */
+export function sonDe(b: Boucle): string | undefined {
   const propre = b.instrument === 'guitare' || b.instrument === 'piano' ? (b.motif as MotifHarmonie).son : undefined
   return propre ?? sonParDefaut(ambianceDe(b), b.instrument)
 }

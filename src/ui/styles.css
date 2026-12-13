@@ -264,6 +264,7 @@ canvas.apercu-clip { height: 100%; aspect-ratio: 9 / 16; }
 .pastille-style svg { width: 20px; height: 20px; color: var(--neon); }
 .pastille-style small { font-size: 12px; color: #9c8f86; }
 .liste-styles { display: flex; flex-direction: column; gap: 12px; max-height: 46vh; overflow-y: auto; }
+.scene-style { font-size: 13px; color: var(--neon); }
 .ligne-style { display: flex; align-items: center; gap: 14px; }
 .ligne-style.bientot { align-items: flex-start; }
 .ligne-style.bientot h3 { line-height: 36px; }

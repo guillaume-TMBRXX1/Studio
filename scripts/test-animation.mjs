@@ -78,6 +78,35 @@ try {
   verifier(pur.repetitions === 0, 'jamais deux fois la même figure de suite')
   verifier(pur.etendue > 0.05, `pianiste : la main suit la mélodie le long du clavier (amplitude ${pur.etendue.toFixed(2)} m)`)
 
+  console.log('Instruments selon le style (calcul pur)')
+  const style = await page.evaluate(() => {
+    const { gestes, partition, materiel } = window.__studio
+    const m = (i, b) => materiel.materielDe(i, b)
+    const materiels = [m('batterie', 'bat-01'), m('batterie', 'bb-bat-01'), m('batterie', 'lf-bat-01'), m('piano', 'fk-pia-01'), m('piano', 'lf-pia-01'), m('piano', 'pia-01'), m('chant', 'fk-cha-01'), m('chant', 'cha-01')]
+    // Platines : la main droite scratche juste après chaque caisse claire, et le disque suit.
+    const pb = partition('bb-bat-01')
+    const sn = pb.voix.snare[0].pas
+    const ctxP = (pas) => ({ instrument: 'batterie', partition: pb, pas, temps: 0.5, niveau: 0.6, materiel: 'platines' })
+    const loin = gestes.poseJoue(ctxP(sn - 2.5))
+    const scratch = Math.max(...[0.3, 0.6, 0.9, 1.2].map((d) => Math.abs(gestes.poseJoue(ctxP(sn + d)).disque)))
+    const deplacement = Math.max(...[0.3, 0.6, 0.9].map((d) => Math.hypot(...[0, 2].map((k) => gestes.poseJoue(ctxP(sn + d)).mainD[k] - loin.mainD[k]))))
+    // Pad de samples : la main gauche appuie sur le pad de la grosse caisse au moment du coup.
+    const pl = partition('lf-bat-01')
+    const k = pl.voix.kick[0].pas
+    const ctxL = (pas) => ({ instrument: 'batterie', partition: pl, pas, temps: 0.5, niveau: 0.6, materiel: 'pads' })
+    const surK = gestes.poseJoue(ctxL(k + 0.05))
+    const libre = Math.max(...pl.voix.frappes.map((a, i, t) => (i ? a.pas - t[i - 1].pas : 0)))
+    const lumiere = gestes.lumieresPads(pl, k + 0.05)
+    // Figures propres aux platines.
+    const figures = new Set(Array.from({ length: 40 }, (_, i) => gestes.figureA('batterie', i + 1, 'platines')))
+    return { materiels, scratch, deplacement, appui: surK.mainG[1], repos: gestes.poseBase('batterie', 'pads').mainG[1], xK: surK.mainG[0], libre, allumes: lumiere.filter((x) => x > 0.5).length, figures: [...figures] }
+  })
+  verifier(style.materiels.join(' ') === 'kit platines pads clavinet rhodes piano micro-vintage micro', `instrument tenu selon le style et le son (${style.materiels.join(', ')})`)
+  verifier(style.scratch > 0.2 && style.deplacement > 0.015, `platines : scratch sur la caisse claire (disque ±${style.scratch.toFixed(2)} rad, main ${(style.deplacement * 100).toFixed(1)} cm)`)
+  verifier(style.appui < style.repos - 0.015 && style.xK > 0.1, `pad de samples : la main gauche frappe le pad de la grosse caisse (${style.appui.toFixed(3)} m contre ${style.repos.toFixed(3)} au repos)`)
+  verifier(style.allumes >= 1, `le pad frappé s'allume (${style.allumes})`)
+  verifier(['casque', 'scratch'].every((f) => style.figures.includes(f)) && !style.figures.includes('crash'), `figures des platines : ${style.figures.join(', ')}`)
+
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
@@ -157,6 +186,36 @@ try {
     await page.screenshot({ path: `scripts/captures/animation-voix-${nom.normalize('NFD').replace(/[^a-zA-Z]/g, '').toLowerCase()}.png` })
   }
   await page.getByRole('button', { name: 'Naturelle', exact: true }).click()
+
+  console.log('Changement de style : les musiciens changent d\'instrument')
+  const materielDe = (id) => page.evaluate((id) => window.__anim[id]?.materiel, id)
+  const attendreMateriel = async (id, voulu, max = 8000) => {
+    const fin = Date.now() + max
+    while (Date.now() < fin) { if ((await materielDe(id)) === voulu) return true; await attendre(100) }
+    return false
+  }
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('boom-bap'))
+  verifier(await attendreMateriel('pogo', 'platines'), 'boom bap : Pogo passe aux platines')
+  verifier(await attendreEtat('pogo', 'joue', 6000), 'et il joue aussitôt')
+  const disque = await page.evaluate(async () => {
+    let max = 0
+    for (let i = 0; i < 90; i++) {
+      max = Math.max(max, Math.abs(window.__anim.pogo.pose.disque))
+      await new Promise((r) => requestAnimationFrame(r))
+    }
+    return max
+  })
+  verifier(disque > 0.1, `il scratche pendant la lecture (disque ±${disque.toFixed(2)} rad)`)
+  await page.screenshot({ path: 'scripts/captures/animation-platines.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('funk-70'))
+  verifier(await attendreMateriel('mellow', 'micro-vintage'), 'funk : Mellow prend un micro vintage')
+  verifier(await attendreMateriel('pogo', 'kit'), 'et Pogo retrouve sa batterie')
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('lofi-chill'))
+  verifier(await attendreMateriel('pogo', 'pads'), 'lo-fi : Pogo passe au pad de samples')
+  await attendre(1500)
+  await page.screenshot({ path: 'scripts/captures/animation-pads.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
+  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro'), 'retour en pop : batterie et micro d\'origine')
 
   console.log('Sortie')
   await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()

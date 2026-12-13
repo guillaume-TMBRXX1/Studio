@@ -9,7 +9,7 @@
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/voix'
-import { BAGUETTE, DESSUS_TOUCHES, FRAPPE, POIGNEE_MICRO, POSTURES, type Vec } from '../characters/postures'
+import { BAGUETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
 
@@ -28,6 +28,8 @@ export interface Pose {
   teteZ: number
   /** Guitare, basse : le manche se lève (+) ou s'abaisse (−), en radians. */
   manche: number
+  /** Platines : le disque que la main fait aller et venir (scratch), en radians. */
+  disque: number
   /** Cibles des mains (repère du sol, ou de l'instrument porté : voir postures.ts). */
   mainD: Vec
   mainG: Vec
@@ -44,6 +46,8 @@ interface Personnage {
   demiTemps: boolean
   retardTete: number
   figures: Record<string, number>
+  /** Figures propres à un instrument de style (platines, pad de samples). */
+  figuresMateriel?: Record<string, Record<string, number>>
 }
 const PERSONNAGES = personnages as unknown as Record<Instrument, Personnage>
 
@@ -95,8 +99,11 @@ const INDEX: Record<Instrument, number> = { batterie: 1, basse: 2, guitare: 3, p
 /** Durée d'une phrase, en temps (deux mesures). */
 const PHRASE = 8
 
-function tirer(instrument: Instrument, phrase: number): string {
-  const poids = Object.entries(PERSONNAGES[instrument].figures)
+const figuresDe = (instrument: Instrument, materiel?: string) =>
+  (materiel && PERSONNAGES[instrument].figuresMateriel?.[materiel]) || PERSONNAGES[instrument].figures
+
+function tirer(instrument: Instrument, phrase: number, materiel?: string): string {
+  const poids = Object.entries(figuresDe(instrument, materiel))
   const total = poids.reduce((s, [, p]) => s + p, 0)
   let r = hasard(phrase * 7.13 + INDEX[instrument] * 101.7) * total
   for (const [nom, p] of poids) {
@@ -107,14 +114,14 @@ function tirer(instrument: Instrument, phrase: number): string {
 
 const memoire = new Map<string, string>()
 /** Figure jouée pendant une phrase : la première phrase est sobre, et jamais deux fois la même figure de suite. */
-export function figureA(instrument: Instrument, phrase: number): string {
+export function figureA(instrument: Instrument, phrase: number, materiel?: string): string {
   if (phrase <= 0) return 'base'
-  const cle = instrument + phrase
+  const cle = instrument + (materiel ?? '') + phrase
   const connue = memoire.get(cle)
   if (connue) return connue
-  let f = tirer(instrument, phrase)
-  if (f !== 'base' && f === figureA(instrument, phrase - 1)) {
-    const noms = Object.keys(PERSONNAGES[instrument].figures)
+  let f = tirer(instrument, phrase, materiel)
+  if (f !== 'base' && f === figureA(instrument, phrase - 1, materiel)) {
+    const noms = Object.keys(figuresDe(instrument, materiel))
     f = noms[(noms.indexOf(f) + 1) % noms.length]
   }
   memoire.set(cle, f)
@@ -124,10 +131,10 @@ export function figureA(instrument: Instrument, phrase: number): string {
 // ——— Poses ———
 
 /** Pose de départ d'un musicien : mains à leur place sur l'instrument, corps droit. */
-export function poseBase(instrument: Instrument): Pose {
-  const p = POSTURES[instrument]
+export function poseBase(instrument: Instrument, materiel?: string): Pose {
+  const p = postureDe(instrument, materiel)
   return {
-    y: 0, ecrase: 1, corpsX: 0, corpsY: 0, corpsZ: 0, teteX: 0, teteY: 0, teteZ: 0, manche: 0,
+    y: 0, ecrase: 1, corpsX: 0, corpsY: 0, corpsZ: 0, teteX: 0, teteY: 0, teteZ: 0, manche: 0, disque: 0,
     mainD: [...p.mainD], mainG: [...p.mainG], pointeD: null, pointeG: null,
   }
 }
@@ -149,12 +156,12 @@ export function baguette(frappe: Vec, levee: number): { main: Vec; pointe: Vec }
 const levee = (depuis: number, dans: number, haut: number) => haut * Math.min(1 - Math.exp(-depuis * 1.1), lisse(dans / 1.6))
 
 /** En attente (ou piste coupée) : immobile, à part une respiration à peine visible. */
-export function poseAttente(instrument: Instrument, secondes: number): Pose {
-  const p = poseBase(instrument)
+export function poseAttente(instrument: Instrument, secondes: number, materiel?: string): Pose {
+  const p = poseBase(instrument, materiel)
   const souffle = Math.sin(secondes * 1.9)
   p.ecrase = 1 + 0.006 * souffle
   p.teteX = 0.012 * souffle
-  if (instrument === 'batterie') {
+  if (instrument === 'batterie' && (!materiel || materiel === 'kit')) {
     const d = baguette(FRAPPE.caisseClaire, 0.55)
     const g = baguette(FRAPPE.tom, 0.55)
     p.mainD = d.main
@@ -175,11 +182,13 @@ export interface Contexte {
   /** Niveau sonore de la piste, 0 → 1. */
   niveau: number
   effetVoix?: EffetVoix
+  /** Instrument tenu selon le style (src/director/materiel.ts) : « platines », « pads »… */
+  materiel?: string
 }
 
 /** Pose d'un musicien qui joue. */
 export function poseJoue(c: Contexte): Pose {
-  const p = poseBase(c.instrument)
+  const p = poseBase(c.instrument, c.materiel)
   const perso = PERSONNAGES[c.instrument]
   const v = c.partition.voix
   // Amplitude : intensité de la boucle (1 à 3) et niveau sonore réel de la piste.
@@ -201,12 +210,20 @@ export function poseJoue(c: Contexte): Pose {
   // ——— Couche 3 : figure de la phrase, avec entrée et sortie en douceur ———
   const phrase = Math.floor(c.temps / PHRASE)
   const u = c.temps - phrase * PHRASE
-  const f = figureA(c.instrument, phrase)
+  const f = figureA(c.instrument, phrase, c.materiel)
   const w = lisse(u / 0.75) * lisse((PHRASE - u) / 0.75)
   const sens = hasard(phrase * 3.7 + INDEX[c.instrument]) < 0.5 ? -1 : 1
   const temps4 = c.temps % 4 // position dans la mesure
 
   // ——— Couche 1 : le jeu ———
+  if (c.instrument === 'batterie' && c.materiel === 'platines') {
+    jeuPlatines(p, c, f, w, amp, fracTemps)
+    return p
+  }
+  if (c.instrument === 'batterie' && c.materiel === 'pads') {
+    jeuPads(p, c, f, w, amp, fracTemps)
+    return p
+  }
   switch (c.instrument) {
     case 'guitare':
     case 'basse': {
@@ -397,10 +414,118 @@ export function poseJoue(c: Contexte): Pose {
   return p
 }
 
+/** Grosse caisse : tout le corps s'écrase un peu et la tête plonge (batterie, platines, pads). */
+function grosseCaisse(p: Pose, c: Contexte) {
+  const grosse = derniere(c.partition.voix.kick, c.pas)
+  const e = grosse ? impulsion(grosse.depuis, 1.5) * grosse.attaque.velocite : 0
+  p.ecrase -= 0.04 * e
+  p.teteX += 0.12 * e
+}
+
+/** Direction du geste de scratch : tangente au disque, au point où la main le touche. */
+const TANGENTE: Vec = [0.77, 0, 0.64]
+/** Rayon du point de contact (centre du disque → main) : la main qui glisse de d fait tourner le disque de d / rayon. */
+const RAYON_MAIN = 0.078
+
+/**
+ * Platines (boom bap) : la main droite scratche le disque sur chaque caisse claire (aller-retour),
+ * la main gauche coupe le son au crossfader sur le charleston. Figures : écoute au casque, scratch rapide.
+ */
+function jeuPlatines(p: Pose, c: Contexte, f: string, w: number, amp: number, fracTemps: number) {
+  const v = c.partition.voix
+  // Aller-retour du disque sur 3 pas après chaque caisse claire.
+  const sn = derniere(v.snare, c.pas)
+  let s = 0
+  if (sn && sn.depuis < 3) s = Math.sin((2 * Math.PI * sn.depuis) / 3) * (1 - sn.depuis / 3) * (0.6 + 0.4 * sn.attaque.velocite)
+  // Figure « scratch » : aller-retour à chaque croche, comme un scratch « bébé » continu.
+  if (f === 'scratch') s = mixe(s, Math.sin((Math.PI * c.pas) / 2), w)
+  const d = 0.045 * s * (0.8 + 0.2 * amp)
+  p.mainD = [DISQUE_D[0] + TANGENTE[0] * d, DISQUE_D[1] - 0.012 * Math.abs(s), DISQUE_D[2] + TANGENTE[2] * d]
+  p.disque = -d / RAYON_MAIN
+  // Crossfader : à chaque charleston, la main passe d'un côté à l'autre.
+  const h = autour(v.hihat, c.pas)
+  if (h) {
+    const cote = (a: Attaque) => (a.rang % 2 === 0 ? -0.03 : 0.03)
+    const x = mixe(cote(h.attaque), cote(h.suivante), lisse(1 - h.dans / 0.8))
+    p.mainG = [CROSSFADER[0] + x, CROSSFADER[1], CROSSFADER[2]]
+  }
+  if (f === 'casque') {
+    // Main gauche sur le casque, tête inclinée vers elle : il écoute le disque suivant.
+    p.mainG = mixeV(p.mainG, OREILLE_G, w)
+    p.teteZ -= 0.16 * w
+    p.teteY += 0.1 * w
+  }
+  p.corpsX += 0.05
+  p.corpsY += -0.12 * Math.abs(s) // l'épaule suit le scratch
+  grosseCaisse(p, c)
+  if (f === 'tete-folle') {
+    p.teteX += 0.16 * w * amp * impulsion(fracTemps * 4, 0.8)
+    p.teteZ += 0.12 * w * Math.sin(Math.PI * c.temps)
+  }
+}
+
+/** Pad touché par une attaque de batterie sur le pad de samples. */
+function padDe(a: Attaque): Vec {
+  if (a.voix === 'hihat') return PADS_JOUES.hihat[a.rang % 2]
+  return a.voix === 'kick' ? PADS_JOUES.kick : PADS_JOUES.snare
+}
+
+/** Doigt qui frappe des pads : au-dessus du pad, appuie sur l'attaque, se déplace vers le pad suivant juste avant. */
+function doigt(liste: Attaque[] | undefined, c: Contexte, repos: Vec): Vec {
+  const n = autour(liste, c.pas)
+  if (!n) return repos
+  const de = padDe(n.attaque)
+  const vers = padDe(n.suivante)
+  const t = lisse(1 - n.dans / 1.2)
+  const appui = impulsion(n.depuis, 2.2) * (0.6 + 0.4 * n.attaque.velocite)
+  const souleve = (1 - lisse(n.dans / 1.2)) * (1 - appui)
+  return [mixe(de[0], vers[0], t), PADS.dessus + 0.05 - 0.024 * appui + 0.03 * souleve, mixe(de[2], vers[2], t) - 0.03]
+}
+
+/** Pad de samples (lo-fi) : grosse caisse et caisse claire sous la main gauche, charleston sous la droite. */
+function jeuPads(p: Pose, c: Contexte, f: string, w: number, amp: number, fracTemps: number) {
+  const base = postureDe('batterie', 'pads')
+  p.mainD = doigt(c.partition.voix.hihat, c, base.mainD)
+  p.mainG = doigt(c.partition.voix.frappes, c, base.mainG)
+  p.corpsX += 0.06
+  p.teteZ += 0.05 * amp * Math.sin((Math.PI * c.temps) / 2)
+  grosseCaisse(p, c)
+  if (f === 'concentre') {
+    p.corpsX += 0.1 * w
+    p.teteX += 0.14 * w
+  } else if (f === 'tete-balance') {
+    p.teteZ += 0.16 * w * Math.sin((Math.PI * c.temps) / 2)
+    p.corpsZ += 0.04 * w * Math.sin((Math.PI * c.temps) / 2)
+  } else if (f === 'tete-folle') {
+    p.teteX += 0.14 * w * amp * impulsion(fracTemps * 4, 0.8)
+  }
+}
+
+/**
+ * Lumière de chaque pad (16 valeurs, 0 → 1) : le pad frappé s'allume puis s'éteint doucement.
+ * Index : rangée × 4 + colonne (voir pad() dans postures.ts).
+ */
+export function lumieresPads(partition: Contexte['partition'], pas: number): number[] {
+  const l = new Array(16).fill(0)
+  const allume = (liste: Attaque[] | undefined, pour: (a: Attaque) => Vec) => {
+    const d = derniere(liste, pas)
+    if (!d) return
+    const pos = pour(d.attaque)
+    const col = Math.round(pos[0] / PADS.pas + 1.5)
+    const rang = Math.round((pos[2] - PADS.z) / PADS.pas + 1.5)
+    const i = rang * 4 + col
+    l[i] = Math.max(l[i], impulsion(d.depuis, 0.9) * (0.5 + 0.5 * d.attaque.velocite))
+  }
+  allume(partition.voix.kick, () => PADS_JOUES.kick)
+  allume(partition.voix.snare, () => PADS_JOUES.snare)
+  allume(partition.voix.hihat, (a) => PADS_JOUES.hihat[a.rang % 2])
+  return l
+}
+
 /** Mélange de deux poses (t = 0 → a, t = 1 → b). */
 export function melanger(a: Pose, b: Pose, t: number): Pose {
   const r = { ...a }
-  for (const k of ['y', 'ecrase', 'corpsX', 'corpsY', 'corpsZ', 'teteX', 'teteY', 'teteZ', 'manche'] as const) r[k] = a[k] + (b[k] - a[k]) * t
+  for (const k of ['y', 'ecrase', 'corpsX', 'corpsY', 'corpsZ', 'teteX', 'teteY', 'teteZ', 'manche', 'disque'] as const) r[k] = a[k] + (b[k] - a[k]) * t
   r.mainD = mixeV(a.mainD, b.mainD, t)
   r.mainG = mixeV(a.mainG, b.mainG, t)
   r.pointeD = a.pointeD && b.pointeD ? mixeV(a.pointeD, b.pointeD, t) : b.pointeD ?? a.pointeD

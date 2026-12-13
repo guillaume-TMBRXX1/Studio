@@ -13,7 +13,8 @@ import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
-import { BIENTOT, STYLES, ambiance, nomComplet } from '../audio/styles'
+import { BIENTOT, STYLES, ambiance, nomComplet, type Ambiance } from '../audio/styles'
+import { MATERIEL_DEFAUT, NOMS_MATERIEL, materielAmbiance, materielDe } from '../director/materiel'
 import { moteurCharge, useAudio } from '../audio/etat'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
@@ -33,6 +34,12 @@ import { Secours3D } from './Secours3D'
 import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
+
+/** Musiciens qui changent d'instrument dans une ambiance : « Pogo aux platines, Pixel au clavinet ». */
+const changementsScene = (a: Ambiance) =>
+  INSTRUMENTS.filter((i) => materielAmbiance(i, a) !== MATERIEL_DEFAUT[i])
+    .map((i) => `${robotDe(i).nom} ${NOMS_MATERIEL[materielAmbiance(i, a)]}`)
+    .join(', ')
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
 
 /** Bouton rond Écouter / Pause, en haut à gauche (Retour en mode morceau). */
@@ -168,6 +175,7 @@ function PanneauStyle({ fermer }: { fermer: () => void }) {
         </button>
       </div>
       <div className="liste-styles">
+        {changementsScene(a) && <p className="scene-style">Sur scène : {changementsScene(a)}</p>}
         {STYLES.map((st) => (
           <div key={st.id} className="ligne-style">
             <h3>{st.nom}</h3>
@@ -221,6 +229,7 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
   const { choisirBoucle, basculerCoupe, choisirEffetVoix } = useAudio.getState()
   const selectionner = useStudio((e) => e.selectionner)
   const robot = robotDe(inst)
+  const materiel = materielDe(inst, piste.boucle)
   return (
     <>
       <div className="panneau-titre">
@@ -228,7 +237,9 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
           <h2>
             {NOMS_INSTRUMENTS[inst]} <em>· {robot.nom}</em>
           </h2>
-          <p>Choisis une boucle</p>
+          <p>
+            {materiel !== MATERIEL_DEFAUT[inst] ? `${robot.nom} ${NOMS_MATERIEL[materiel]} · choisis une boucle` : 'Choisis une boucle'}
+          </p>
         </div>
         <div className="actions-musicien">
           <button className="rond petit" aria-label={piste.coupe ? 'Remettre le son' : 'Couper le son'} title={piste.coupe ? 'Remettre le son' : 'Couper le son'} aria-pressed={piste.coupe} onClick={() => basculerCoupe(inst)}>

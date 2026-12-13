@@ -27,7 +27,8 @@ export interface Partition {
   intensite: number
   /**
    * Attaques triées par voix : « kick », « snare », « hihat », ou « note » pour les autres instruments.
-   * Batterie : « mains » réunit caisse claire et charleston (pour les roulements, main après main).
+   * Batterie : « mains » réunit caisse claire et charleston (pour les roulements, main après main),
+   * « frappes » grosse caisse et caisse claire (main gauche sur le pad de samples).
    */
   voix: Record<string, Attaque[]>
 }
@@ -51,6 +52,9 @@ export function partition(id: string): Partition {
     const a = { pas: ev.pas, duree: ev.duree, velocite: ev.velocite, notes: ev.notes.length, voix: nom, rang: 0, hauteur }
     ;(voix[nom] ??= []).push(a)
     if (nom === 'snare' || nom === 'hihat') (voix.mains ??= []).push({ ...a, voix: 'mains' })
+    // Pad de samples : la main gauche frappe la grosse caisse et la caisse claire.
+    // (chaque attaque y garde le nom de sa voix d'origine).
+    if (nom === 'kick' || nom === 'snare') (voix.frappes ??= []).push({ ...a })
   }
   for (const liste of Object.values(voix)) {
     liste.sort((a, c) => a.pas - c.pas)

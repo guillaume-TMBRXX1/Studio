@@ -3,7 +3,8 @@
     "tempo": "battements par minute",
     "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées)",
     "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel / poussiere / feutre ; basse : mediator / ronde ; guitare : clair / crunch / muet ; piano : piano / rhodes / clavinet",
-    "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)"
+    "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
+    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; chant : micro / micro-vintage. Le clavier suit le son (piano, rhodes, clavinet)."
   },
   "styles": [
     {
@@ -160,6 +161,9 @@
         "filtre": 9000,
         "vinyle": 0.35,
         "bande": 0
+      },
+      "materiel": {
+        "batterie": "platines"
       }
     },
     {
@@ -217,6 +221,9 @@
         "filtre": 20000,
         "vinyle": 0,
         "bande": 0
+      },
+      "materiel": {
+        "chant": "micro-vintage"
       }
     },
     {
@@ -278,6 +285,9 @@
         "filtre": 3800,
         "vinyle": 1,
         "bande": 1
+      },
+      "materiel": {
+        "batterie": "pads"
       }
     }
   ]

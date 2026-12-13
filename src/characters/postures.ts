@@ -41,6 +41,24 @@ export const FRAPPE = {
 /** Longueur utile d'une baguette (de la main à la pointe). */
 export const BAGUETTE = 0.28
 
+/**
+ * Platines de Pogo (boom bap) : une table, deux platines et une table de mixage au milieu.
+ * `dessus` : hauteur du plateau des disques ; la main droite (x négatif) scratche sur la platine droite.
+ */
+export const PLATINES = { table: 0.66, dessus: 0.745, z: 0.44, ecart: 0.3, rayon: 0.125 }
+/** Point de la main sur le disque droit et sur le crossfader. */
+export const DISQUE_D: Vec = [-PLATINES.ecart + 0.05, PLATINES.dessus + 0.05, PLATINES.z - 0.06]
+export const CROSSFADER: Vec = [0, PLATINES.dessus + 0.045, PLATINES.z - 0.08]
+/** Oreille gauche (main posée sur le casque) : dans le repère du robot, à hauteur de la tête. */
+export const OREILLE_G: Vec = [0.42, 1.42, 0.02]
+
+/** Pad de samples de Pogo (lo-fi) : 4 × 4 pads sur un pied. `dessus` : hauteur des pads. */
+export const PADS = { dessus: 0.76, z: 0.42, pas: 0.085 }
+/** Centre d'un pad (colonne 0 → 3 de droite à gauche du robot, rangée 0 → 3 du musicien vers le public). */
+export const pad = (colonne: number, rangee: number): Vec => [(colonne - 1.5) * PADS.pas, PADS.dessus, PADS.z + (rangee - 1.5) * PADS.pas]
+/** Pads joués : grosse caisse et caisse claire à gauche, charleston à droite. */
+export const PADS_JOUES = { kick: pad(3, 0), snare: pad(2, 1), hihat: [pad(0, 2), pad(1, 2)] as Vec[] }
+
 /** Pied de micro de Mellow : base et poignée du micro. */
 export const PIED_MICRO = { x: 0.02, z: 0.5, hauteur: 1.08 }
 export const POIGNEE_MICRO: Vec = [0.02, 1.13, 0.46]
@@ -71,6 +89,15 @@ export const POSTURES: Record<Instrument, Posture> = {
   batterie: { ancrage: 'sol', mainD: [-0.3, 0.8, 0.17], mainG: [0.06, 0.88, 0.25], poleD: [-1, -0.6, -0.3], poleG: [1, -0.5, -0.4], tete: [0.1, 0, -0.1] },
   chant: { ancrage: 'sol', mainD: [-0.4, 0.6, 0.12], mainG: [0.4, 0.6, 0.12], poleD: [-0.3, -1, -0.4], poleG: [0.3, -1, -0.4], tete: [-0.12, 0, 0.06] },
 }
+
+/** Postures propres aux instruments qui changent avec le style (le clavier et le micro gardent les leurs). */
+export const POSTURES_MATERIEL: Record<string, Posture> = {
+  platines: { ancrage: 'sol', mainD: DISQUE_D, mainG: CROSSFADER, poleD: [-1, -0.4, -0.3], poleG: [1, -0.4, -0.3], tete: [0.24, 0.12, -0.04] },
+  pads: { ancrage: 'sol', mainD: [-0.07, PADS.dessus + 0.05, PADS.z], mainG: [0.08, PADS.dessus + 0.05, PADS.z - 0.04], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.26, 0, -0.03] },
+}
+
+/** Posture d'un musicien selon son matériel (celle de l'instrument si le matériel n'en a pas de propre). */
+export const postureDe = (instrument: Instrument, materiel?: string): Posture => (materiel && POSTURES_MATERIEL[materiel]) || POSTURES[instrument]
 
 /** Nom d'instrument côté robot (dessin) → côté musique. */
 export const INSTRUMENT_DU_ROBOT = { guitare: 'guitare', basse: 'basse', clavier: 'piano', batterie: 'batterie', micro: 'chant' } as const

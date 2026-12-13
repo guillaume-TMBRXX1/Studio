@@ -1,0 +1,47 @@
+// Instrument tenu sur scène par chaque musicien : il change avec le style. Pogo passe aux platines en
+// boom bap et au pad de samples en lo-fi, Pixel joue sur un Rhodes ou un clavinet quand la boucle en a
+// le son, Mellow prend un micro vintage en funk. Module pur (sans Three.js), partagé par la scène et les gestes.
+import { boucle, ambianceDe, type Instrument } from '../audio/catalogue'
+import { sonDe } from '../audio/motifs'
+import { ambianceCourante, type Ambiance } from '../audio/styles'
+
+export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'guitare' | 'piano' | 'rhodes' | 'clavinet' | 'micro' | 'micro-vintage'
+
+export const MATERIEL_DEFAUT: Record<Instrument, Materiel> = {
+  batterie: 'kit',
+  basse: 'basse',
+  guitare: 'guitare',
+  piano: 'piano',
+  chant: 'micro',
+}
+
+/** Ce que le musicien a dans les mains, dit en français (« Pogo aux platines »). */
+export const NOMS_MATERIEL: Record<Materiel, string> = {
+  kit: 'à la batterie',
+  platines: 'aux platines',
+  pads: 'au pad de samples',
+  basse: 'à la basse',
+  guitare: 'à la guitare',
+  piano: 'au piano',
+  rhodes: 'au piano électrique',
+  clavinet: 'au clavinet',
+  micro: 'au micro',
+  'micro-vintage': 'au micro vintage',
+}
+
+/** Matériel d'un instrument dans une ambiance (pour le clavier : celui de son son par défaut). */
+export function materielAmbiance(instrument: Instrument, a: Ambiance = ambianceCourante()): Materiel {
+  if (instrument === 'piano') return a.sons.piano as Materiel
+  return (a.materiel?.[instrument] as Materiel | undefined) ?? MATERIEL_DEFAUT[instrument]
+}
+
+/**
+ * Matériel pour jouer une boucle : celui de son ambiance ; pour le clavier, celui de son propre son
+ * (une boucle lo-fi au piano acoustique montre un piano). Sans boucle : celui de l'ambiance choisie.
+ */
+export function materielDe(instrument: Instrument, idBoucle: string | null): Materiel {
+  if (!idBoucle) return materielAmbiance(instrument)
+  const b = boucle(idBoucle.replace(/^final:/, ''))
+  if (instrument === 'piano') return (sonDe(b) as Materiel | undefined) ?? 'piano'
+  return materielAmbiance(instrument, ambianceDe(b))
+}
