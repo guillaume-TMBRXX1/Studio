@@ -1,6 +1,9 @@
 // État de l'application côté audio (Zustand) : reflète et pilote le moteur.
 import { create } from 'zustand'
-import { INSTRUMENTS, bouclesDe, type Instrument } from './catalogue'
+import { INSTRUMENTS, boucle, bouclesDe, type Instrument, type MotifChant } from './catalogue'
+import { AMBIANCE_DEFAUT, ambianceCourante, changerAmbiance } from './styles'
+import { boucleMelodie, estMaMelodie } from '../director/melodie'
+import type { Syllabe } from './voix'
 import type { moteur as Moteur } from './moteur'
 import type { EffetVoix } from './voix'
 import { arranger, type Plan } from '../director/arrangeur'
@@ -19,6 +22,13 @@ interface EtatAudio {
   /** Morceau arrangé en cours d'écoute (null = composition). */
   morceau: Plan | null
   morceauFini: boolean
+  /** Ambiance (style) choisie : tempo, accords, sons et boucles proposées. */
+  ambiance: string
+  /**
+   * Change d'ambiance : chaque musicien reste et prend la boucle de même rang dans la nouvelle
+   * ambiance (la mélodie du visiteur est reprise telle quelle). La musique repart au nouveau tempo.
+   */
+  choisirAmbiance(id: string): Promise<void>
   lancer(): Promise<void>
   arreter(): void
   choisirBoucle(inst: Instrument, id: string | null): void
@@ -65,6 +75,31 @@ export const useAudio = create<EtatAudio>((set, get) => ({
   effetVoix: 'aucun',
   morceau: null,
   morceauFini: false,
+  ambiance: AMBIANCE_DEFAUT,
+
+  async choisirAmbiance(id) {
+    const avant = ambianceCourante().id
+    if (id === avant || get().morceau) return
+    const jouait = get().enLecture
+    if (jouait) get().arreter()
+    changerAmbiance(id)
+    set({ ambiance: id })
+    for (const inst of INSTRUMENTS) {
+      const actuelle = get().pistes[inst].boucle
+      if (!actuelle) continue
+      let nouvelle: string
+      if (inst === 'chant' && estMaMelodie(actuelle)) {
+        const m = boucle(actuelle).motif as MotifChant
+        nouvelle = boucleMelodie({ mesures: m.melodie.map((l) => l.split(' ')), syllabe: (m.syllabe ?? 'la') as Syllabe })
+      } else {
+        const rang = bouclesDe(inst, avant).findIndex((b) => b.id === actuelle)
+        const liste = bouclesDe(inst, id)
+        nouvelle = liste[Math.max(0, rang)].id
+      }
+      get().choisirBoucle(inst, nouvelle)
+    }
+    if (jouait) await get().lancer()
+  },
 
   lancer() {
     // Un seul démarrage à la fois : plusieurs touchers rapides ne doivent pas lancer deux fois la musique.

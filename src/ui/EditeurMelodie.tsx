@@ -3,12 +3,12 @@
 // on retouche le début d'une note pour l'effacer. Les notes de l'accord sont surlignées :
 // toutes les notes proposées sont dans la gamme, il n'y a pas de fausse note possible.
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
-import { GRILLE } from '../audio/catalogue'
+import { MESURES } from '../audio/catalogue'
 import { midi } from '../audio/notes'
 import { SYLLABES } from '../audio/voix'
 import { useAudio } from '../audio/etat'
 import { lireHorloge } from '../director/horloge'
-import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, melodieVide, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
+import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, grilleCourante, melodieVide, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
 import { useMelodie } from './etatMelodie'
 import { apercuNote } from './clic'
 import { IconeDes, IconeGomme } from './Icones'
@@ -24,7 +24,7 @@ function useCrocheJouee() {
     const suivre = () => {
       const h = lireHorloge()
       const joue = h.enLecture && estMaMelodie(useAudio.getState().pistes.chant.boucle) && !useAudio.getState().pistes.chant.coupe
-      const c = joue ? Math.floor(h.pas / 2) % (CROCHES * GRILLE.length) : -1
+      const c = joue ? Math.floor(h.pas / 2) % (CROCHES * MESURES) : -1
       setCroche((avant) => (avant === c ? avant : c))
       id = requestAnimationFrame(suivre)
     }
@@ -64,7 +64,7 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
     geste.current = null
     valider()
   }
-  const accord = GRILLE[mesure].nom
+  const accord = grilleCourante()[mesure].nom
   return (
     <div className="mesure-melodie">
       <p className="nom-mesure">

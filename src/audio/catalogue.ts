@@ -1,6 +1,11 @@
-// Catalogue des boucles : lecture typée du fichier JSON (src/data/boucles.json).
+// Catalogue des boucles : lecture typée des fichiers JSON. Les boucles pop (style d'origine) sont dans
+// src/data/boucles.json, celles des autres ambiances dans src/data/ambiances/<ambiance>.json.
 import donnees from '../data/boucles.json'
+import boomBap from '../data/ambiances/boom-bap.json'
+import funk70 from '../data/ambiances/funk-70.json'
+import lofiChill from '../data/ambiances/lofi-chill.json'
 import type { Syllabe } from './voix'
+import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
 export const INSTRUMENTS = ['batterie', 'basse', 'guitare', 'piano', 'chant'] as const
 export type Instrument = (typeof INSTRUMENTS)[number]
@@ -20,7 +25,16 @@ export interface MotifBatterie {
   remplissage?: { kick: string; snare: string; hihat: string }
 }
 export interface MotifBasse { rythme: string }
-export interface MotifHarmonie { jeu: 'accord' | 'arpege'; son?: 'clair' | 'crunch'; octave?: number; rythme: string }
+/**
+ * Basse, symboles du rythme : R fondamentale, 3 tierce, 5 quinte, O octave, 7 septième, a / A note de passage
+ * un demi-ton sous / au-dessus de la fondamentale de la mesure suivante (relie les accords), - tenue, . silence.
+ */
+/**
+ * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) ; claviers piano / rhodes /
+ * clavinet. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
+ * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième.
+ */
+export interface MotifHarmonie { jeu: 'accord' | 'arpege'; son?: string; octave?: number; rythme: string }
 export interface MotifChant {
   melodie: string[]
   /** Syllabe chantée (« ah » par défaut). */
@@ -30,6 +44,8 @@ export interface MotifChant {
 export interface Boucle {
   id: string
   instrument: Instrument
+  /** Ambiance (style) de la boucle : sa grille d'accords, son tempo, ses sons. */
+  ambiance: string
   nom: string
   /** Fichier audio dans public/loops/ ; null = boucle synthétisée à partir du motif. */
   fichier: string | null
@@ -37,10 +53,17 @@ export interface Boucle {
   motif: MotifBatterie | MotifBasse | MotifHarmonie | MotifChant
 }
 
-export const TEMPO: number = donnees.tempo
+/** Toutes les boucles durent 4 mesures (une grille d'accords). */
 export const MESURES: number = donnees.mesures
-export const GRILLE: Accord[] = donnees.grille
-export const BOUCLES = donnees.boucles as Boucle[]
+
+type Fichier = { boucles: unknown[] }
+const avecAmbiance = (f: Fichier, id: string) => (f.boucles as Omit<Boucle, 'ambiance'>[]).map((b) => ({ ...b, ambiance: id }) as Boucle)
+export const BOUCLES: Boucle[] = [
+  ...avecAmbiance(donnees, AMBIANCE_DEFAUT),
+  ...avecAmbiance(boomBap, boomBap.ambiance),
+  ...avecAmbiance(funk70, funk70.ambiance),
+  ...avecAmbiance(lofiChill, lofiChill.ambiance),
+]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */
 const CREEES = new Map<string, Boucle>()
@@ -54,8 +77,15 @@ export function boucle(id: string): Boucle {
   return b
 }
 
-export function bouclesDe(instrument: Instrument): Boucle[] {
-  return BOUCLES.filter((b) => b.instrument === instrument)
+/** Les boucles d'un instrument dans une ambiance (par défaut, celle choisie dans le studio). */
+export function bouclesDe(instrument: Instrument, idAmbiance: string = ambianceCourante().id): Boucle[] {
+  return BOUCLES.filter((b) => b.instrument === instrument && b.ambiance === idAmbiance)
+}
+
+/** Ambiance d'une boucle (boucle de l'accord final « final:… » comprise). */
+export function ambianceDe(b: Boucle | string): Ambiance {
+  const boucleX = typeof b === 'string' ? boucle(b.replace(/^final:/, '')) : b
+  return ambiance(boucleX.ambiance)
 }
 
 export const NOMS_INSTRUMENTS: Record<Instrument, string> = {

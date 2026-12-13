@@ -16,5 +16,7 @@ import { useExport } from '../export/etatExport'
 import * as melodie from '../director/melodie'
 import { etatScene } from '../export/scene'
 import * as echantillons from '../audio/echantillons'
+import * as styles from '../audio/styles'
+import * as motifs from '../audio/motifs'
 
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons }
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons, styles, motifs }

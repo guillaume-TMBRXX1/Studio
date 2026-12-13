@@ -1,0 +1,284 @@
+{
+  "legende": {
+    "tempo": "battements par minute",
+    "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées)",
+    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel / poussiere / feutre ; basse : mediator / ronde ; guitare : clair / crunch / muet ; piano : piano / rhodes / clavinet",
+    "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)"
+  },
+  "styles": [
+    {
+      "id": "pop",
+      "nom": "Pop",
+      "ambiances": [
+        "pop-neon"
+      ]
+    },
+    {
+      "id": "hiphop",
+      "nom": "Hip-hop",
+      "ambiances": [
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "funk",
+      "nom": "Funk",
+      "ambiances": [
+        "funk-70"
+      ]
+    },
+    {
+      "id": "lofi",
+      "nom": "Lo-fi",
+      "ambiances": [
+        "lofi-chill"
+      ]
+    }
+  ],
+  "bientot": [
+    "Rap",
+    "Soul",
+    "Blues",
+    "R'n'B",
+    "Disco",
+    "House"
+  ],
+  "ambiances": [
+    {
+      "id": "pop-neon",
+      "style": "pop",
+      "nom": "Néon",
+      "description": "Pop lumineuse",
+      "tempo": 100,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "Am",
+          "fondamentale": "A1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "F",
+          "fondamentale": "F1",
+          "notes": [
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "nom": "C",
+          "fondamentale": "C2",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "G",
+          "fondamentale": "G1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      }
+    },
+    {
+      "id": "boom-bap",
+      "style": "hiphop",
+      "nom": "Boom bap",
+      "description": "Beats poussiéreux, accords jazzy",
+      "tempo": 90,
+      "swing": 0.45,
+      "grille": [
+        {
+          "nom": "Am9",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "B3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Fmaj9",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "nom": "Dm9",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "poussiere",
+        "basse": "ronde",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 9000,
+        "vinyle": 0.35,
+        "bande": 0
+      }
+    },
+    {
+      "id": "funk-70",
+      "style": "funk",
+      "nom": "Années 70",
+      "description": "Groove serré, guitare qui claque",
+      "tempo": 108,
+      "swing": 0.12,
+      "grille": [
+        {
+          "nom": "Am7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm7",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "nom": "Am7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "muet",
+        "piano": "clavinet"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      }
+    },
+    {
+      "id": "lofi-chill",
+      "style": "lofi",
+      "nom": "Chill",
+      "description": "Doux, feutré, craquements de vinyle",
+      "tempo": 76,
+      "swing": 0.55,
+      "grille": [
+        {
+          "nom": "Fmaj9",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm9",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Cmaj9",
+          "fondamentale": "C2",
+          "notes": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "feutre",
+        "basse": "ronde",
+        "guitare": "clair",
+        "piano": "rhodes"
+      },
+      "couleur": {
+        "filtre": 3800,
+        "vinyle": 1,
+        "bande": 1
+      }
+    }
+  ]
+}

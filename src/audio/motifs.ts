@@ -1,7 +1,8 @@
 // Traduction des motifs (texte du catalogue) en évènements musicaux datés en pas de double-croche.
 // Fonctions pures : aucune dépendance au moteur audio, faciles à tester.
 import { transposer } from './notes'
-import { GRILLE, MESURES, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
+import { MESURES, ambianceDe, type Accord, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
+import { sonParDefaut } from './styles'
 
 export const PAS_PAR_MESURE = 16
 
@@ -13,7 +14,10 @@ export interface Evenement {
   /** Notes (« A3 ») ou voix de batterie (« kick », « snare », « hihat »). */
   notes: string[]
   velocite: number
-  /** Variante de son (guitare : clair / crunch). */
+  /**
+   * Variante de son : batterie naturel / poussiere / feutre ; basse mediator / ronde ; guitare clair / crunch /
+   * muet ; claviers piano / rhodes / clavinet ; chant : la syllabe.
+   */
   son?: string
 }
 
@@ -26,37 +30,45 @@ function tenue(rythme: string, i: number) {
   return n
 }
 
-function batterie(m: MotifBatterie): Evenement[] {
+/** Accord mineur (Am, Am7, Dm9…) mais pas majeur septième (Fmaj7). */
+const estMineur = (a: Accord) => /^[A-G][#b]?m(?!aj)/.test(a.nom)
+
+function batterie(m: MotifBatterie, son?: string): Evenement[] {
   const ev: Evenement[] = []
   for (let mesure = 0; mesure < MESURES; mesure++) {
     const src = mesure === MESURES - 1 && m.remplissage ? m.remplissage : m
     for (const voix of ['kick', 'snare', 'hihat'] as const) {
       ;[...src[voix]].forEach((c, i) => {
-        if (c === 'x' || c === 'o') ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45 })
+        if (c === 'x' || c === 'o') ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45, son })
       })
     }
   }
   return ev
 }
 
-function basse(m: MotifBasse): Evenement[] {
+function basse(m: MotifBasse, grille: Accord[], son?: string): Evenement[] {
   const ev: Evenement[] = []
-  GRILLE.forEach((accord, mesure) => {
-    const mineur = accord.nom.endsWith('m')
-    const intervalle: Record<string, number> = { R: 0, '3': mineur ? 3 : 4, '5': 7, O: 12 }
+  grille.forEach((accord, mesure) => {
+    const majSept = /maj/.test(accord.nom)
+    const intervalle: Record<string, number> = { R: 0, '3': estMineur(accord) ? 3 : 4, '5': 7, O: 12, '7': majSept ? 11 : 10 }
+    // Note de passage : un demi-ton sous (a) ou au-dessus (A) de la prochaine fondamentale, dans le même
+    // registre que celle-ci (la ligne de basse « glisse » vers l'accord suivant).
+    const suivante = grille[(mesure + 1) % grille.length].fondamentale
     ;[...m.rythme].forEach((c, i) => {
-      if (c in intervalle) {
-        ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: tenue(m.rythme, i), notes: [transpose(accord.fondamentale, intervalle[c])], velocite: c === 'R' ? 1 : 0.85 })
-      }
+      let note: string | null = null
+      if (c in intervalle) note = transpose(accord.fondamentale, intervalle[c])
+      else if (c === 'a') note = transpose(suivante, -1)
+      else if (c === 'A') note = transpose(suivante, 1)
+      if (note) ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: tenue(m.rythme, i), notes: [note], velocite: c === 'R' ? 1 : 0.85, son })
     })
   })
   return ev
 }
 
-function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano'): Evenement[] {
+function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Accord[], son?: string): Evenement[] {
   const ev: Evenement[] = []
   const decalage = (m.octave ?? 0) * 12
-  GRILLE.forEach((accord, mesure) => {
+  grille.forEach((accord, mesure) => {
     const voicing = accord.notes.map((n) => transpose(n, decalage))
     const aigu = transpose(accord.fondamentale, 36 + decalage)
     ;[...m.rythme].forEach((c, i) => {
@@ -64,10 +76,10 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano'): Evenement[
       if (m.jeu === 'accord' && c === 'x') {
         // Le piano ajoute la fondamentale à la main gauche pour un son plus plein.
         const notes = instrument === 'piano' ? [transpose(accord.fondamentale, 12), ...voicing] : voicing
-        ev.push({ pas, duree: tenue(m.rythme, i), notes, velocite: i % 4 === 0 ? 0.9 : 0.7, son: m.son })
-      } else if (m.jeu === 'arpege' && '1234'.includes(c)) {
-        const note = c === '4' ? aigu : voicing[Number(c) - 1]
-        ev.push({ pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son: m.son })
+        ev.push({ pas, duree: tenue(m.rythme, i), notes, velocite: i % 4 === 0 ? 0.9 : 0.7, son })
+      } else if (m.jeu === 'arpege' && '12345'.includes(c)) {
+        const note = c === '4' ? aigu : c === '5' ? voicing[3] ?? voicing[2] : voicing[Number(c) - 1]
+        ev.push({ pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son })
       }
     })
   })
@@ -89,15 +101,22 @@ function chant(m: MotifChant): Evenement[] {
   return ev
 }
 
+/** Son d'une boucle : le sien s'il est précisé, sinon celui de son ambiance. */
+function sonDe(b: Boucle): string | undefined {
+  const propre = b.instrument === 'guitare' || b.instrument === 'piano' ? (b.motif as MotifHarmonie).son : undefined
+  return propre ?? sonParDefaut(ambianceDe(b), b.instrument)
+}
+
 export function evenements(b: Boucle): Evenement[] {
+  const grille = ambianceDe(b).grille
   switch (b.instrument) {
     case 'batterie':
-      return batterie(b.motif as MotifBatterie)
+      return batterie(b.motif as MotifBatterie, sonDe(b))
     case 'basse':
-      return basse(b.motif as MotifBasse)
+      return basse(b.motif as MotifBasse, grille, sonDe(b))
     case 'guitare':
     case 'piano':
-      return harmonie(b.motif as MotifHarmonie, b.instrument)
+      return harmonie(b.motif as MotifHarmonie, b.instrument, grille, sonDe(b))
     case 'chant':
       return chant(b.motif as MotifChant)
   }
@@ -111,23 +130,24 @@ export function enTemps(pas: number) {
 }
 
 /**
- * Accord final du morceau (une seule frappe, au début d'une mesure, sur l'accord de la mineur) :
+ * Accord final du morceau (une seule frappe, au début d'une mesure, sur le premier accord de la grille) :
  * piano et guitare plaquent l'accord, la basse tient la fondamentale, la batterie frappe grosse
  * caisse et caisse claire ensemble. Le chant se tait. Sert au son et aux gestes.
  */
 export function evenementsFinal(b: Boucle): Evenement[] {
-  const accord = GRILLE[0]
+  const accord = ambianceDe(b).grille[0]
+  const son = sonDe(b)
   switch (b.instrument) {
     case 'batterie':
-      return ['kick', 'snare'].map((v) => ({ pas: 0, duree: 1, notes: [v], velocite: 1 }))
+      return ['kick', 'snare'].map((v) => ({ pas: 0, duree: 1, notes: [v], velocite: 1, son }))
     case 'basse':
-      return [{ pas: 0, duree: 14, notes: [accord.fondamentale], velocite: 1 }]
+      return [{ pas: 0, duree: 14, notes: [accord.fondamentale], velocite: 1, son }]
     case 'guitare':
     case 'piano': {
       const m = b.motif as MotifHarmonie
       const voicing = accord.notes.map((n) => transpose(n, (m.octave ?? 0) * 12))
       const notes = b.instrument === 'piano' ? [transpose(accord.fondamentale, 12), ...voicing] : voicing
-      return [{ pas: 0, duree: 16, notes, velocite: 0.95, son: m.son }]
+      return [{ pas: 0, duree: 16, notes, velocite: 0.95, son }]
     }
     case 'chant':
       return []

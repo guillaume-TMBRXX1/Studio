@@ -78,15 +78,51 @@ function guitare(): SynthPiste {
     sortie,
     jouer(ev, t, d) {
       const s = ev.son === 'crunch' ? crunch : clair
+      const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
+      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
     },
     liberer: () => [clair, crunch, chorus, saturation, filtre, sortie].forEach((n) => n.dispose()),
   }
 }
 
+/** Piano électrique (Rhodes) : synthèse FM douce, avec le léger trémolo des modèles « suitcase ». */
+function rhodes(sortie: Tone.ToneAudioNode) {
+  const tremolo = new Tone.Tremolo({ frequency: 4.2, depth: 0.3, spread: 0 }).connect(sortie).start()
+  const synth = new Tone.PolySynth(Tone.FMSynth, {
+    harmonicity: 1,
+    modulationIndex: 2.4,
+    oscillator: { type: 'sine' },
+    modulation: { type: 'sine' },
+    envelope: { attack: 0.003, decay: 2.4, sustain: 0.22, release: 0.9 },
+    modulationEnvelope: { attack: 0.002, decay: 0.4, sustain: 0.06, release: 0.4 },
+  }).connect(tremolo)
+  synth.maxPolyphony = 24
+  return { synth, noeuds: [synth, tremolo] }
+}
+
+/** Clavinet (funk) : corde pincée nasillarde, onde à impulsions étroite filtrée. */
+function clavinet(sortie: Tone.ToneAudioNode) {
+  const filtre = new Tone.Filter({ frequency: 2600, type: 'lowpass', Q: 2.5 }).connect(sortie)
+  const passeHaut = new Tone.Filter(240, 'highpass').connect(filtre)
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'pulse', width: 0.22 } as Tone.OmniOscillatorOptions,
+    envelope: { attack: 0.001, decay: 0.3, sustain: 0.12, release: 0.06 },
+  }).connect(passeHaut)
+  synth.maxPolyphony = 24
+  return { synth, noeuds: [synth, passeHaut, filtre] }
+}
+
+/** Durée d'un accord étouffé (guitare funk) : un « tchak » très court. */
+const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
+
 function piano(): SynthPiste {
   const sortie = new Tone.Gain(0.6)
+  // Niveaux relevés pour sonner aussi fort que le piano (mesure du volume perçu).
+  const gainRhodes = new Tone.Gain(NIVEAU_RHODES).connect(sortie)
+  const gainClavinet = new Tone.Gain(NIVEAU_CLAVINET).connect(sortie)
+  const ep = rhodes(gainRhodes)
+  const clav = clavinet(gainClavinet)
   const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.18 }).connect(sortie)
   const synth = new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 3,
@@ -99,8 +135,13 @@ function piano(): SynthPiste {
   synth.maxPolyphony = 24
   return {
     sortie,
-    jouer: (ev, t, d) => ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1))),
-    liberer: () => [synth, reverb, sortie].forEach((n) => n.dispose()),
+    jouer: (ev, t, d) => {
+      const v = ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1)
+      if (ev.son === 'rhodes') ep.synth.triggerAttackRelease(ev.notes, d, t, v)
+      else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
+      else ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, v))
+    },
+    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, gainRhodes, gainClavinet, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -193,27 +234,37 @@ function versTone(b: AudioBuffer) {
 function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   // Équilibre des fûts (les sons sont normalisés à la même crête).
   const niveaux = { kick: 1.5, snare: 0.9, hihat: 0.38 }
-  const voix = (['kick', 'snare', 'hihat'] as const).map((v) => {
-    const gain = new Tone.Gain(niveaux[v]).connect(sortie)
-    return [v, { gain, prises: b.batterie[v].map(versTone), tour: 0 }] as [typeof v, { gain: Tone.Gain; prises: Tone.ToneAudioBuffer[]; tour: number }]
-  })
-  const table = Object.fromEntries(voix) as Record<'kick' | 'snare' | 'hihat', (typeof voix)[number][1]>
+  // Couleur du kit selon l'ambiance : naturel ; « poussière » (boom bap : saturation douce, aigus
+  // rabotés, comme un vieil échantillonneur) ; « feutré » (lo-fi : aigus très atténués).
+  const naturel = new Tone.Gain(1).connect(sortie)
+  const filtrePoussiere = new Tone.Filter(7000, 'lowpass').connect(sortie)
+  const saturation = new Tone.Distortion({ distortion: 0.25, wet: 0.6 }).connect(filtrePoussiere)
+  const poussiere = new Tone.Gain(1).connect(saturation)
+  const filtreFeutre = new Tone.Filter({ frequency: 3000, type: 'lowpass', rolloff: -24 }).connect(sortie)
+  const feutre = new Tone.Gain(1.2).connect(filtreFeutre)
+  const kits: Record<string, Tone.Gain> = { naturel, poussiere, feutre }
+  const prises = { kick: b.batterie.kick.map(versTone), snare: b.batterie.snare.map(versTone), hihat: b.batterie.hihat.map(versTone) }
+  const tours = { kick: 0, snare: 0, hihat: 0 }
   return {
     jouer(ev, t) {
-      const v = table[ev.notes[0] as 'kick' | 'snare' | 'hihat'] ?? table.hihat
-      const prise = v.prises[v.tour++ % v.prises.length]
+      const v = (ev.notes[0] in prises ? ev.notes[0] : 'hihat') as keyof typeof prises
+      const prise = prises[v][tours[v]++ % prises[v].length]
+      const kit = kits[ev.son ?? 'naturel'] ?? naturel
       // Source créée dans le contexte de l'instrument (pendant un rendu hors ligne, le contexte
       // global est déjà revenu au temps réel). Tone.js la libère lui-même une fois le son terminé.
-      const source = new Tone.ToneBufferSource({ url: prise, context: v.gain.context }).connect(v.gain)
+      const source = new Tone.ToneBufferSource({ url: prise, context: kit.context }).connect(kit)
       // Frappe légère : plus douce, mais pas inaudible.
-      source.start(t, 0, undefined, ev.velocite ** 1.3)
+      source.start(t, 0, undefined, niveaux[v] * ev.velocite ** 1.3)
     },
-    liberer: () => voix.forEach(([, v]) => v.gain.dispose()),
+    liberer: () => [naturel, poussiere, saturation, filtrePoussiere, feutre, filtreFeutre].forEach((n) => n.dispose()),
   }
 }
 
 /** Gain d'une note seule (arpège) par rapport à une note d'accord : ≈ +4 dB. */
 const ARPEGE = 1.6
+/** Niveaux du Rhodes et du clavinet (synthétisés) par rapport au piano. */
+const NIVEAU_RHODES = 1.6
+const NIVEAU_CLAVINET = 0.32
 
 /** Échantillonneur : chaque note jouée part de la prise la plus proche, transposée si besoin. */
 function echantillonneur(prises: Record<string, AudioBuffer>, release: number) {
@@ -226,9 +277,13 @@ function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const compresseur = new Tone.Compressor({ threshold: -22, ratio: 6, attack: 0.002, release: 0.12 }).connect(sortie)
   const gain = new Tone.Gain(3.2).connect(compresseur)
   const s = echantillonneur(b.basse, 0.08).connect(gain)
+  // Son « rond » : on retire l'attaque du médiator (aigus), il reste une basse chaude et feutrée.
+  const filtreRond = new Tone.Filter({ frequency: 650, type: 'lowpass', rolloff: -24 }).connect(compresseur)
+  const gainRond = new Tone.Gain(3.3).connect(filtreRond)
+  const rond = echantillonneur(b.basse, 0.12).connect(gainRond)
   return {
-    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite),
-    liberer: () => [s, gain, compresseur].forEach((n) => n.dispose()),
+    jouer: (ev, t, d) => (ev.son === 'ronde' ? rond : s).triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite),
+    liberer: () => [s, gain, rond, gainRond, filtreRond, compresseur].forEach((n) => n.dispose()),
   }
 }
 
@@ -241,29 +296,39 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
   const gainCrunch = new Tone.Gain(0.55).connect(saturation)
   const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
+  // Son « muet » (funk) : cordes étouffées par la paume, attaque sèche et brillante, sans résonance.
+  const passeHaut = new Tone.Filter(320, 'highpass').connect(sortie)
+  const gainMuet = new Tone.Gain(1.3).connect(passeHaut)
+  const muet = echantillonneur(b.guitare, 0.035).connect(gainMuet)
   return {
     jouer(ev, t, d) {
-      const s = ev.son === 'crunch' ? crunch : clair
+      const s = ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : clair
+      const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, d * 0.95, t + i * 0.012, v))
+      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, v))
     },
-    liberer: () => [clair, crunch, chorus, gainClair, filtre, saturation, gainCrunch].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, muet, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet].forEach((n) => n.dispose()),
   }
 }
 
-function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
+function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPiste): Jeu {
   const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.14 }).connect(sortie)
   const gain = new Tone.Gain(0.9).connect(reverb)
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
-    jouer: (ev, t, d) => s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1)),
+    jouer: (ev, t, d) => {
+      // Pas encore d'échantillons de Rhodes ni de clavinet : le synthé (de secours) les joue.
+      if (ev.son === 'rhodes' || ev.son === 'clavinet') secours.jouer(ev, t, d)
+      else s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1))
+    },
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
   }
 }
 
-const ENREGISTRES: Partial<Record<Instrument, (b: Banque, sortie: Tone.ToneAudioNode) => Jeu>> = {
+type Fabrique = (b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPiste) => Jeu
+const ENREGISTRES: Partial<Record<Instrument, Fabrique>> = {
   batterie: batterieEnregistree,
   basse: basseEnregistree,
   guitare: guitareEnregistree,
@@ -275,7 +340,7 @@ const ENREGISTRES: Partial<Record<Instrument, (b: Banque, sortie: Tone.ToneAudio
  * dès que la banque est chargée. Les nœuds sont créés dans le contexte audio d'origine (même si
  * la banque arrive pendant un export hors ligne, qui change temporairement de contexte).
  */
-function avecEchantillons(synth: SynthPiste, fabrique: (b: Banque, sortie: Tone.ToneAudioNode) => Jeu): SynthPiste {
+function avecEchantillons(synth: SynthPiste, fabrique: Fabrique): SynthPiste {
   const contexte = Tone.getContext()
   let reel: Jeu | null = null
   let libere = false
@@ -284,7 +349,7 @@ function avecEchantillons(synth: SynthPiste, fabrique: (b: Banque, sortie: Tone.
     const avant = Tone.getContext()
     if (avant !== contexte) Tone.setContext(contexte)
     try {
-      reel = fabrique(b, synth.sortie)
+      reel = fabrique(b, synth.sortie, synth)
     } finally {
       if (avant !== contexte) Tone.setContext(avant)
     }

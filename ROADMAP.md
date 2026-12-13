@@ -188,6 +188,14 @@ tout le groupe s'adapte : tempo, groove, accords, sons, instruments et gestes de
 - **Premier lot** : hip-hop boom bap, funk années 70, lo-fi chill (complets, pour valider la structure), puis un style
   à la fois au rythme de la bibliothèque sonore.
 
+*Réalisé (étape 1)* : pastille « Style » au-dessus des instruments et panneau de choix (Pop · Néon, Hip-hop · Boom bap,
+Funk · Années 70, Lo-fi · Chill ; les autres styles affichés « Bientôt »). Chaque ambiance a son fichier de 50 boucles
+(`src/data/ambiances/`), son tempo (90 / 108 / 76 BPM), son swing, sa grille d'accords enrichis (Am9, Fmaj9, Dm9…), ses
+sons (batterie poussiéreuse ou feutrée, basse ronde, guitare étouffée, Rhodes, clavinet) et sa couleur sonore
+(filtre, craquement de vinyle, bande qui pleure : `src/audio/couleur.ts`). Changer de style garde les musiciens sur scène
+et leur donne la boucle de même rang ; le morceau et la vidéo suivent le tempo du style.
+*Reste* : instruments et gestes des robots selon le style, puis les autres styles.
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)

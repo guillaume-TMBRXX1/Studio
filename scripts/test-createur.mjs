@@ -162,6 +162,23 @@ try {
   await toucher(bouton('Revenir au studio'))
   verifier(await bouton(/^Chant/).isVisible(), 'retour au studio : les instruments réapparaissent')
 
+  console.log('Styles musicaux')
+  await bouton(/^Style : Pop/).tap()
+  verifier(await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).isVisible(), 'le panneau des styles s\'ouvre (Pop, Hip-hop, Funk, Lo-fi)')
+  await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).getByRole('radio').first().tap()
+  await attendre(800)
+  const lofi = await page.evaluate(() => {
+    const { useAudio, moteur } = window.__studio
+    const e = useAudio.getState()
+    return { ambiance: e.ambiance, tempo: Math.round(moteur.ambiance.tempo), ids: Object.values(e.pistes).map((p) => p.boucle).filter(Boolean) }
+  })
+  verifier(lofi.ambiance === 'lofi-chill' && lofi.tempo === 76, `style lo-fi choisi en un toucher : ${lofi.tempo} BPM`)
+  verifier(lofi.ids.length > 0 && lofi.ids.every((id) => id.startsWith('lf-') || id.startsWith('ma-melodie-')), `les musiciens passent sur des boucles lo-fi (${lofi.ids.join(', ')})`)
+  verifier(await bouton(/^Style : Lo-fi/).isVisible() || (await page.getByRole('heading', { name: /Style · Lo-fi/ }).isVisible()), 'le titre du panneau affiche le nouveau style')
+  await capture('5-styles')
+  await bouton('Terminé').tap()
+  verifier(await bouton(/^Style : Lo-fi/).isVisible(), 'la pastille affiche « Lo-fi » une fois le panneau refermé')
+
   console.log('Ergonomie au doigt')
   await toucher(bouton(/^Chant/))
   await attendre(600)

@@ -31,23 +31,42 @@ try {
 
   console.log('Catalogue et rendu hors ligne')
   const ids = await page.evaluate(() => window.__studio.catalogue.BOUCLES.map((b) => b.id))
-  verifier(ids.length === 50, `50 boucles au catalogue (${ids.length})`)
+  const nbAmbiances = await page.evaluate(() => window.__studio.styles.AMBIANCES.length)
+  verifier(ids.length === 50 * nbAmbiances, `${50 * nbAmbiances} boucles au catalogue, 50 par ambiance (${ids.length} pour ${nbAmbiances} ambiances)`)
+  verifier(new Set(ids).size === ids.length, 'identifiants de boucles uniques')
   const parInstrument = await page.evaluate(() =>
-    Object.fromEntries(window.__studio.catalogue.INSTRUMENTS.map((i) => [i, window.__studio.catalogue.bouclesDe(i).length])),
+    window.__studio.styles.AMBIANCES.flatMap((a) => window.__studio.catalogue.INSTRUMENTS.map((i) => window.__studio.catalogue.bouclesDe(i, a.id).length)),
   )
-  verifier(Object.values(parInstrument).every((n) => n === 10), `10 boucles par instrument ${JSON.stringify(parInstrument)}`)
+  verifier(parInstrument.every((n) => n === 10), `10 boucles par instrument dans chaque ambiance`)
   const muettes = []
   const saturees = []
-  let duree = 0
   for (const id of ids) {
     const r = await page.evaluate((id) => window.__studio.rendreBoucle(id), id)
-    duree = r.secondes
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
     if (r.crete > 1.2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
   verifier(saturees.length === 0, `aucune boucle ne sature${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
-  verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
+  const duree = (await page.evaluate(() => window.__studio.rendreBoucle('bat-01'))).secondes
+  verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle pop : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
+  const dureeLofi = (await page.evaluate(() => window.__studio.rendreBoucle('lf-bat-01'))).secondes
+  verifier(Math.abs(dureeLofi - (4 * 4 * 60) / 76 - 0.5) < 0.05, `une boucle lo-fi suit son tempo : 4 mesures à 76 BPM (+0,5 s) → ${dureeLofi.toFixed(2)} s`)
+
+  console.log('Styles et harmonie')
+  const harmonie = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const notes = (id) => motifs.evenements(catalogue.boucle(id)).map((e) => e.notes.join('+'))
+    return {
+      // « R-----..3-----a- » sur Fmaj9 | Em7 | Dm9 | Cmaj9 : fondamentale, tierce, note de passage.
+      basseLofi: notes('lf-bas-02'),
+      // Accord de 4 notes (neuvième) et fondamentale à la main gauche du piano.
+      pianoBoomBap: notes('bb-pia-01')[0],
+      sons: [catalogue.boucle('fk-gui-02'), catalogue.boucle('lf-pia-01'), catalogue.boucle('bb-bat-01')].map((b) => motifs.evenements(b)[0].son),
+    }
+  })
+  verifier(harmonie.basseLofi.join(' ') === 'F1 A1 D#1 E1 G1 C#2 D2 F2 B1 C2 E2 E1', `basse : tierces justes et notes de passage vers l'accord suivant (${harmonie.basseLofi.join(' ')})`)
+  verifier(harmonie.pianoBoomBap === 'A2+G3+B3+C4+E4', `accords enrichis (Am9 au piano : ${harmonie.pianoBoomBap})`)
+  verifier(harmonie.sons.join(' ') === 'muet rhodes poussiere', `sons par défaut de l'ambiance : guitare funk étouffée, Rhodes lo-fi, batterie boom bap (${harmonie.sons.join(' ')})`)
 
   console.log('Sons enregistrés')
   const banque = await page.evaluate(async () => {
@@ -135,6 +154,28 @@ try {
   verifier(etat.entree === 0, `après un arrêt, les boucles repartent de la première mesure (entrée ${etat.entree})`)
   const n4 = await niveauxMax(1500)
   verifier(n4.batterie > 0.02 && n4.basse > 0.02, 'la reprise fait de nouveau sonner les pistes')
+
+  console.log('Changement de style')
+  const avant = await page.evaluate(() => window.__studio.useAudio.getState().pistes.basse.boucle)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('funk-70'))
+  await attendre(1500)
+  const style = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return {
+      ambiance: e.ambiance,
+      enLecture: e.enLecture,
+      tempo: Math.round(moteur.ambiance.tempo),
+      pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle),
+    }
+  })
+  verifier(style.ambiance === 'funk-70' && style.tempo === 108, `le style funk règle le tempo à 108 BPM (${style.tempo})`)
+  verifier(style.pistes.every((id) => id && id.startsWith('fk-')), `chaque musicien reste et prend une boucle funk (${style.pistes.join(', ')})`)
+  verifier(style.pistes[1] === avant.replace('bas-', 'fk-bas-'), `la boucle de même rang est reprise (${avant} → ${style.pistes[1]})`)
+  verifier(style.enLecture, 'la musique repart au nouveau tempo')
+  const n5 = await niveauxMax(2000)
+  verifier(Object.values(n5).every((v) => v > 0.02), `les 5 pistes sonnent dans le nouveau style ${JSON.stringify(Object.fromEntries(Object.entries(n5).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })
   verifier(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ' : ' + erreurs.join(' | ') : ''}`)

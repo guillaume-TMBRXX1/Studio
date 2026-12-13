@@ -1,7 +1,7 @@
 // Vérifications hors ligne : rend une boucle seule dans un contexte audio hors ligne
 // et mesure son niveau. Utilisé par le script de test (scripts/test-audio.mjs).
 import * as Tone from 'tone'
-import { MESURES, TEMPO, boucle } from './catalogue'
+import { MESURES, ambianceDe, boucle } from './catalogue'
 import { creerSynth } from './instruments'
 import { creerPartie } from './moteur'
 import { utiliserSonsEnregistres } from './echantillons'
@@ -9,9 +9,12 @@ import { utiliserSonsEnregistres } from './echantillons'
 /** Rend la boucle `id` (4 mesures, sons enregistrés ou de synthèse) et renvoie son niveau efficace (RMS) et sa crête. */
 export async function rendreBoucle(id: string, enregistres = true, avecSignal = false) {
   utiliserSonsEnregistres(enregistres)
-  const duree = (MESURES * 4 * 60) / TEMPO
+  const a = ambianceDe(id)
+  const duree = (MESURES * 4 * 60) / a.tempo
   const tampon = await Tone.Offline(async ({ transport }) => {
-    transport.bpm.value = TEMPO
+    transport.bpm.value = a.tempo
+    transport.swing = a.swing
+    transport.swingSubdivision = '16n'
     const synth = creerSynth(boucle(id).instrument)
     synth.sortie.toDestination()
     await synth.pret

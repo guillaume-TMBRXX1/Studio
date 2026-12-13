@@ -1,0 +1,74 @@
+// Styles musicaux et ambiances (sous-catégories) : lecture typée de src/data/styles.json.
+// Une ambiance fixe le tempo, le swing, la grille d'accords, les sons par défaut et la couleur du
+// mixage. Toutes ses boucles (src/data/ambiances/*.json) sont écrites sur sa grille.
+// Module pur : aucune dépendance au moteur audio.
+import donnees from '../data/styles.json'
+import type { Accord, Instrument } from './catalogue'
+
+export type SonBatterie = 'naturel' | 'poussiere' | 'feutre'
+export type SonBasse = 'mediator' | 'ronde'
+export type SonGuitare = 'clair' | 'crunch' | 'muet'
+export type SonClavier = 'piano' | 'rhodes' | 'clavinet'
+
+export interface Ambiance {
+  id: string
+  /** Style parent (« hiphop », « funk »…). */
+  style: string
+  nom: string
+  description: string
+  tempo: number
+  /** 0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées). */
+  swing: number
+  grille: Accord[]
+  /** Son par défaut de chaque instrument (une boucle peut le changer). */
+  sons: { batterie: SonBatterie; basse: SonBasse; guitare: SonGuitare; piano: SonClavier }
+  /** Couleur du mixage : filtre (Hz), craquements de vinyle et pleurage de cassette (0 → 1). */
+  couleur: { filtre: number; vinyle: number; bande: number }
+}
+
+export interface Style {
+  id: string
+  nom: string
+  ambiances: string[]
+}
+
+export const AMBIANCES = donnees.ambiances as Ambiance[]
+export const STYLES = donnees.styles as Style[]
+/** Styles prévus, pas encore disponibles (affichés « bientôt »). */
+export const BIENTOT: string[] = donnees.bientot
+export const AMBIANCE_DEFAUT = 'pop-neon'
+
+export function ambiance(id: string): Ambiance {
+  const a = AMBIANCES.find((x) => x.id === id)
+  if (!a) throw new Error(`Ambiance inconnue : ${id}`)
+  return a
+}
+
+export const styleDe = (a: Ambiance) => STYLES.find((s) => s.id === a.style)!
+
+/** Nom complet affiché : « Hip-hop · Boom bap » (le style seul s'il n'a qu'une ambiance du même nom). */
+export const nomComplet = (a: Ambiance) => `${styleDe(a).nom} · ${a.nom}`
+
+// ——— Ambiance choisie dans le studio ———
+
+let courante = AMBIANCE_DEFAUT
+const abonnes = new Set<(a: Ambiance) => void>()
+
+export const ambianceCourante = () => ambiance(courante)
+
+export function changerAmbiance(id: string) {
+  if (id === courante) return
+  courante = ambiance(id).id
+  abonnes.forEach((f) => f(ambiance(courante)))
+}
+
+/** Prévient quand l'ambiance change (renvoie la fonction de désabonnement). */
+export function surAmbiance(f: (a: Ambiance) => void) {
+  abonnes.add(f)
+  return () => void abonnes.delete(f)
+}
+
+/** Son par défaut d'un instrument dans une ambiance. */
+export function sonParDefaut(a: Ambiance, inst: Instrument): string | undefined {
+  return inst === 'chant' ? undefined : a.sons[inst]
+}

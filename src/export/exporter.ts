@@ -166,7 +166,7 @@ export async function exporterClip(o: OptionsExport): Promise<Blob> {
     for (let i = 0; i < nbImages; i++) {
       abandon()
       const t = i / IMAGES_PAR_SECONDE
-      imposerHorloge({ secondes: t, enLecture: t < plan.secondes })
+      imposerHorloge({ secondes: t, enLecture: t < plan.secondes, tempo: plan.tempo })
       moteur.morceauFini = t >= plan.secondes
       etat.advance(origine + t)
       composer(ctx, gl.domElement, t, duree, o.neon)
