@@ -73,19 +73,34 @@ try {
     const b = await window.__studio.echantillons.chargerBanque()
     if (!b) return null
     const notes = (t) => Object.keys(t).length
-    return { kick: b.batterie.kick.length, snare: b.batterie.snare.length, hihat: b.batterie.hihat.length, basse: notes(b.basse), guitare: notes(b.guitare), piano: notes(b.piano) }
+    const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
+    return {
+      naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), scratch: b.scratch.length,
+      basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
+    }
   })
   verifier(!!banque && Object.values(banque).every((n) => n > 0), `la banque de sons se charge ${JSON.stringify(banque)}`)
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)
     if (Math.abs(db) > 3) ecarts.push(`${id} (${db.toFixed(1)} dB)`)
   }
   verifier(ecarts.length === 0, `vrais sons et synthés de secours au même niveau (±3 dB)${ecarts.length ? ' — ' + ecarts.join(', ') : ''}`)
+
+  // Scratchs des platines : deux par boucle boom bap (mesures 2 et 4), audibles mais sous la batterie.
+  const scratch = await page.evaluate(async () => {
+    const { motifs, catalogue, rendreBoucle } = window.__studio
+    const ev = motifs.evenements(catalogue.boucle('bb-bat-01')).filter((e) => e.notes[0] === 'scratch')
+    const avec = await rendreBoucle('bb-bat-01', true)
+    const sans = await rendreBoucle('bb-bat-03', true)
+    return { mesures: ev.map((e) => Math.floor(e.pas / 16) + 1), avec: avec.rms, sans: sans.rms, crete: avec.crete }
+  })
+  verifier(scratch.mesures.join(',') === '2,4', `boom bap : un scratch aux mesures ${scratch.mesures.join(' et ')}`)
+  verifier(scratch.crete < 1.2, `le scratch ne sature pas (crête ${scratch.crete.toFixed(2)})`)
 
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.

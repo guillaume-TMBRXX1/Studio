@@ -1,17 +1,47 @@
 {
   "batterie": {
-    "kick": [
-      "batterie/kick-1.mp3",
-      "batterie/kick-2.mp3"
-    ],
-    "snare": [
-      "batterie/snare-1.mp3",
-      "batterie/snare-2.mp3"
-    ],
-    "hihat": [
-      "batterie/hihat-1.mp3",
-      "batterie/hihat-2.mp3"
-    ]
+    "naturel": {
+      "kick": [
+        "batterie/kick-1.mp3",
+        "batterie/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/snare-1.mp3",
+        "batterie/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/hihat-1.mp3",
+        "batterie/hihat-2.mp3"
+      ]
+    },
+    "poussiere": {
+      "kick": [
+        "batterie/boom-bap/kick-1.mp3",
+        "batterie/boom-bap/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/boom-bap/snare-1.mp3",
+        "batterie/boom-bap/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/boom-bap/hihat-1.mp3",
+        "batterie/boom-bap/hihat-2.mp3"
+      ]
+    },
+    "feutre": {
+      "kick": [
+        "batterie/lofi/kick-1.mp3",
+        "batterie/lofi/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/lofi/snare-1.mp3",
+        "batterie/lofi/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/lofi/hihat-1.mp3",
+        "batterie/lofi/hihat-2.mp3"
+      ]
+    }
   },
   "basse": {
     "E1": "basse/E1.mp3",
@@ -45,5 +75,40 @@
     "F5": "piano/F5.mp3",
     "A5": "piano/A5.mp3",
     "C#6": "piano/Cs6.mp3"
+  },
+  "scratch": [
+    "batterie/scratch/scratch-1.mp3",
+    "batterie/scratch/scratch-2.mp3",
+    "batterie/scratch/scratch-3.mp3",
+    "batterie/scratch/scratch-4.mp3"
+  ],
+  "contrebasse": {
+    "E1": "contrebasse/E1.mp3",
+    "F#1": "contrebasse/Fs1.mp3",
+    "G#1": "contrebasse/Gs1.mp3",
+    "A#1": "contrebasse/As1.mp3",
+    "C2": "contrebasse/C2.mp3",
+    "D2": "contrebasse/D2.mp3",
+    "E2": "contrebasse/E2.mp3",
+    "F#2": "contrebasse/Fs2.mp3",
+    "G#2": "contrebasse/Gs2.mp3"
+  },
+  "guitareFunk": {
+    "G3": "guitare-funk/G3.mp3",
+    "A3": "guitare-funk/A3.mp3",
+    "B3": "guitare-funk/B3.mp3",
+    "C#4": "guitare-funk/Cs4.mp3",
+    "D#4": "guitare-funk/Ds4.mp3",
+    "F4": "guitare-funk/F4.mp3",
+    "G4": "guitare-funk/G4.mp3"
+  },
+  "guitareEtouffee": {
+    "G3": "guitare-etouffee/G3.mp3",
+    "A3": "guitare-etouffee/A3.mp3",
+    "B3": "guitare-etouffee/B3.mp3",
+    "C#4": "guitare-etouffee/Cs4.mp3",
+    "D#4": "guitare-etouffee/Ds4.mp3",
+    "F4": "guitare-etouffee/F4.mp3",
+    "G4": "guitare-etouffee/G4.mp3"
   }
 }

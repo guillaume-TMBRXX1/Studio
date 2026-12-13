@@ -221,6 +221,12 @@ leur version légère (≈ 1 Mo de MP3) dans `public/sons/`. Préparation : `scr
 arrière-plan (`src/audio/echantillons.ts`) ; le synthé joue en attendant, au même volume. Le chant reste synthétisé
 tant qu'aucun pack de voix n'est disponible.
 
+*Réalisé (deuxième lot, release `sons-bruts-2`)* : 36 packs analysés (tous CC0). Retenus et intégrés : un kit
+boom bap et un kit lo-fi (sons « vinyle », charleston old school), des scratchs (joués aux mesures 2 et 4 des
+boucles boom bap, quand Pogo scratche), une contrebasse (son « ronde » du boom bap et du lo-fi), une Stratocaster
+funk claire et étouffée. En réserve pour les prochains styles : basses 808 (rap), TR-909 et CR-5000 (house,
+disco), percussions (funk, soul), trompette (cuivres), ad-libs de voix. Préparation : `scripts/preparer-sons-2.py`.
+
 ---
 
 ## 6. Après le prototype (hors périmètre pour l'instant)

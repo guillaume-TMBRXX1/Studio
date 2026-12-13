@@ -33,6 +33,7 @@ function batterie(): SynthPiste {
     sortie,
     jouer(ev, t) {
       const v = ev.velocite
+      if (ev.notes[0] === 'scratch') return // pas de scratch en synthèse : seulement avec les vrais sons
       if (ev.notes[0] === 'kick') kick.triggerAttackRelease('C1', '8n', t, v)
       else if (ev.notes[0] === 'snare') {
         caisse.triggerAttackRelease('16n', t, v)
@@ -236,27 +237,40 @@ function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const niveaux = { kick: 1.5, snare: 0.9, hihat: 0.38 }
   // Couleur du kit selon l'ambiance : naturel ; « poussière » (boom bap : saturation douce, aigus
   // rabotés, comme un vieil échantillonneur) ; « feutré » (lo-fi : aigus très atténués).
+  // Chaque kit a ses propres sons (src/data/echantillons.json) ; un léger traitement les patine encore.
   const naturel = new Tone.Gain(1).connect(sortie)
-  const filtrePoussiere = new Tone.Filter(7000, 'lowpass').connect(sortie)
-  const saturation = new Tone.Distortion({ distortion: 0.25, wet: 0.6 }).connect(filtrePoussiere)
-  const poussiere = new Tone.Gain(1).connect(saturation)
-  const filtreFeutre = new Tone.Filter({ frequency: 3000, type: 'lowpass', rolloff: -24 }).connect(sortie)
-  const feutre = new Tone.Gain(1.2).connect(filtreFeutre)
-  const kits: Record<string, Tone.Gain> = { naturel, poussiere, feutre }
-  const prises = { kick: b.batterie.kick.map(versTone), snare: b.batterie.snare.map(versTone), hihat: b.batterie.hihat.map(versTone) }
+  const filtrePoussiere = new Tone.Filter(10000, 'lowpass').connect(sortie)
+  const saturation = new Tone.Distortion({ distortion: 0.15, wet: 0.35 }).connect(filtrePoussiere)
+  // Les sons boom bap sont plus denses (déjà compressés) : on les baisse de 6 dB.
+  const poussiere = new Tone.Gain(0.5).connect(saturation)
+  const filtreFeutre = new Tone.Filter({ frequency: 5500, type: 'lowpass', rolloff: -24 }).connect(sortie)
+  const feutre = new Tone.Gain(1.1).connect(filtreFeutre)
+  const sorties: Record<string, Tone.Gain> = { naturel, poussiere, feutre }
+  const prises = Object.fromEntries(Object.entries(b.batterie).map(([nom, k]) => [nom, { kick: k.kick.map(versTone), snare: k.snare.map(versTone), hihat: k.hihat.map(versTone) }]))
+  const scratchs = b.scratch.map(versTone)
+  const gainScratch = new Tone.Gain(NIVEAU_SCRATCH).connect(sortie)
   const tours = { kick: 0, snare: 0, hihat: 0 }
   return {
     jouer(ev, t) {
-      const v = (ev.notes[0] in prises ? ev.notes[0] : 'hihat') as keyof typeof prises
-      const prise = prises[v][tours[v]++ % prises[v].length]
-      const kit = kits[ev.son ?? 'naturel'] ?? naturel
+      // Scratch : la prise change à chaque scratch de la boucle (deux par boucle), toujours la même au même endroit.
+      if (ev.notes[0] === 'scratch') {
+        if (!scratchs.length) return
+        const prise = scratchs[Math.floor(ev.pas / 32) % scratchs.length]
+        new Tone.ToneBufferSource({ url: prise, context: gainScratch.context }).connect(gainScratch).start(t, 0, undefined, ev.velocite)
+        return
+      }
+      const v = (ev.notes[0] in tours ? ev.notes[0] : 'hihat') as keyof typeof tours
+      const nomKit = ev.son && prises[ev.son] ? ev.son : 'naturel'
+      const kit = prises[nomKit][v]
+      const prise = kit[tours[v]++ % kit.length]
+      const sortieKit = sorties[ev.son ?? 'naturel'] ?? naturel
       // Source créée dans le contexte de l'instrument (pendant un rendu hors ligne, le contexte
       // global est déjà revenu au temps réel). Tone.js la libère lui-même une fois le son terminé.
-      const source = new Tone.ToneBufferSource({ url: prise, context: kit.context }).connect(kit)
+      const source = new Tone.ToneBufferSource({ url: prise, context: sortieKit.context }).connect(sortieKit)
       // Frappe légère : plus douce, mais pas inaudible.
       source.start(t, 0, undefined, niveaux[v] * ev.velocite ** 1.3)
     },
-    liberer: () => [naturel, poussiere, saturation, filtrePoussiere, feutre, filtreFeutre].forEach((n) => n.dispose()),
+    liberer: () => [naturel, poussiere, saturation, filtrePoussiere, feutre, filtreFeutre, gainScratch].forEach((n) => n.dispose()),
   }
 }
 
@@ -265,6 +279,13 @@ const ARPEGE = 1.6
 /** Niveaux du Rhodes et du clavinet (synthétisés) par rapport au piano. */
 const NIVEAU_RHODES = 1.6
 const NIVEAU_CLAVINET = 0.32
+/** Guitare funk : cordes étouffées et notes claires de la Stratocaster. */
+const NIVEAU_ETOUFFE = 1.3
+const NIVEAU_FUNK = 0.6
+/** Scratchs : bien en avant, comme un DJ qui répond à la batterie. */
+const NIVEAU_SCRATCH = 1.4
+/** Contrebasse (son « ronde ») : au niveau de la basse électrique. */
+const NIVEAU_CONTREBASSE = 3.2
 
 /** Échantillonneur : chaque note jouée part de la prise la plus proche, transposée si besoin. */
 function echantillonneur(prises: Record<string, AudioBuffer>, release: number) {
@@ -277,10 +298,10 @@ function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const compresseur = new Tone.Compressor({ threshold: -22, ratio: 6, attack: 0.002, release: 0.12 }).connect(sortie)
   const gain = new Tone.Gain(3.2).connect(compresseur)
   const s = echantillonneur(b.basse, 0.08).connect(gain)
-  // Son « rond » : on retire l'attaque du médiator (aigus), il reste une basse chaude et feutrée.
-  const filtreRond = new Tone.Filter({ frequency: 650, type: 'lowpass', rolloff: -24 }).connect(compresseur)
-  const gainRond = new Tone.Gain(3.3).connect(filtreRond)
-  const rond = echantillonneur(b.basse, 0.12).connect(gainRond)
+  // Son « rond » (boom bap, lo-fi) : une vraie contrebasse, à peine adoucie.
+  const filtreRond = new Tone.Filter({ frequency: 2200, type: 'lowpass', rolloff: -12 }).connect(compresseur)
+  const gainRond = new Tone.Gain(NIVEAU_CONTREBASSE).connect(filtreRond)
+  const rond = echantillonneur(b.contrebasse, 0.15).connect(gainRond)
   return {
     jouer: (ev, t, d) => (ev.son === 'ronde' ? rond : s).triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite),
     liberer: () => [s, gain, rond, gainRond, filtreRond, compresseur].forEach((n) => n.dispose()),
@@ -296,20 +317,23 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
   const gainCrunch = new Tone.Gain(0.55).connect(saturation)
   const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
-  // Son « muet » (funk) : cordes étouffées par la paume, attaque sèche et brillante, sans résonance.
-  const passeHaut = new Tone.Filter(320, 'highpass').connect(sortie)
-  const gainMuet = new Tone.Gain(1.3).connect(passeHaut)
-  const muet = echantillonneur(b.guitare, 0.035).connect(gainMuet)
+  // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
+  const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
+  const gainMuet = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
+  const muet = echantillonneur(b.guitareEtouffee, 0.05).connect(gainMuet)
+  // Son « funk » : la même Stratocaster, claire, notes courtes et nerveuses.
+  const gainFunk = new Tone.Gain(NIVEAU_FUNK).connect(chorus)
+  const funk = echantillonneur(b.guitareFunk, 0.12).connect(gainFunk)
   return {
     jouer(ev, t, d) {
-      const s = ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : clair
+      const s = ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, v))
     },
-    liberer: () => [clair, crunch, muet, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, muet, funk, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
 }
 

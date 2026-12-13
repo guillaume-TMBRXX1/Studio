@@ -16,7 +16,7 @@ export interface Evenement {
   velocite: number
   /**
    * Variante de son : batterie naturel / poussiere / feutre ; basse mediator / ronde ; guitare clair / crunch /
-   * muet ; claviers piano / rhodes / clavinet ; chant : la syllabe.
+   * muet / funk ; claviers piano / rhodes / clavinet ; chant : la syllabe. Batterie, voix « scratch » : platines.
    */
   son?: string
 }
@@ -40,6 +40,12 @@ function batterie(m: MotifBatterie, son?: string): Evenement[] {
     for (const voix of ['kick', 'snare', 'hihat'] as const) {
       ;[...src[voix]].forEach((c, i) => {
         if (c === 'x' || c === 'o') ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45, son })
+      })
+    }
+    // Scratch : une mesure sur deux, pour qu'il reste un événement.
+    if (m.scratch && mesure % 2 === 1) {
+      ;[...m.scratch].forEach((c, i) => {
+        if (c === 'x' || c === 'o') ev.push({ pas: mesure * PAS_PAR_MESURE + i, duree: tenue(m.scratch!, i), notes: ['scratch'], velocite: c === 'x' ? 1 : 0.6, son })
       })
     }
   }

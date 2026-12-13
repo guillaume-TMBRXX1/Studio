@@ -433,18 +433,25 @@ const RAYON_MAIN = 0.078
  */
 function jeuPlatines(p: Pose, c: Contexte, f: string, w: number, amp: number, fracTemps: number) {
   const v = c.partition.voix
-  // Aller-retour du disque sur 3 pas après chaque caisse claire.
+  // Petit aller-retour du disque sur 3 pas après chaque caisse claire.
   const sn = derniere(v.snare, c.pas)
   let s = 0
-  if (sn && sn.depuis < 3) s = Math.sin((2 * Math.PI * sn.depuis) / 3) * (1 - sn.depuis / 3) * (0.6 + 0.4 * sn.attaque.velocite)
+  if (sn && sn.depuis < 3) s = 0.45 * Math.sin((2 * Math.PI * sn.depuis) / 3) * (1 - sn.depuis / 3) * (0.6 + 0.4 * sn.attaque.velocite)
   // Figure « scratch » : aller-retour à chaque croche, comme un scratch « bébé » continu.
   if (f === 'scratch') s = mixe(s, Math.sin((Math.PI * c.pas) / 2), w)
+  // Scratch entendu (mesures 2 et 4 des boucles boom bap) : grands allers-retours, une croche chacun.
+  const sc = derniere(v.scratch, c.pas)
+  const enScratch = !!sc && sc.depuis < sc.attaque.duree
+  if (sc && enScratch) s = Math.sin(Math.PI * sc.depuis) * (0.8 + 0.2 * sc.attaque.velocite)
   const d = 0.045 * s * (0.8 + 0.2 * amp)
   p.mainD = [DISQUE_D[0] + TANGENTE[0] * d, DISQUE_D[1] - 0.012 * Math.abs(s), DISQUE_D[2] + TANGENTE[2] * d]
   p.disque = -d / RAYON_MAIN
   // Crossfader : à chaque charleston, la main passe d'un côté à l'autre.
   const h = autour(v.hihat, c.pas)
-  if (h) {
+  if (sc && enScratch) {
+    // Pendant le scratch, le crossfader coupe le son à chaque aller-retour.
+    p.mainG = [CROSSFADER[0] + 0.03 * Math.sign(Math.sin(Math.PI * sc.depuis + 0.4)), CROSSFADER[1], CROSSFADER[2]]
+  } else if (h) {
     const cote = (a: Attaque) => (a.rang % 2 === 0 ? -0.03 : 0.03)
     const x = mixe(cote(h.attaque), cote(h.suivante), lisse(1 - h.dans / 0.8))
     p.mainG = [CROSSFADER[0] + x, CROSSFADER[1], CROSSFADER[2]]

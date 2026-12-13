@@ -83,9 +83,9 @@ try {
     const { gestes, partition, materiel } = window.__studio
     const m = (i, b) => materiel.materielDe(i, b)
     const materiels = [m('batterie', 'bat-01'), m('batterie', 'bb-bat-01'), m('batterie', 'lf-bat-01'), m('piano', 'fk-pia-01'), m('piano', 'lf-pia-01'), m('piano', 'pia-01'), m('chant', 'fk-cha-01'), m('chant', 'cha-01')]
-    // Platines : la main droite scratche juste après chaque caisse claire, et le disque suit.
+    // Platines : la main droite scratche pendant le scratch entendu (mesures 2 et 4), et le disque suit.
     const pb = partition('bb-bat-01')
-    const sn = pb.voix.snare[0].pas
+    const sn = pb.voix.scratch[0].pas
     const ctxP = (pas) => ({ instrument: 'batterie', partition: pb, pas, temps: 0.5, niveau: 0.6, materiel: 'platines' })
     const loin = gestes.poseJoue(ctxP(sn - 2.5))
     const scratch = Math.max(...[0.3, 0.6, 0.9, 1.2].map((d) => Math.abs(gestes.poseJoue(ctxP(sn + d)).disque)))
@@ -102,7 +102,7 @@ try {
     return { materiels, scratch, deplacement, appui: surK.mainG[1], repos: gestes.poseBase('batterie', 'pads').mainG[1], xK: surK.mainG[0], libre, allumes: lumiere.filter((x) => x > 0.5).length, figures: [...figures] }
   })
   verifier(style.materiels.join(' ') === 'kit platines pads clavinet rhodes piano micro-vintage micro', `instrument tenu selon le style et le son (${style.materiels.join(', ')})`)
-  verifier(style.scratch > 0.2 && style.deplacement > 0.015, `platines : scratch sur la caisse claire (disque ±${style.scratch.toFixed(2)} rad, main ${(style.deplacement * 100).toFixed(1)} cm)`)
+  verifier(style.scratch > 0.4 && style.deplacement > 0.03, `platines : Pogo scratche quand le scratch s'entend (disque ±${style.scratch.toFixed(2)} rad, main ${(style.deplacement * 100).toFixed(1)} cm)`)
   verifier(style.appui < style.repos - 0.015 && style.xK > 0.1, `pad de samples : la main gauche frappe le pad de la grosse caisse (${style.appui.toFixed(3)} m contre ${style.repos.toFixed(3)} au repos)`)
   verifier(style.allumes >= 1, `le pad frappé s'allume (${style.allumes})`)
   verifier(['casque', 'scratch'].every((f) => style.figures.includes(f)) && !style.figures.includes('crash'), `figures des platines : ${style.figures.join(', ')}`)

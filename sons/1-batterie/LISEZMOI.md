@@ -2,6 +2,8 @@
 
 ## Utilisé par le site
 
+### Kit acoustique (racine du dossier, son « naturel » : pop, funk)
+
 Kit acoustique **Fractanimal** (johnnydekk, CC0) : une seule batterie enregistrée dans une même pièce, donc
 un son cohérent.
 
@@ -10,6 +12,46 @@ un son cohérent.
 | `kick-1.flac`, `kick-2.flac` | grosse caisse (2 prises) | kick 6 et kick 8 |
 | `snare-1.flac`, `snare-2.flac` | caisse claire (2 prises) | snare 1 et snare 2 |
 | `hihat-1.flac`, `hihat-2.flac` | charleston fermé (2 prises) | high hat 1 et 3 |
+
+### Kit boom bap (`boom-bap/`, son « poussiere »)
+
+Grosses caisses et caisses claires « vinyle », au grain de vieil échantillonneur, et charleston old school.
+
+| Fichier | Rôle | Origine |
+|---|---|---|
+| `kick-1.flac`, `kick-2.flac` | grosse caisse | Hip-hop vinyl kck3 (alienbomb) ; Figure drum kits 3 boom-bap-kick-2 (tripjazz) |
+| `snare-1.flac`, `snare-2.flac` | caisse claire | Figure drum kits 3 boom-bap-snare (tripjazz) ; Hip-hop vinyl snr2 (alienbomb) |
+| `hihat-1.flac`, `hihat-2.flac` | charleston | HQ oldschool hip-hop hats 12 et 13 (sorinious_genious) |
+
+### Kit lo-fi (`lofi/`, son « feutre »)
+
+Grosse caisse sourde, caisse claire de break, sons doux.
+
+| Fichier | Rôle | Origine |
+|---|---|---|
+| `kick-1.flac`, `kick-2.flac` | grosse caisse | Digital drums dustysubkick (isaacmedina) ; Hip-hop vinyl kck4 (alienbomb) |
+| `snare-1.flac`, `snare-2.flac` | caisse claire | Digital drums breaksnare2 (isaacmedina) ; Hip-hop vinyl snr4 (alienbomb) |
+| `hihat-1.flac`, `hihat-2.flac` | charleston | HQ oldschool hip-hop hats 5 et 9 (sorinious_genious) |
+
+### Scratchs (`scratch/`, platines de Pogo en boom bap)
+
+Quatre gestes d'environ une mesure, extraits de phrases enregistrées à 90 BPM (le tempo du boom bap) :
+**Scratching samples** (bronxio) « own old ah », « paaah 2 », « own old uh », « fresh 13 ». Ils sont joués
+aux mesures 2 et 4 des boucles boom bap qui ont une ligne `scratch`, et Pogo scratche au même moment.
+
+## Réserve (dans la release sons-bruts-2)
+
+- **Neezens 808 pack** (reathance) : 26 basses 808 (grosse caisse longue et accordée) : pour le **rap / trap**.
+- **TR-909 drum hits** (grd-music), **My kicks** (cat-fox_alex, dont 909 et big room) : pour la **house**.
+- **Roland CR-5000 drum kit** (oceansonmars) : boîte à rythmes vintage (disco, synth-pop), sons et boucles.
+- **Figure drum kits 3** (tripjazz) : autres kits complets (elektro, mansion, technologic, tr-bob…).
+- **Digital drums** (isaacmedina), **Dungeon drums** (firnwald, 78 sons d'échantillonneur MPC 2000).
+- **IPA beatbox kit 01** (ipaghost) : grosses caisses, caisses et charlestons faits à la bouche.
+- **Rimshots** (tvfs, 40 cerclages) ; **Hip-hop vinyl** (alienbomb) : autres kicks et caisses claires.
+- Percussions pour le **funk** et la **soul** : **Snare, congas, bongos, doumbek, cowbells** (sycopation),
+  **Percussion samples** (sassaby : agogo, bata, caixa, alfaia…), **Trash conga** (suicidity, 74 frappes).
+- **Lofi drum loops** (holizna) et **Drumloops pack 2** (waveplaysfx) : boucles (le site joue des partitions,
+  mais elles peuvent servir de modèles de groove).
 
 ## Réserve (dans la release sons-bruts-1)
 
@@ -21,6 +63,8 @@ un son cohérent.
 
 ## Écartés
 
+- **Boom-bap snare** (crushedloops, fichier seul) : envoyé sans sa fiche de licence ; à vérifier sur Freesound
+  avant de l'utiliser.
 - **Drumloops 110 BPM** (rytmenpinnen) : boucles à 110 BPM, le site joue à 100 BPM.
 - **Microdrums vol. 2** (crosley_bendix) : sons « glitch » trop éloignés d'une batterie.
 - **VSCO 2 CE timbales et marimba** : instruments d'orchestre.

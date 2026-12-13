@@ -12,6 +12,13 @@ et la licence d'origine.
 | Picked riff on real bass guitar | ixwolf | CC0 | https://freesound.org/people/ixwolf/packs/44244/ |
 | Guitar tones 001 string A | josefpres | CC0 | https://freesound.org/people/josefpres/packs/38027/ |
 | VSCO 2 CE Keys – Upright Piano | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21055/ |
+| Hip-hop vinyl | alienbomb | CC0 | https://freesound.org/people/alienbomb/packs/6872/ |
+| Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/people/tripjazz/packs/28560/ |
+| HQ oldschool hip-hop hats | sorinious_genious | CC0 | https://freesound.org/people/sorinious_genious/packs/31507/ |
+| Digital drums | isaacmedina | CC0 | https://freesound.org/people/isaacmedina/packs/28735/ |
+| Scratching samples | bronxio | CC0 | https://freesound.org/people/bronxio/packs/14641/ |
+| Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/people/pjcohen/packs/21521/ |
+| Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/people/guitarmaster/packs/3567/ |
 
 ## Sons retenus
 
@@ -50,3 +57,42 @@ et la licence d'origine.
 | `4-piano/F5.flac` | VSCO 2 CE Keys – Upright Piano | sgossner | CC0 | https://freesound.org/s/374313/ |
 | `4-piano/A5.flac` | VSCO 2 CE Keys – Upright Piano | sgossner | CC0 | https://freesound.org/s/374314/ |
 | `4-piano/Cs6.flac` | VSCO 2 CE Keys – Upright Piano | sgossner | CC0 | https://freesound.org/s/374315/ |
+| `1-batterie/boom-bap/kick-1.flac` | Hip-hop vinyl | alienbomb | CC0 | https://freesound.org/s/108088/ |
+| `1-batterie/boom-bap/kick-2.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/509596/ |
+| `1-batterie/boom-bap/snare-1.flac` | Figure drum kits 3 | tripjazz | CC0 | https://freesound.org/s/509601/ |
+| `1-batterie/boom-bap/snare-2.flac` | Hip-hop vinyl | alienbomb | CC0 | https://freesound.org/s/108098/ |
+| `1-batterie/boom-bap/hihat-1.flac` | HQ oldschool hip-hop hats | sorinious_genious | CC0 | https://freesound.org/s/561228/ |
+| `1-batterie/boom-bap/hihat-2.flac` | HQ oldschool hip-hop hats | sorinious_genious | CC0 | https://freesound.org/s/561235/ |
+| `1-batterie/lofi/kick-1.flac` | Digital drums | isaacmedina | CC0 | https://freesound.org/s/511964/ |
+| `1-batterie/lofi/kick-2.flac` | Hip-hop vinyl | alienbomb | CC0 | https://freesound.org/s/108089/ |
+| `1-batterie/lofi/snare-1.flac` | Digital drums | isaacmedina | CC0 | https://freesound.org/s/511965/ |
+| `1-batterie/lofi/snare-2.flac` | Hip-hop vinyl | alienbomb | CC0 | https://freesound.org/s/108100/ |
+| `1-batterie/lofi/hihat-1.flac` | HQ oldschool hip-hop hats | sorinious_genious | CC0 | https://freesound.org/s/561239/ |
+| `1-batterie/lofi/hihat-2.flac` | HQ oldschool hip-hop hats | sorinious_genious | CC0 | https://freesound.org/s/561242/ |
+| `1-batterie/scratch/scratch-1.flac` | Scratching samples | bronxio | CC0 | https://freesound.org/s/239468/ |
+| `1-batterie/scratch/scratch-2.flac` | Scratching samples | bronxio | CC0 | https://freesound.org/s/239470/ |
+| `1-batterie/scratch/scratch-3.flac` | Scratching samples | bronxio | CC0 | https://freesound.org/s/239467/ |
+| `1-batterie/scratch/scratch-4.flac` | Scratching samples | bronxio | CC0 | https://freesound.org/s/239465/ |
+| `2-basse/contrebasse/E1.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383566/ |
+| `2-basse/contrebasse/Fs1.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383685/ |
+| `2-basse/contrebasse/Gs1.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383710/ |
+| `2-basse/contrebasse/As1.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383615/ |
+| `2-basse/contrebasse/C2.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383569/ |
+| `2-basse/contrebasse/D2.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383575/ |
+| `2-basse/contrebasse/E2.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383682/ |
+| `2-basse/contrebasse/Fs2.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383686/ |
+| `2-basse/contrebasse/Gs2.flac` | Standup upright acoustic double bass | pjcohen | CC0 | https://freesound.org/s/383709/ |
+| `3-guitare/funk/G3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56125/ |
+| `3-guitare/funk-etouffee/G3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56126/ |
+| `3-guitare/funk/A3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56103/ |
+| `3-guitare/funk-etouffee/A3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56104/ |
+| `3-guitare/funk/B3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56109/ |
+| `3-guitare/funk-etouffee/B3.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56110/ |
+| `3-guitare/funk/Cs4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56113/ |
+| `3-guitare/funk-etouffee/Cs4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56114/ |
+| `3-guitare/funk/Ds4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56117/ |
+| `3-guitare/funk-etouffee/Ds4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56118/ |
+| `3-guitare/funk/F4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56121/ |
+| `3-guitare/funk-etouffee/F4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56122/ |
+| `3-guitare/funk/G4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56127/ |
+| `3-guitare/funk-etouffee/G4.flac` | Clean funky Stratocaster | guitarmaster | CC0 | https://freesound.org/s/56128/ |

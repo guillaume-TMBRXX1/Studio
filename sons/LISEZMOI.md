@@ -4,8 +4,14 @@ Ce dossier garde les **sons retenus en qualité d'origine** (FLAC, sans perte), 
 l'attaque et mis au même volume. Ils ne sont pas envoyés aux visiteurs : le site utilise leur version
 légère (MP3 mono) rangée dans `public/sons/`, et la liste de `src/data/echantillons.json`.
 
-Les packs complets téléchargés restent dans la release GitHub en brouillon **sons-bruts-1** : rien n'est
-perdu, et la « réserve » de chaque instrument (voir le `LISEZMOI.md` de chaque dossier) peut servir plus tard.
+Les packs complets téléchargés restent dans les releases GitHub en brouillon **sons-bruts-1** et
+**sons-bruts-2** : rien n'est perdu, et la « réserve » de chaque instrument (voir le `LISEZMOI.md` de chaque
+dossier) peut servir plus tard.
+
+| Lot | Préparation | Ce qu'il apporte |
+|---|---|---|
+| sons-bruts-1 | `scripts/preparer-sons.py` | batterie acoustique, basse au médiator, guitare, piano droit |
+| sons-bruts-2 | `scripts/preparer-sons-2.py` | kits boom bap et lo-fi, scratchs, contrebasse, guitare funk |
 
 ## Comment les sons sont joués
 
@@ -15,7 +21,8 @@ notes isolées. La grille d'accords, le tempo et les gestes des robots restent a
 - Batterie : deux prises par fût, jouées à tour de rôle (le son ne se répète pas mécaniquement).
 - Basse, guitare, piano : une prise toutes les 2 à 4 notes ; les notes intermédiaires sont transposées.
 - Au chargement de la page (environ 1 Mo), un synthé joue en attendant les vrais sons, au même volume.
-- Chant : encore synthétisé (aucun pack de voix pour l'instant).
+- Chant : encore synthétisé (pas encore de voyelles chantées ; des ad-libs sont en réserve).
+- Chaque style a ses sons : kit boom bap, kit lo-fi, contrebasse, guitare funk (voir `src/data/styles.json`).
 
 | Dossier | Instrument | Robot |
 |---|---|---|

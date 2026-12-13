@@ -23,6 +23,8 @@ export interface MotifBatterie {
   snare: string
   hihat: string
   remplissage?: { kick: string; snare: string; hihat: string }
+  /** Scratch des platines (boom bap) : motif d'une mesure, joué une mesure sur deux (mesures 2 et 4). */
+  scratch?: string
 }
 export interface MotifBasse { rythme: string }
 /**
@@ -30,7 +32,7 @@ export interface MotifBasse { rythme: string }
  * un demi-ton sous / au-dessus de la fondamentale de la mesure suivante (relie les accords), - tenue, . silence.
  */
 /**
- * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) ; claviers piano / rhodes /
+ * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) ; claviers piano / rhodes /
  * clavinet. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
  * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième.
  */

@@ -86,7 +86,13 @@ manif['piano'] = {}
 for m, c in [(41, 'e2'), (45, 'a2'), (49, 'c3'), (53, 'e3'), (57, 'a3'), (61, 'c4'), (65, 'e4'), (69, 'a4'), (73, 'c5'), (77, 'e5'), (81, 'a5'), (85, 'c6')]:
     manif['piano'][nom(m)] = ajouter('piano', nom(m), VS, f'-{c}-player_dyn2', dossier='4-piano', duree=3.2, fondu=1.0, cible_db=-18, mode='rms')
 
-json.dump(manif, open(os.path.join(DEPOT, 'src', 'data', 'echantillons.json'), 'w'), indent=2, ensure_ascii=False)
+# Mise à jour de la liste : le kit acoustique est le kit « naturel » ; les sons des autres lots
+# (scripts/preparer-sons-2.py) sont conservés.
+chemin = os.path.join(DEPOT, 'src', 'data', 'echantillons.json')
+liste = json.load(open(chemin)) if os.path.exists(chemin) else {'batterie': {}}
+liste['batterie']['naturel'] = manif.pop('batterie')
+liste.update(manif)
+json.dump(liste, open(chemin, 'w'), indent=2, ensure_ascii=False)
 # Liste des sons retenus (pour sons/credits.md).
 json.dump(credits, open(os.path.join(BRUTS, '..', 'credits.json'), 'w'), indent=1)
 print('ok', len(credits))

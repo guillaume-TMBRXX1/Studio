@@ -7,6 +7,17 @@ Notes jouées sur la corde de la : **Guitar tones 001 string A** (josefpres, CC0
 note (avec un léger décalage entre les cordes, comme un accord gratté). Le son « crunch » passe ces mêmes
 notes dans une saturation.
 
+### Guitare funk (`funk/` et `funk-etouffee/`)
+
+**Clean funky Stratocaster** (guitarmaster, CC0) : notes claires et courtes de sol 3 à sol 4 (une sur deux,
+son « funk » : riffs et arpèges des boucles funk), et les mêmes cordes étouffées (son « muet » : le « tchick »
+des accords funk).
+
+## Réserve (dans la release sons-bruts-2)
+
+- **Clean funky Stratocaster** : les notes intermédiaires (la dièse, do, ré, mi, fa dièse, sol dièse).
+- **Hip-hop vinyl** (alienbomb) `gtr1` : un accord de guitare échantillonné.
+
 ## Réserve (dans la release sons-bruts-1)
 
 - **Acoustic guitar riffs and chords** (cvltiv8r) : 53 notes de guitare acoustique, accords, « slaps » et
