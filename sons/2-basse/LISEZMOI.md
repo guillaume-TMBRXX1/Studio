@@ -23,11 +23,17 @@ Les autres 808 du pack ont été mesurées : « 808-9 » hésite entre fa dièse
 « 808-5 » à « 808-7 » glissent de 1 à 8 demi-tons vers le grave ; « bad-808-1 » (fa 1) et « bad-808-6 »
 (do 1) sont stables et restent en réserve.
 
+### Basse synthé (`synthe/`, son « synthe » : house)
+
+**Nubass dry** (anillogic, CC0) : huit notes de la 1 à fa dièse 3 (`A1`, `C2`, `Ds2`, `Fs2`, `A2`, `C3`, `Ds3`,
+`Fs3`). Attention : les fichiers nommés « d » et « f » sont en réalité des ré dièse et des fa dièse (hauteurs
+mesurées) ; l'octave 1 est instable, sauf le la 1.
+
 ## Réserve (dans la release sons-bruts-2)
 
 - **Standup upright acoustic double bass** (pjcohen) : autres modes de jeu : « bartok » (corde qui claque),
   slaps, glissés et coups sur la caisse.
-- **Nubass dry and wet** (anillogic) : basse synthé (la, do, ré sur 5 octaves), pour l'électro ou la house.
+- **Nubass dry and wet** (anillogic) : les autres octaves, et la version « wet » (avec effet).
 
 ## Réserve (dans la release sons-bruts-1)
 

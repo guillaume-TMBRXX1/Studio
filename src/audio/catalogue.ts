@@ -6,6 +6,7 @@ import funk70 from '../data/ambiances/funk-70.json'
 import lofiChill from '../data/ambiances/lofi-chill.json'
 import rapTrap from '../data/ambiances/rap-trap.json'
 import soul60 from '../data/ambiances/soul-60.json'
+import house from '../data/ambiances/house-club.json'
 import type { Syllabe } from './voix'
 import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
@@ -24,6 +25,7 @@ export interface Accord {
 export interface MotifBatterie {
   kick: string
   snare: string
+  /** Charleston : x frappe, o frappe légère, h charleston ouvert (house), r / t roulement (trap). */
   hihat: string
   remplissage?: { kick: string; snare: string; hihat: string }
   /** Scratch des platines (boom bap) : motif d'une mesure, joué une mesure sur deux (mesures 2 et 4). */
@@ -37,10 +39,17 @@ export interface MotifBasse { rythme: string }
  */
 /**
  * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) /
- * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
+ * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue / synthe. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
  * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième.
  */
-export interface MotifHarmonie { jeu: 'accord' | 'arpege'; son?: string; octave?: number; rythme: string }
+export interface MotifHarmonie {
+  jeu: 'accord' | 'arpege'
+  son?: string
+  octave?: number
+  rythme: string
+  /** Synthé (house) : le filtre s'ouvre peu à peu sur les quatre mesures, puis se referme à la boucle suivante. */
+  balayage?: boolean
+}
 export interface MotifChant {
   melodie: string[]
   /** Syllabe chantée (« ah » par défaut). */
@@ -73,6 +82,7 @@ export const BOUCLES: Boucle[] = [
   ...avecAmbiance(lofiChill, lofiChill.ambiance),
   ...avecAmbiance(rapTrap, rapTrap.ambiance),
   ...avecAmbiance(soul60, soul60.ambiance),
+  ...avecAmbiance(house, house.ambiance),
 ]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */

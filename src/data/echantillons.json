@@ -55,6 +55,24 @@
         "batterie/trap/hihat-1.mp3",
         "batterie/trap/hihat-2.mp3"
       ]
+    },
+    "house": {
+      "kick": [
+        "batterie/house/kick-1.mp3",
+        "batterie/house/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/house/snare-1.mp3",
+        "batterie/house/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/house/hihat-1.mp3",
+        "batterie/house/hihat-2.mp3"
+      ],
+      "ouvert": [
+        "batterie/house/ouvert-1.mp3",
+        "batterie/house/ouvert-2.mp3"
+      ]
     }
   },
   "basse": {
@@ -161,5 +179,15 @@
     "D5": "trompette-tenue/D5.mp3",
     "F5": "trompette-tenue/F5.mp3",
     "A5": "trompette-tenue/A5.mp3"
+  },
+  "basseSynthe": {
+    "A1": "basse-synthe/A1.mp3",
+    "C2": "basse-synthe/C2.mp3",
+    "D#2": "basse-synthe/Ds2.mp3",
+    "F#2": "basse-synthe/Fs2.mp3",
+    "A2": "basse-synthe/A2.mp3",
+    "C3": "basse-synthe/C3.mp3",
+    "D#3": "basse-synthe/Ds3.mp3",
+    "F#3": "basse-synthe/Fs3.mp3"
   }
 }

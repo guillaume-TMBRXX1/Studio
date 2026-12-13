@@ -156,6 +156,22 @@ try {
   verifier(soul.torsion > 0.3, `de trois quarts pour jouer (buste tourné de ${soul.torsion.toFixed(2)} rad)`)
   verifier(soul.pavillonTenu > soul.pavillonCourt + 0.15, `le pavillon se relève sur une note tenue (${soul.pavillonCourt.toFixed(2)} → ${soul.pavillonTenu.toFixed(2)})`)
 
+  console.log('House : platines et synthé (calcul pur)')
+  const house = await page.evaluate(() => {
+    const { gestes, partition, materiel } = window.__studio
+    const materiels = [['batterie', 'ho-bat-01'], ['piano', 'ho-pia-01'], ['piano', 'ho-pia-05'], ['guitare', 'ho-gui-01']].map(([i, b]) => materiel.materielDe(i, b))
+    const ctx = (id, pas) => ({ instrument: 'piano', partition: partition(id), pas, temps: pas / 4, niveau: 0.6, materiel: 'synthe' })
+    // Balayage : la main gauche tient le bouton du filtre, qui tourne au fil de la boucle.
+    const debut = gestes.poseJoue(ctx('ho-pia-03', 2))
+    const fin = gestes.poseJoue(ctx('ho-pia-03', 60))
+    // Sans balayage : les deux mains restent sur les touches.
+    const stabs = gestes.poseJoue(ctx('ho-pia-01', 3))
+    return { materiels, mainBouton: debut.mainG, mainStabs: stabs.mainG, boutonDebut: debut.molette, boutonFin: fin.molette, droite: debut.mainD[1] }
+  })
+  verifier(house.materiels.join(' ') === 'platines synthe piano guitare', `house : Pogo aux platines, Pixel au synthé (piano sur les boucles de piano house), Nébule à la guitare (${house.materiels.join(', ')})`)
+  verifier(house.mainBouton[0] > 0.45 && house.mainStabs[0] < 0.4, `synthé : la main gauche tient le bouton du filtre pendant un balayage (x ${house.mainBouton[0].toFixed(2)} m), elle reste aux touches sinon (x ${house.mainStabs[0].toFixed(2)} m)`)
+  verifier(house.boutonFin < house.boutonDebut - 3, `le bouton du filtre tourne au fil de la boucle (${house.boutonDebut.toFixed(2)} → ${house.boutonFin.toFixed(2)} rad)`)
+
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
@@ -275,6 +291,11 @@ try {
   verifier(await attendreEtat('nebule', 'joue', 6000), 'et Nébule joue aussitôt')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-soul.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('house-club'))
+  verifier(await attendreMateriel('pogo', 'platines') && await attendreMateriel('nebule', 'guitare') && await attendreMateriel('mellow', 'micro'), 'house : Pogo aux platines, Nébule retrouve sa guitare, Mellow son micro')
+  verifier(await attendreEtat('pogo', 'joue', 6000), 'et Pogo mixe aussitôt')
+  await attendre(1500)
+  await page.screenshot({ path: 'scripts/captures/animation-house.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
   verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse') && await attendreMateriel('nebule', 'guitare'), 'retour en pop : batterie, basse, guitare et micro d\'origine')
 

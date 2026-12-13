@@ -16,8 +16,8 @@ export interface Evenement {
   notes: string[]
   velocite: number
   /**
-   * Variante de son : batterie naturel / poussiere / feutre / trap ; basse mediator / ronde / 808 ; guitare clair / crunch /
-   * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
+   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch /
+   * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue / synthe ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
    * Batterie, voix « scratch » : platines.
    */
   son?: string
@@ -25,6 +25,10 @@ export interface Evenement {
   repete?: number
   /** Basse 808 : la note glisse depuis la précédente au lieu d'être rejouée. */
   glisse?: boolean
+  /** Charleston ouvert (house). */
+  ouvert?: boolean
+  /** Synthé : ouverture du filtre (0 fermé → 1 ouvert), quand la boucle a un balayage. */
+  filtre?: number
 }
 
 const transpose = transposer
@@ -48,6 +52,8 @@ function batterie(m: MotifBatterie, son?: string): Evenement[] {
         const pas = mesure * PAS_PAR_MESURE + i
         if (c === 'x' || c === 'o') ev.push({ pas, duree: 1, notes: [voix], velocite: c === 'x' ? 1 : 0.45, son })
         // Roulements (trap) : r = deux frappes dans la double-croche, t = trois (triolet).
+        // Charleston ouvert (house) : le « tss » des contretemps.
+        else if (c === 'h') ev.push({ pas, duree: 2, notes: [voix], velocite: 0.9, son, ouvert: true })
         else if (c === 'r' || c === 't') ev.push({ pas, duree: 1, notes: [voix], velocite: 0.8, son, repete: c === 'r' ? 2 : 3 })
       })
     }
@@ -104,6 +110,8 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
       }
     })
   })
+  // Balayage (synthé house) : le filtre s'ouvre sur les quatre mesures (fermé au début, grand ouvert à la fin).
+  if (m.balayage) for (const e of ev) e.filtre = +(e.pas / (MESURES * PAS_PAR_MESURE - 1)).toFixed(3)
   return ev
 }
 

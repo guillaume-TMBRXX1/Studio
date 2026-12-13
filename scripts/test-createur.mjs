@@ -164,7 +164,7 @@ try {
 
   console.log('Styles musicaux')
   await bouton(/^Style : Pop/).tap()
-  verifier(await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).isVisible(), 'le panneau des styles s\'ouvre (Pop, Hip-hop, Rap, Soul, Funk, Lo-fi)')
+  verifier(await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).isVisible(), 'le panneau des styles s\'ouvre (Pop, Hip-hop, Rap, Soul, Funk, Lo-fi, House)')
   // Rap : trois musiciens changent d'instrument.
   await page.getByRole('radiogroup', { name: 'Ambiances Rap' }).getByRole('radio').first().tap()
   await attendre(800)
@@ -177,6 +177,12 @@ try {
   const sceneSoul = await page.locator('.scene-style').textContent().catch(() => '')
   verifier(/Nébule à la trompette/.test(sceneSoul) && /Pixel à l'orgue/.test(sceneSoul) && /Mellow au micro vintage/.test(sceneSoul), `soul : « ${sceneSoul} »`)
   await capture('5-styles-soul')
+  // House : Pogo aux platines, Pixel au synthé.
+  await page.getByRole('radiogroup', { name: 'Ambiances House' }).getByRole('radio').first().tap()
+  await attendre(800)
+  const sceneHouse = await page.locator('.scene-style').textContent().catch(() => '')
+  verifier(/Pogo aux platines/.test(sceneHouse) && /Pixel au synthé/.test(sceneHouse), `house : « ${sceneHouse} »`)
+  await capture('5-styles-house')
   await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).getByRole('radio').first().tap()
   await attendre(800)
   const lofi = await page.evaluate(() => {

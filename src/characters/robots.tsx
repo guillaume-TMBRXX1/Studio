@@ -4,7 +4,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
-import { BOITE_808, BRAS, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
+import { BOITE_808, BOUTON_FILTRE, BRAS, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
 
 // ————— Définitions —————
@@ -815,9 +815,10 @@ function Clavier({ variante = 'piano', refs }: { variante?: string; refs?: RefsR
   const rhodes = variante === 'rhodes'
   const clavinet = variante === 'clavinet'
   const orgue = variante === 'orgue'
+  const synthe = variante === 'synthe'
   if (refs && !orgue) refs.rotor = undefined
-  const caisse = rhodes ? '#2A211D' : clavinet ? '#8E5530' : orgue ? BOIS_ORGUE : c.brun
-  const hCaisse = rhodes ? 0.09 : 0.06
+  const caisse = rhodes ? '#2A211D' : clavinet ? '#8E5530' : orgue ? BOIS_ORGUE : synthe ? NOIR_SYNTHE : c.brun
+  const hCaisse = rhodes ? 0.09 : synthe ? 0.07 : 0.06
   // Tourné d'un demi-tour : les touches côté musicien, le panneau de commandes côté public.
   return (
     <group position={[0, y, z]} rotation={[0, Math.PI, 0]}>
@@ -871,7 +872,8 @@ function Clavier({ variante = 'piano', refs }: { variante?: string; refs?: RefsR
         </>
       )}
       {orgue && <MeubleOrgue refs={refs} />}
-      {!rhodes && !clavinet && !orgue && (
+      {synthe && <PanneauSynthe refs={refs} />}
+      {!rhodes && !clavinet && !orgue && !synthe && (
         <>
           {/* Panneau de commandes */}
           <mesh position={[0, 0.012, -0.1]}>
@@ -929,6 +931,87 @@ function Clavier({ variante = 'piano', refs }: { variante?: string; refs?: RefsR
           </group>
         ))
       )}
+    </group>
+  )
+}
+
+/** Caisse du synthé (house). */
+const NOIR_SYNTHE = '#1D1B24'
+/** Rangée de potentiomètres du synthé, et la couleur de leur repère. */
+const POTARDS = [-0.3, -0.25, -0.2, -0.15, -0.1, 0.12, 0.17, 0.22, 0.27, 0.32]
+
+/**
+ * Synthé de Pixel (house) : panneau de potentiomètres incliné vers le public, petit écran, barres lumineuses,
+ * et sur un module à gauche du musicien le gros bouton du filtre (animé : `refs.molette`), avec deux molettes.
+ * Repère : celui du clavier (tourné d'un demi-tour, touches côté musicien, x inversé).
+ */
+function PanneauSynthe({ refs }: { refs?: RefsRobot }) {
+  const c = usePal()
+  const { y, z, largeur } = CLAVIER
+  // Bouton du filtre : position du musicien ramenée dans le repère (tourné) du clavier.
+  const bx = -BOUTON_FILTRE[0]
+  const bz = z - BOUTON_FILTRE[2]
+  const by = BOUTON_FILTRE[1] - y
+  return (
+    <group>
+      {/* Panneau incliné, côté public */}
+      <mesh position={[0, 0.02, -0.105]} rotation={[0.35, 0, 0]}>
+        <boxGeometry args={[largeur + 0.04, 0.035, 0.09]} />
+        <Plastique color={NOIR_SYNTHE} rugosite={0.35} />
+      </mesh>
+      {POTARDS.map((x) => (
+        <group key={x} position={[x, 0.045, -0.1]}>
+          <mesh>
+            <cylinderGeometry args={[0.012, 0.014, 0.018, 12]} />
+            <Plastique color={c.coque} rugosite={0.3} />
+          </mesh>
+          <mesh position={[0, 0.0095, 0.007]}>
+            <boxGeometry args={[0.003, 0.002, 0.01]} />
+            <Neon />
+          </mesh>
+        </group>
+      ))}
+      {/* Petit écran et barres lumineuses (comme un égaliseur) */}
+      <mesh position={[0.01, 0.042, -0.105]} rotation={[0.35, 0, 0]}>
+        <boxGeometry args={[0.13, 0.004, 0.045]} />
+        <Neon />
+      </mesh>
+      {[0.03, 0.05, 0.04, 0.06, 0.035].map((hh, i) => (
+        <mesh key={'b' + i} position={[-0.38 + i * 0.016, 0.04 + hh * 0.25, -0.12]}>
+          <boxGeometry args={[0.008, hh * 0.5, 0.008]} />
+          <Neon />
+        </mesh>
+      ))}
+      {/* Module du filtre, à gauche du musicien */}
+      <mesh position={[bx, -0.035, bz - 0.02]} castShadow>
+        <boxGeometry args={[0.12, 0.07, 0.3]} />
+        <Plastique color={NOIR_SYNTHE} rugosite={0.35} />
+      </mesh>
+      <mesh position={[bx, 0.001, bz - 0.02]}>
+        <boxGeometry args={[0.1, 0.002, 0.27]} />
+        <Plastique color="#2B2833" rugosite={0.5} />
+      </mesh>
+      <group position={[bx, by - 0.012, bz]} ref={(o) => void (refs && (refs.molette = o))} userData={{ horsFusion: true }}>
+        <mesh>
+          <cylinderGeometry args={[0.032, 0.036, 0.03, 20]} />
+          <Plastique color={c.coque} rugosite={0.3} />
+        </mesh>
+        <mesh position={[0, 0.016, 0.02]}>
+          <boxGeometry args={[0.006, 0.003, 0.024]} />
+          <Neon />
+        </mesh>
+      </group>
+      <mesh position={[bx, 0.002, bz]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[0.042, 0.048, 28]} />
+        <Neon />
+      </mesh>
+      {/* Molettes de hauteur et de modulation */}
+      {[-0.022, 0.022].map((dx) => (
+        <mesh key={dx} position={[bx + dx, 0.008, bz - 0.11]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.03, 0.016, 18]} />
+          <Plastique color={c.noir} rugosite={0.45} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -1521,10 +1604,8 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
     // Pièces animées propres à un instrument : retirées quand le musicien en change.
     if (materiel !== 'platines') refs.disques = undefined
     if (materiel !== 'pads') refs.pads = undefined
-    if (materiel !== 'boite-808') {
-      refs.touches808 = undefined
-      refs.molette = undefined
-    }
+    if (materiel !== 'boite-808') refs.touches808 = undefined
+    if (materiel !== 'boite-808' && materiel !== 'synthe') refs.molette = undefined
     refs.brasD ??= { haut: null, bas: null, main: null }
     refs.brasG ??= { haut: null, bas: null, main: null }
   }

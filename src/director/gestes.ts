@@ -9,7 +9,7 @@
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/voix'
-import { axeTrompette, BAGUETTE, BOITE_808, BOUCHE, EMBOUCHURE, LONG_TROMPETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
+import { axeTrompette, BAGUETTE, BOITE_808, BOUTON_FILTRE, BOUCHE, EMBOUCHURE, LONG_TROMPETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
 
@@ -324,6 +324,15 @@ export function poseJoue(c: Contexte): Pose {
         const m = (p.mainD[0] + p.mainG[0]) / 2
         p.mainD[0] = m - 0.06
         p.mainG[0] = m + 0.06
+      }
+      // Synthé : sur une boucle à balayage, la main gauche tourne le gros bouton du filtre au fil de la boucle
+      // (la droite joue les accords) ; il revient en arrière d'un coup quand la boucle recommence.
+      if (c.materiel === 'synthe' && v.note?.some((a) => a.filtre !== undefined)) {
+        const ouverture = borne(c.pas / 63, 0, 1)
+        p.molette = -BALAYAGE_BOUTON * ouverture
+        const tourne = 0.012 * Math.sin(c.pas * 0.8)
+        const surBouton: Vec = [BOUTON_FILTRE[0] - 0.01, BOUTON_FILTRE[1] + 0.06, BOUTON_FILTRE[2] + tourne]
+        p.mainG = surBouton
       }
       p.teteZ += 0.06 * amp * Math.sin((Math.PI * c.temps) / 2)
       // Le corps suit un peu les mains le long du clavier.
@@ -662,6 +671,9 @@ function jeuMicroMain(p: Pose, c: Contexte, f: string, w: number, amp: number, f
  * Trompette (soul) : à la bouche pendant les phrases, baissée dans les silences ; les doigts enfoncent les
  * pistons à chaque note ; le pavillon se relève sur les notes longues, et le corps se cambre un peu.
  */
+/** Tour du bouton de filtre du synthé, du filtre fermé au filtre ouvert (radians). */
+const BALAYAGE_BOUTON = 4.2
+
 /** Rotation du buste quand la trompette est à la bouche (radians). */
 const TORSION_TROMPETTE = 0.5
 

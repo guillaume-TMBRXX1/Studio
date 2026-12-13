@@ -25,6 +25,8 @@ et la licence d'origine.
 | Vocalizations | henriquedesa | CC0 | https://freesound.org/people/henriquedesa/packs/15459/ |
 | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21048/ |
 | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21051/ |
+| TR-909 drum hits | grd-music | CC0 | https://freesound.org/people/grd-music/packs/23395/ |
+| Nubass dry and wet | anillogic | CC0 | https://freesound.org/people/anillogic/packs/7673/ |
 
 ## Sons retenus
 
@@ -137,3 +139,19 @@ et la licence d'origine.
 | `3-guitare/trompette-tenue/F5.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374172/ |
 | `3-guitare/trompette/A5.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374074/ |
 | `3-guitare/trompette-tenue/A5.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374165/ |
+| `1-batterie/house/kick-1.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414968/ |
+| `1-batterie/house/kick-2.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414970/ |
+| `1-batterie/house/snare-1.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414946/ |
+| `1-batterie/house/snare-2.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414945/ |
+| `1-batterie/house/hihat-1.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414966/ |
+| `1-batterie/house/hihat-2.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414967/ |
+| `1-batterie/house/ouvert-1.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414964/ |
+| `1-batterie/house/ouvert-2.flac` | TR-909 drum hits | grd-music | CC0 | https://freesound.org/s/414971/ |
+| `2-basse/synthe/A1.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122349/ |
+| `2-basse/synthe/C2.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122355/ |
+| `2-basse/synthe/Ds2.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122360/ |
+| `2-basse/synthe/Fs2.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122365/ |
+| `2-basse/synthe/A2.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122350/ |
+| `2-basse/synthe/C3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122356/ |
+| `2-basse/synthe/Ds3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122361/ |
+| `2-basse/synthe/Fs3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122366/ |

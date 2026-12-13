@@ -103,6 +103,36 @@ try {
   verifier(soul.riff.join(' ') === 'G4 B4 C5 E5', `riff de trompette à l'octave (${soul.riff.join(' ')})`)
   verifier(soul.sons.join(' ') === 'cuivres orgue clair piano', `sons de la soul : trompette et orgue par défaut, guitare et piano sur quelques boucles (${soul.sons.join(' ')})`)
 
+  console.log('House : charleston ouvert, basse et synthé')
+  const house = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    return {
+      ouverts: ev('ho-bat-01').filter((e) => e.ouvert && e.pas < 16).map((e) => e.pas),
+      grosseCaisse: ev('ho-bat-01').filter((e) => e.notes[0] === 'kick' && e.pas < 16).map((e) => e.pas),
+      basse: ev('ho-bas-01').filter((e) => e.pas < 32).map((e) => `${e.pas}:${e.notes[0]}`),
+      filtre: ev('ho-pia-03').map((e) => e.filtre),
+      sansBalayage: ev('ho-pia-01').every((e) => e.filtre === undefined),
+      sons: [ev('ho-bat-01')[0].son, ev('ho-bas-01')[0].son, ev('ho-gui-01')[0].son, ev('ho-pia-01')[0].son, ev('ho-pia-05')[0].son],
+    }
+  })
+  verifier(house.grosseCaisse.join(',') === '0,4,8,12' && house.ouverts.join(',') === '2,6,10,14', `house : grosse caisse sur les quatre temps (${house.grosseCaisse}), charleston ouvert sur les contretemps (${house.ouverts})`)
+  verifier(house.basse.join(' ') === '2:A1 6:A1 10:A1 14:A1 18:D2 22:D2 26:D2 30:D2', `basse synthé en contretemps (${house.basse.join(' ')})`)
+  verifier(house.filtre.join(' ') === '0 0.254 0.508 0.762' && house.sansBalayage, `balayage : le filtre du synthé s'ouvre de mesure en mesure (${house.filtre.join(' → ')})`)
+  verifier(house.sons.join(' ') === 'house synthe muet synthe piano', `sons de la house : TR-909, basse synthé, guitare étouffée, synthé (et piano house sur quelques boucles) (${house.sons.join(' ')})`)
+  // Le balayage s'entend : le son devient plus brillant (plus de passages par zéro) de la première à la dernière mesure.
+  const brillance = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('ho-pia-03', true, true)
+    const mesure = ((r.secondes - 0.5) / 4) * r.frequence
+    const passages = (m) => {
+      let n = 0
+      for (let i = Math.floor(m * mesure) + 1; i < (m + 1) * mesure; i++) if (r.signal[i - 1] < 0 !== r.signal[i] < 0) n++
+      return n
+    }
+    return [0, 1, 2, 3].map(passages)
+  })
+  verifier(brillance[3] > brillance[0] * 2 && brillance.every((n, i) => !i || n > brillance[i - 1]), `le synthé s'éclaircit mesure après mesure (${brillance.join(' → ')} passages par zéro)`)
+
   console.log('Sons enregistrés')
   const banque = await page.evaluate(async () => {
     const b = await window.__studio.echantillons.chargerBanque()
@@ -111,7 +141,7 @@ try {
     const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
     return {
       naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), trap: kit(b.batterie.trap), scratch: b.scratch.length,
-      basse808: notes(b.basse808), adlibs: notes(b.adlibs), trompette: notes(b.trompette), trompetteTenue: notes(b.trompetteTenue),
+      basse808: notes(b.basse808), adlibs: notes(b.adlibs), trompette: notes(b.trompette), trompetteTenue: notes(b.trompetteTenue), house: kit(b.batterie.house) + b.batterie.house.ouvert.length, basseSynthe: notes(b.basseSynthe),
       basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
     }
   })
@@ -119,7 +149,7 @@ try {
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)
@@ -269,6 +299,16 @@ try {
   verifier(soulLecture.tempo === 92 && soulLecture.pistes.every((id) => id && id.startsWith('so-')), `soul : 92 BPM, chaque musicien prend une boucle soul (${soulLecture.pistes.join(', ')})`)
   const n7 = await niveauxMax(2500)
   verifier(Object.values(n7).every((v) => v > 0.02), `les 5 pistes sonnent en soul ${JSON.stringify(Object.fromEntries(Object.entries(n7).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('house-club'))
+  await attendre(1500)
+  const houseLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(houseLecture.tempo === 124 && houseLecture.pistes.every((id) => id && id.startsWith('ho-')), `house : 124 BPM, chaque musicien prend une boucle house (${houseLecture.pistes.join(', ')})`)
+  const n8 = await niveauxMax(2500)
+  verifier(Object.values(n8).every((v) => v > 0.02), `les 5 pistes sonnent en house ${JSON.stringify(Object.fromEntries(Object.entries(n8).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

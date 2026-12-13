@@ -41,6 +41,8 @@ function batterie(): SynthPiste {
   const corps = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0 }, volume: -10 }).connect(sortie)
   const filtreCharley = new Tone.Filter(8000, 'highpass').connect(sortie)
   const charley = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.045, sustain: 0 }, volume: -12 }).connect(filtreCharley)
+  // Charleston ouvert (house) : le même bruit, qui sonne plus longtemps.
+  const ouvert = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.002, decay: 0.32, sustain: 0 }, volume: -15 }).connect(filtreCharley)
   return {
     sortie,
     jouer(ev, t, d) {
@@ -51,10 +53,11 @@ function batterie(): SynthPiste {
         else if (ev.notes[0] === 'snare') {
           caisse.triggerAttackRelease('16n', tk, vk)
           corps.triggerAttackRelease('G2', '16n', tk, vk)
-        } else charley.triggerAttackRelease('64n', tk, vk)
+        } else if (ev.ouvert) ouvert.triggerAttackRelease('8n', tk, vk)
+        else charley.triggerAttackRelease('64n', tk, vk)
       })
     },
-    liberer: () => [kick, caisse, corps, charley, filtreCaisse, filtreCharley, sortie].forEach((n) => n.dispose()),
+    liberer: () => [kick, caisse, corps, charley, ouvert, filtreCaisse, filtreCharley, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -77,16 +80,25 @@ function basse(): SynthPiste {
     filterEnvelope: { attack: 0.001, decay: 0.1, sustain: 1, release: 0.1, baseFrequency: 900, octaves: 0 },
     volume: 2.5,
   }).connect(saturation808)
+  // Basse synthé (house) de secours : dent de scie filtrée, attaque claquante.
+  const synthe = new Tone.MonoSynth({
+    oscillator: { type: 'sawtooth' },
+    filter: { Q: 3, type: 'lowpass', rolloff: -24 },
+    envelope: { attack: 0.003, decay: 0.3, sustain: 0.5, release: 0.08 },
+    filterEnvelope: { attack: 0.002, decay: 0.18, sustain: 0.2, release: 0.1, baseFrequency: 140, octaves: 3.2 },
+    volume: NIVEAU_BASSE_SYNTHE_SECOURS,
+  }).connect(sortie)
   return {
     sortie,
     jouer: (ev, t, d) => {
+      if (ev.son === 'synthe') return synthe.triggerAttackRelease(ev.notes[0], d * 0.85, t, ev.velocite)
       if (ev.son !== '808') return synth.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
       // Glissé : la nouvelle note part de la hauteur de la précédente (portamento).
       s808.portamento = ev.glisse ? GLISSE_808 : 0
       s808.triggerAttack(ev.notes[0], t, ev.velocite)
       s808.triggerRelease(t + d * 0.95)
     },
-    liberer: () => [synth, s808, saturation808, sortie].forEach((n) => n.dispose()),
+    liberer: () => [synth, s808, saturation808, synthe, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -186,12 +198,37 @@ function clavinet(sortie: Tone.ToneAudioNode) {
 /** Durée d'un accord étouffé (guitare funk) : un « tchak » très court. */
 const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
 
+/**
+ * Synthé analogique (house) : trois dents de scie désaccordées, un filtre passe-bas résonant et un chorus.
+ * Accords courts (« stabs ») ou nappes tenues. Avec un balayage, le filtre s'ouvre au fil de la boucle.
+ */
+function synthe(sortie: Tone.ToneAudioNode) {
+  const salle = new Tone.Freeverb({ roomSize: 0.7, dampening: 4000, wet: 0.22 }).connect(sortie)
+  const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.4 }).start().connect(salle)
+  const filtre = new Tone.Filter({ type: 'lowpass', frequency: FILTRE_SYNTHE, Q: 4, rolloff: -24 }).connect(chorus)
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'fatsawtooth', count: 3, spread: 24 } as Tone.OmniOscillatorOptions,
+    envelope: { attack: 0.006, decay: 0.35, sustain: 0.45, release: 0.18 },
+  }).connect(filtre)
+  synth.maxPolyphony = 24
+  return {
+    jouer(ev: Evenement, t: number, d: number, v: number) {
+      // Fermé : ≈ 350 Hz (son sourd) ; ouvert : ≈ 5 kHz (son brillant).
+      filtre.frequency.setValueAtTime(ev.filtre === undefined ? FILTRE_SYNTHE : 350 * 2 ** (ev.filtre * 3.8), t)
+      synth.triggerAttackRelease(ev.notes, d * 0.9, t, v)
+    },
+    noeuds: [synth, filtre, chorus, salle],
+  }
+}
+
 function piano(): SynthPiste {
   const sortie = new Tone.Gain(0.6)
   // Niveaux relevés pour sonner aussi fort que le piano (mesure du volume perçu).
   const gainRhodes = new Tone.Gain(NIVEAU_RHODES).connect(sortie)
   const gainClavinet = new Tone.Gain(NIVEAU_CLAVINET).connect(sortie)
   const gainOrgue = new Tone.Gain(NIVEAU_ORGUE).connect(sortie)
+  const gainSynthe = new Tone.Gain(NIVEAU_SYNTHE).connect(sortie)
+  const syn = synthe(gainSynthe)
   const ep = rhodes(gainRhodes)
   const clav = clavinet(gainClavinet)
   const org = orgue(gainOrgue)
@@ -212,9 +249,10 @@ function piano(): SynthPiste {
       if (ev.son === 'rhodes') ep.synth.triggerAttackRelease(ev.notes, d, t, v)
       else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
       else if (ev.son === 'orgue') org.synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
+      else if (ev.son === 'synthe') syn.jouer(ev, t, d, v)
       else ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, v))
     },
-    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, gainRhodes, gainClavinet, gainOrgue, sortie].forEach((n) => n.dispose()),
+    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -308,7 +346,7 @@ function versTone(b: AudioBuffer) {
 /** Batterie acoustique : chaque frappe lance une prise, en alternant entre les prises disponibles. */
 function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   // Équilibre des fûts (les sons sont normalisés à la même crête).
-  const niveaux = { kick: 1.5, snare: 0.9, hihat: 0.38 }
+  const niveaux = { kick: 1.5, snare: 0.9, hihat: 0.38, ouvert: 0.38 }
   // Couleur du kit selon l'ambiance : naturel ; « poussière » (boom bap : saturation douce, aigus
   // rabotés, comme un vieil échantillonneur) ; « feutré » (lo-fi : aigus très atténués).
   // Chaque kit a ses propres sons (src/data/echantillons.json) ; un léger traitement les patine encore.
@@ -321,11 +359,17 @@ function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const feutre = new Tone.Gain(1.1).connect(filtreFeutre)
   // Trap : sons secs et nets, sans traitement.
   const trap = new Tone.Gain(NIVEAU_TRAP).connect(sortie)
-  const sorties: Record<string, Tone.Gain> = { naturel, poussiere, feutre, trap }
-  const prises = Object.fromEntries(Object.entries(b.batterie).map(([nom, k]) => [nom, { kick: k.kick.map(versTone), snare: k.snare.map(versTone), hihat: k.hihat.map(versTone) }]))
+  // House : la TR-909, telle quelle.
+  const house = new Tone.Gain(NIVEAU_HOUSE).connect(sortie)
+  const sorties: Record<string, Tone.Gain> = { naturel, poussiere, feutre, trap, house }
+  const prises = Object.fromEntries(
+    Object.entries(b.batterie).map(([nom, k]) => [nom, { kick: k.kick.map(versTone), snare: k.snare.map(versTone), hihat: k.hihat.map(versTone), ouvert: (k.ouvert ?? k.hihat).map(versTone) }]),
+  )
+  // Charleston ouvert qui sonne encore : le charleston fermé suivant le coupe (comme sur une vraie batterie).
+  let ouvertEnCours: { source: Tone.ToneBufferSource; fin: number } | null = null
   const scratchs = b.scratch.map(versTone)
   const gainScratch = new Tone.Gain(NIVEAU_SCRATCH).connect(sortie)
-  const tours = { kick: 0, snare: 0, hihat: 0 }
+  const tours = { kick: 0, snare: 0, hihat: 0, ouvert: 0 }
   return {
     jouer(ev, t, d) {
       // Scratch : la prise change à chaque scratch de la boucle (deux par boucle), toujours la même au même endroit.
@@ -335,7 +379,8 @@ function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         new Tone.ToneBufferSource({ url: prise, context: gainScratch.context }).connect(gainScratch).start(t, 0, undefined, ev.velocite)
         return
       }
-      const v = (ev.notes[0] in tours ? ev.notes[0] : 'hihat') as keyof typeof tours
+      const voix = (ev.notes[0] in tours ? ev.notes[0] : 'hihat') as keyof typeof tours
+      const v = voix === 'hihat' && ev.ouvert ? 'ouvert' : voix
       const nomKit = ev.son && prises[ev.son] ? ev.son : 'naturel'
       const kit = prises[nomKit][v]
       const sortieKit = sorties[ev.son ?? 'naturel'] ?? naturel
@@ -343,12 +388,14 @@ function batterieEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         const prise = kit[tours[v]++ % kit.length]
         // Source créée dans le contexte de l'instrument (pendant un rendu hors ligne, le contexte
         // global est déjà revenu au temps réel). Tone.js la libère lui-même une fois le son terminé.
-        const source = new Tone.ToneBufferSource({ url: prise, context: sortieKit.context }).connect(sortieKit)
+        const source = new Tone.ToneBufferSource({ url: prise, context: sortieKit.context, fadeOut: 0.02 }).connect(sortieKit)
+        if (voix === 'hihat' && ouvertEnCours && ouvertEnCours.fin > tk) ouvertEnCours.source.stop(tk)
         // Frappe légère : plus douce, mais pas inaudible.
         source.start(tk, 0, undefined, niveaux[v] * vk ** 1.3)
+        if (v === 'ouvert') ouvertEnCours = { source, fin: tk + prise.duration }
       })
     },
-    liberer: () => [naturel, poussiere, saturation, filtrePoussiere, feutre, filtreFeutre, trap, gainScratch].forEach((n) => n.dispose()),
+    liberer: () => [naturel, poussiere, saturation, filtrePoussiere, feutre, filtreFeutre, trap, house, gainScratch].forEach((n) => n.dispose()),
   }
 }
 
@@ -374,6 +421,13 @@ const NIVEAU_CONTREBASSE = 3.2
 /** Kit trap (sons très denses : −6 dB) et basse 808 (rap). */
 const NIVEAU_TRAP = 0.5
 const NIVEAU_808 = 0.92
+/** House : kit TR-909, basse synthé (enregistrée ; volume en dB de celle de secours), synthé de Pixel. */
+const NIVEAU_HOUSE = 0.5
+const NIVEAU_BASSE_SYNTHE = 1
+const NIVEAU_BASSE_SYNTHE_SECOURS = -6
+const NIVEAU_SYNTHE = 0.42
+/** Fréquence du filtre du synthé sans balayage (Hz). */
+const FILTRE_SYNTHE = 2400
 /** Ad-libs : un peu en retrait de la voix principale. */
 const NIVEAU_ADLIBS = 0.8
 
@@ -393,14 +447,18 @@ function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const gainRond = new Tone.Gain(NIVEAU_CONTREBASSE).connect(filtreRond)
   const rond = echantillonneur(b.contrebasse, 0.15).connect(gainRond)
   const b808 = basse808(b.basse808, sortie)
+  // Basse synthé (house) : prises courtes et nettes, sans compresseur (le son est déjà tassé).
+  const gainSynthe = new Tone.Gain(NIVEAU_BASSE_SYNTHE).connect(sortie)
+  const synthe = echantillonneur(b.basseSynthe, 0.06).connect(gainSynthe)
   return {
     jouer: (ev, t, d) => {
       if (ev.son === '808') b808.jouer(ev, t, d)
+      else if (ev.son === 'synthe') synthe.triggerAttackRelease(ev.notes[0], d * 0.85, t, ev.velocite)
       else (ev.son === 'ronde' ? rond : s).triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
     },
     liberer: () => {
       b808.liberer()
-      ;[s, gain, rond, gainRond, filtreRond, compresseur].forEach((n) => n.dispose())
+      ;[s, gain, rond, gainRond, filtreRond, compresseur, synthe, gainSynthe].forEach((n) => n.dispose())
     },
   }
 }
@@ -502,8 +560,8 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
     jouer: (ev, t, d) => {
-      // Pas encore d'échantillons de Rhodes, de clavinet ni d'orgue : le synthé (de secours) les joue.
-      if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue') secours.jouer(ev, t, d)
+      // Pas d'échantillons de Rhodes, de clavinet, d'orgue ni de synthé : le synthé (de secours) les joue.
+      if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
       else s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1))
     },
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),

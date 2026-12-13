@@ -5,11 +5,12 @@
 import liste from '../data/echantillons.json'
 
 export type VoixBatterie = 'kick' | 'snare' | 'hihat'
-export type Kit = Record<VoixBatterie, AudioBuffer[]>
+/** Un kit : prises par voix ; « ouvert » (charleston ouvert) seulement pour les kits qui en ont un (house). */
+export type Kit = Record<VoixBatterie, AudioBuffer[]> & { ouvert?: AudioBuffer[] }
 
 export interface Banque {
   /**
-   * Batterie : un kit par son (naturel : acoustique ; poussiere : boom bap ; feutre : lo-fi ; trap : rap), plusieurs
+   * Batterie : un kit par son (naturel : acoustique ; poussiere : boom bap ; feutre : lo-fi ; trap : rap ; house : TR-909), plusieurs
    * prises par voix, jouées à tour de rôle pour un son plus vivant.
    */
   batterie: Record<string, Kit>
@@ -27,6 +28,8 @@ export interface Banque {
   /** Trompette (soul) : notes coupées (attaques de cuivres) et notes tenues avec vibrato. */
   trompette: Record<string, AudioBuffer>
   trompetteTenue: Record<string, AudioBuffer>
+  /** Basse synthé (house). */
+  basseSynthe: Record<string, AudioBuffer>
   /** Basse 808 (rap) : une seule prise, transposée note par note. */
   basse808: Record<string, AudioBuffer>
   /** Ad-libs du rappeur (« ayy », « yeah »…), par nom. */
@@ -74,13 +77,14 @@ async function chargerNotes(table: Record<string, string>) {
 export function chargerBanque(): Promise<Banque | null> {
   promesse ??= (async () => {
     try {
-      const kit = async (k: Record<VoixBatterie, string[]>): Promise<Kit> => ({
+      const kit = async (k: Record<VoixBatterie, string[]> & { ouvert?: string[] }): Promise<Kit> => ({
         kick: await Promise.all(k.kick.map(charger)),
         snare: await Promise.all(k.snare.map(charger)),
         hihat: await Promise.all(k.hihat.map(charger)),
+        ...(k.ouvert ? { ouvert: await Promise.all(k.ouvert.map(charger)) } : {}),
       })
       const kits = await Promise.all(Object.entries(liste.batterie).map(async ([nom, k]) => [nom, await kit(k)] as const))
-      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue] = await Promise.all([
+      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue, basseSynthe] = await Promise.all([
         Promise.all(liste.scratch.map(charger)),
         chargerNotes(liste.basse),
         chargerNotes(liste.contrebasse),
@@ -92,8 +96,9 @@ export function chargerBanque(): Promise<Banque | null> {
         chargerNotes(liste.adlibs),
         chargerNotes(liste.trompette),
         chargerNotes(liste.trompetteTenue),
+        chargerNotes(liste.basseSynthe),
       ])
-      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue }
+      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue, basseSynthe }
       return banque
     } catch (e) {
       console.warn('Sons enregistrés indisponibles, sons de synthèse utilisés.', e)

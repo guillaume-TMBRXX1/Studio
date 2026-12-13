@@ -21,6 +21,11 @@ export const T_BASSE: Porte = { position: [-0.05, 0.66, 0.28], angle: 0.5, echel
 export const CLAVIER = { y: 0.7, z: 0.42, largeur: 0.86 }
 /** Hauteur du dessus des touches. */
 export const DESSUS_TOUCHES = CLAVIER.y + 0.02
+/**
+ * Synthé (house) : gros bouton du filtre, sur un module à gauche du clavier (côté x positif, main gauche),
+ * dans le repère du musicien. Il tourne quand le filtre s'ouvre.
+ */
+export const BOUTON_FILTRE: Vec = [CLAVIER.largeur / 2 + 0.09, CLAVIER.y + 0.04, CLAVIER.z - 0.06]
 
 /** Batterie de Pogo : centre des fûts et des cymbales. */
 export const KIT = {

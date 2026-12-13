@@ -57,7 +57,8 @@ def ajouter(dossier, web_dossier, cle, ident, **opts):
 
 def kit(dossier, web, choix):
     """Kit de batterie : deux prises par voix (jouées à tour de rôle)."""
-    reglages = {'kick': dict(duree=0.7, fondu=0.25), 'snare': dict(duree=0.5, fondu=0.15), 'hihat': dict(duree=0.22, fondu=0.1)}
+    reglages = {'kick': dict(duree=0.7, fondu=0.25), 'snare': dict(duree=0.5, fondu=0.15), 'hihat': dict(duree=0.22, fondu=0.1),
+                'ouvert': dict(duree=0.55, fondu=0.25)}
     return {voix: [ajouter(dossier, web, f'{voix}-{i + 1}', ident, cible_db=-1, mode='pic', **reglages[voix]) for i, ident in enumerate(ids)]
             for voix, ids in choix.items()}
 
@@ -115,6 +116,16 @@ liste['trompetteTenue'] = {}
 for m, coupee, tenue in TROMPETTE:
     liste['trompette'][nom(m)] = ajouter('3-guitare/trompette', 'trompette', nom(m), coupee, duree=0.6, fondu=0.15, cible_db=-16, mode='rms')
     liste['trompetteTenue'][nom(m)] = ajouter('3-guitare/trompette-tenue', 'trompette-tenue', nom(m), tenue, duree=3.0, fondu=0.6, cible_db=-16, mode='rms')
+
+# House : TR-909 (grd-music) : grosse caisse ronde, claps, charlestons fermés et ouverts (le « tss » des contretemps).
+liste['batterie']['house'] = kit('1-batterie/house', 'batterie/house', {
+    'kick': [414968, 414970], 'snare': [414946, 414945], 'hihat': [414966, 414967], 'ouvert': [414964, 414971]})
+
+# Basse synthé (anillogic, NuBass « dry ») : les fichiers « d » sont des ré dièse et les « f » des fa dièse
+# (hauteurs mesurées au pyin) ; l'octave 1 est instable, sauf le la 1.
+BASSE_SYNTHE = [(33, 122349), (36, 122355), (39, 122360), (42, 122365), (45, 122350), (48, 122356), (51, 122361), (54, 122366)]
+liste['basseSynthe'] = {nom(m): ajouter('2-basse/synthe', 'basse-synthe', nom(m), ident, duree=1.6, fondu=0.4, cible_db=-14, mode='rms')
+                        for m, ident in BASSE_SYNTHE}
 
 json.dump(liste, open(chemin_liste, 'w'), indent=2, ensure_ascii=False)
 json.dump(credits, open(os.path.join(BRUTS, '..', 'credits-2.json'), 'w'), indent=1)

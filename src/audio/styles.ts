@@ -5,10 +5,10 @@
 import donnees from '../data/styles.json'
 import type { Accord, Instrument } from './catalogue'
 
-export type SonBatterie = 'naturel' | 'poussiere' | 'feutre' | 'trap'
-export type SonBasse = 'mediator' | 'ronde' | '808'
+export type SonBatterie = 'naturel' | 'poussiere' | 'feutre' | 'trap' | 'house'
+export type SonBasse = 'mediator' | 'ronde' | '808' | 'synthe'
 export type SonGuitare = 'clair' | 'crunch' | 'muet' | 'funk' | 'cuivres'
-export type SonClavier = 'piano' | 'rhodes' | 'clavinet' | 'orgue'
+export type SonClavier = 'piano' | 'rhodes' | 'clavinet' | 'orgue' | 'synthe'
 
 export interface Ambiance {
   id: string

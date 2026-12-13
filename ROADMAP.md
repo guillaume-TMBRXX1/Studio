@@ -213,7 +213,14 @@ phrases longues : son « cuivres » de la guitare) et orgue à tirettes de synth
 trémolo : son « orgue » du clavier). Sur scène : Nébule joue de la trompette (de trois quarts, instrument à la bouche
 sur les notes et baissé dans les silences, pistons qui s'enfoncent, pavillon relevé sur les notes tenues), Pixel passe
 à un orgue en bois dont le haut-parleur tourne plus vite quand la musique s'anime, Mellow chante au micro vintage.
-*Reste* : les autres styles (house avec synthé pour Pixel, disco…).
+*Réalisé (étape 5, house)* : ambiance **House · Club** (124 BPM, droit, grille Am9 – Dm9 – Fmaj9 – G6, 50 boucles
+`ho-`). Kit TR-909 enregistré avec charleston ouvert sur les contretemps (symbole `h` des motifs ; le charleston
+fermé suivant le coupe), basse synthé enregistrée (son « synthe »), synthé analogique de Pixel (dents de scie
+désaccordées, filtre résonant, chorus : son « synthe » du clavier) ; une boucle peut avoir un **balayage**
+(`"balayage": true`) : le filtre s'ouvre de mesure en mesure. Quelques boucles gardent un piano house. Sur scène :
+Pogo mixe aux platines, Pixel passe à un synthé noir (potentiomètres, écran, module latéral) et tourne le gros
+bouton du filtre de la main gauche pendant les balayages.
+*Reste* : les autres styles annoncés « Bientôt » (blues, R'n'B). Le disco ne sera pas fait.
 
 ---
 
