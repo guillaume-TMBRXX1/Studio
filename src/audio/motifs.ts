@@ -17,7 +17,7 @@ export interface Evenement {
   velocite: number
   /**
    * Variante de son : batterie naturel / poussiere / feutre / trap ; basse mediator / ronde / 808 ; guitare clair / crunch /
-   * muet / funk ; claviers piano / rhodes / clavinet ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
+   * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
    * Batterie, voix « scratch » : platines.
    */
   son?: string

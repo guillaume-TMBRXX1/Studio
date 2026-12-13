@@ -11,7 +11,7 @@ dossier) peut servir plus tard.
 | Lot | Préparation | Ce qu'il apporte |
 |---|---|---|
 | sons-bruts-1 | `scripts/preparer-sons.py` | batterie acoustique, basse au médiator, guitare, piano droit |
-| sons-bruts-2 | `scripts/preparer-sons-2.py` | kits boom bap, lo-fi et trap, scratchs, contrebasse, guitare funk, basse 808, ad-libs |
+| sons-bruts-2 | `scripts/preparer-sons-2.py` | kits boom bap, lo-fi et trap, scratchs, contrebasse, guitare funk, basse 808, ad-libs, trompette |
 
 ## Comment les sons sont joués
 

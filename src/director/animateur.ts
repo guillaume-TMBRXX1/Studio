@@ -98,6 +98,8 @@ export class Animateur {
   private bascule = 1
   /** Angle des deux disques (platines). */
   private disques = [0, 0]
+  /** Angle des pavillons du haut-parleur tournant (orgue). */
+  private rotor = 0
   /** Pose réellement affichée : la pose calculée, adoucie par des ressorts. */
   private ressorts: Record<string, Ressort> = {}
   private mains: { d: Ressort[]; g: Ressort[]; pd: Ressort[]; pg: Ressort[] }
@@ -246,6 +248,11 @@ export class Animateur {
       })
     }
     refs.molette?.rotation.set(0, pose.molette, 0)
+    // Orgue : les pavillons du haut-parleur tournant tournent vite pendant le jeu, ralentissent au repos.
+    if (refs.rotor) {
+      this.rotor += 2 * Math.PI * (0.25 + 1.4 * this.vivacite) * dt
+      refs.rotor.rotation.set(0, this.rotor, 0)
+    }
 
     // Yeux : expression « joue » ou « repos », et clignements aléatoires.
     if (refs.yeuxJoue && refs.yeuxRepos) {

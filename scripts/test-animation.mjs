@@ -138,6 +138,24 @@ try {
   verifier(rap.adlibs === 2 && rap.brasAdlib > 1.35 && rap.brasAdlib > rap.brasAvant + 0.3, `ad-lib : Mellow lève le bras (${rap.brasAvant.toFixed(2)} → ${rap.brasAdlib.toFixed(2)} m)`)
   verifier(['penche', 'rebond', 'bras-leve'].every((f) => rap.figures.includes(f)) && !rap.figures.includes('micro'), `figures du rappeur : ${rap.figures.join(', ')}`)
 
+  console.log('Soul : trompette et orgue (calcul pur)')
+  const soul = await page.evaluate(() => {
+    const { gestes, partition, materiel } = window.__studio
+    const materiels = [['guitare', 'so-gui-01'], ['guitare', 'so-gui-07'], ['piano', 'so-pia-01'], ['piano', 'so-pia-05'], ['chant', 'so-cha-01']].map(([i, b]) => materiel.materielDe(i, b))
+    // Coups de cuivres : trompette à la bouche sur la note, baissée dans le silence qui suit.
+    const pc = partition('so-gui-01')
+    const ctx = (p, pas) => ({ instrument: 'guitare', partition: p, pas, temps: pas / 4, niveau: 0.6, materiel: 'trompette' })
+    const note = gestes.poseJoue(ctx(pc, 0.5))
+    const silence = gestes.poseJoue(ctx(pc, 6))
+    // Note tenue sur toute la mesure : le pavillon se relève.
+    const tenue = gestes.poseJoue(ctx(partition('so-gui-03'), 8))
+    return { materiels, mainNote: note.mainD[1], mainSilence: silence.mainD[1], torsion: note.corpsY - silence.corpsY, pavillonCourt: note.pointeD[1], pavillonTenu: tenue.pointeD[1] }
+  })
+  verifier(soul.materiels.join(' ') === 'trompette guitare orgue piano micro-vintage', `soul : Nébule à la trompette (guitare sur une boucle), Pixel à l'orgue (piano sur d'autres), Mellow au micro vintage (${soul.materiels.join(', ')})`)
+  verifier(soul.mainNote > 1.05 && soul.mainNote > soul.mainSilence + 0.15, `trompette à la bouche sur la note, baissée dans le silence (main ${soul.mainNote.toFixed(2)} m contre ${soul.mainSilence.toFixed(2)})`)
+  verifier(soul.torsion > 0.3, `de trois quarts pour jouer (buste tourné de ${soul.torsion.toFixed(2)} rad)`)
+  verifier(soul.pavillonTenu > soul.pavillonCourt + 0.15, `le pavillon se relève sur une note tenue (${soul.pavillonCourt.toFixed(2)} → ${soul.pavillonTenu.toFixed(2)})`)
+
   console.log('Entrée en scène')
   verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
@@ -251,8 +269,14 @@ try {
   verifier(await attendreEtat('brutus', 'joue', 6000), 'et Brutus joue aussitôt sur la boîte à rythmes')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-rap.png' })
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('soul-60'))
+  verifier(await attendreMateriel('nebule', 'trompette'), `soul : Nébule prend la trompette (${await materielDe('nebule')})`)
+  verifier(await attendreMateriel('brutus', 'basse') && await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro-vintage'), 'Brutus retrouve sa basse, Pogo sa batterie, Mellow prend le micro vintage')
+  verifier(await attendreEtat('nebule', 'joue', 6000), 'et Nébule joue aussitôt')
+  await attendre(1500)
+  await page.screenshot({ path: 'scripts/captures/animation-soul.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
-  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse'), 'retour en pop : batterie, basse et micro d\'origine')
+  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse') && await attendreMateriel('nebule', 'guitare'), 'retour en pop : batterie, basse, guitare et micro d\'origine')
 
   console.log('Sortie')
   await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()

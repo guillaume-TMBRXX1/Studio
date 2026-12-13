@@ -87,6 +87,22 @@ try {
   verifier(rap.sons.join(' ') === '808 trap', `sons par défaut du rap : basse 808, kit trap (${rap.sons.join(' ')})`)
   verifier(rap.adlibs.join(' ') === '2:ayy 4:yeah', `ad-libs du rappeur entre les phrases (${rap.adlibs.join(', ')})`)
 
+  console.log('Soul : cuivres et orgue')
+  const soul = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    return {
+      basse: ev('so-bas-01').map((e) => e.notes[0]),
+      section: ev('so-gui-01')[0].notes.join('+'),
+      riff: ev('so-gui-04').slice(0, 4).map((e) => e.notes[0]),
+      sons: [ev('so-gui-01')[0].son, ev('so-pia-01')[0].son, ev('so-gui-07')[0].son, ev('so-pia-05')[0].son],
+    }
+  })
+  verifier(soul.basse.join(' ') === 'C2 G2 G#1 A1 E2 C#2 D2 A2 F#1 G1 D2 B1', `basse soul : fondamentale, quinte et note d'approche chromatique (${soul.basse.join(' ')})`)
+  verifier(soul.section === 'G3+B3+C4+E4', `section de cuivres : Cmaj7 à quatre voix (${soul.section})`)
+  verifier(soul.riff.join(' ') === 'G4 B4 C5 E5', `riff de trompette à l'octave (${soul.riff.join(' ')})`)
+  verifier(soul.sons.join(' ') === 'cuivres orgue clair piano', `sons de la soul : trompette et orgue par défaut, guitare et piano sur quelques boucles (${soul.sons.join(' ')})`)
+
   console.log('Sons enregistrés')
   const banque = await page.evaluate(async () => {
     const b = await window.__studio.echantillons.chargerBanque()
@@ -95,7 +111,7 @@ try {
     const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
     return {
       naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), trap: kit(b.batterie.trap), scratch: b.scratch.length,
-      basse808: notes(b.basse808), adlibs: notes(b.adlibs),
+      basse808: notes(b.basse808), adlibs: notes(b.adlibs), trompette: notes(b.trompette), trompetteTenue: notes(b.trompetteTenue),
       basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
     }
   })
@@ -103,7 +119,7 @@ try {
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)
@@ -243,6 +259,16 @@ try {
   verifier(rapLecture.tempo === 140 && rapLecture.pistes.every((id) => id && id.startsWith('rt-')), `rap : 140 BPM, chaque musicien prend une boucle trap (${rapLecture.pistes.join(', ')})`)
   const n6 = await niveauxMax(2500)
   verifier(Object.values(n6).every((v) => v > 0.02), `les 5 pistes sonnent en rap ${JSON.stringify(Object.fromEntries(Object.entries(n6).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('soul-60'))
+  await attendre(1500)
+  const soulLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(soulLecture.tempo === 92 && soulLecture.pistes.every((id) => id && id.startsWith('so-')), `soul : 92 BPM, chaque musicien prend une boucle soul (${soulLecture.pistes.join(', ')})`)
+  const n7 = await niveauxMax(2500)
+  verifier(Object.values(n7).every((v) => v > 0.02), `les 5 pistes sonnent en soul ${JSON.stringify(Object.fromEntries(Object.entries(n7).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

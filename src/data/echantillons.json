@@ -137,5 +137,29 @@
     "whoot": "adlibs/whoot.mp3",
     "turn-it-up": "adlibs/turn-it-up.mp3",
     "yeah": "adlibs/yeah.mp3"
+  },
+  "trompette": {
+    "F3": "trompette/F3.mp3",
+    "A3": "trompette/A3.mp3",
+    "C4": "trompette/C4.mp3",
+    "D#4": "trompette/Ds4.mp3",
+    "F4": "trompette/F4.mp3",
+    "G4": "trompette/G4.mp3",
+    "A#4": "trompette/As4.mp3",
+    "D5": "trompette/D5.mp3",
+    "F5": "trompette/F5.mp3",
+    "A5": "trompette/A5.mp3"
+  },
+  "trompetteTenue": {
+    "F3": "trompette-tenue/F3.mp3",
+    "A3": "trompette-tenue/A3.mp3",
+    "C4": "trompette-tenue/C4.mp3",
+    "D#4": "trompette-tenue/Ds4.mp3",
+    "F4": "trompette-tenue/F4.mp3",
+    "G4": "trompette-tenue/G4.mp3",
+    "A#4": "trompette-tenue/As4.mp3",
+    "D5": "trompette-tenue/D5.mp3",
+    "F5": "trompette-tenue/F5.mp3",
+    "A5": "trompette-tenue/A5.mp3"
   }
 }

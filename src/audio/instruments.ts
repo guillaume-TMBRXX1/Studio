@@ -107,16 +107,53 @@ function guitare(): SynthPiste {
     envelope: { attack: 0.004, decay: 0.4, sustain: 0.35, release: 0.25 },
     volume: -8,
   }).connect(saturation)
+  const souffle = cuivresSynth(sortie)
   return {
     sortie,
     jouer(ev, t, d) {
+      if (ev.son === 'cuivres') return souffle.jouer(ev, t, d)
       const s = ev.son === 'crunch' ? crunch : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
     },
-    liberer: () => [clair, crunch, chorus, saturation, filtre, sortie].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
   }
+}
+
+/**
+ * Cuivres de synthèse (avant le chargement de la vraie trompette) : dent de scie dont le filtre s'ouvre
+ * à l'attaque, comme le souffle d'un cuivre. Les notes d'un accord partent ensemble (une section).
+ */
+function cuivresSynth(sortie: Tone.ToneAudioNode) {
+  const gain = new Tone.Gain(NIVEAU_CUIVRES_SYNTH).connect(sortie)
+  const synth = new Tone.PolySynth(Tone.MonoSynth, {
+    oscillator: { type: 'sawtooth' },
+    filter: { type: 'lowpass', Q: 1, rolloff: -24 },
+    envelope: { attack: 0.03, decay: 0.3, sustain: 0.5, release: 0.12 },
+    filterEnvelope: { attack: 0.04, decay: 0.25, sustain: 0.5, release: 0.15, baseFrequency: 350, octaves: 3 },
+  }).connect(gain)
+  synth.maxPolyphony = 16
+  return {
+    jouer: (ev: Evenement, t: number, d: number) => synth.triggerAttackRelease(ev.notes, d * 0.9, t, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)),
+    noeuds: [synth, gain],
+  }
+}
+
+/**
+ * Orgue (soul) : sons sinusoïdaux additionnés comme les tirettes d'un orgue à roues phoniques (fondamentale,
+ * octave, quinte…), puis le haut-parleur tournant : léger vibrato et trémolo.
+ */
+function orgue(sortie: Tone.ToneAudioNode) {
+  const tremolo = new Tone.Tremolo({ frequency: 6.2, depth: 0.22, spread: 0 }).connect(sortie).start()
+  const vibrato = new Tone.Vibrato({ frequency: 6.2, depth: 0.04 }).connect(tremolo)
+  const saturation = new Tone.Distortion({ distortion: 0.12, wet: 0.3 }).connect(vibrato)
+  const synth = new Tone.PolySynth(Tone.Synth, {
+    oscillator: { type: 'custom', partials: [1, 0.75, 0.5, 0.4, 0, 0.2, 0, 0.15] } as Tone.OmniOscillatorOptions,
+    envelope: { attack: 0.006, decay: 0.05, sustain: 0.9, release: 0.07 },
+  }).connect(saturation)
+  synth.maxPolyphony = 24
+  return { synth, noeuds: [synth, saturation, vibrato, tremolo] }
 }
 
 /** Piano électrique (Rhodes) : synthèse FM douce, avec le léger trémolo des modèles « suitcase ». */
@@ -154,8 +191,10 @@ function piano(): SynthPiste {
   // Niveaux relevés pour sonner aussi fort que le piano (mesure du volume perçu).
   const gainRhodes = new Tone.Gain(NIVEAU_RHODES).connect(sortie)
   const gainClavinet = new Tone.Gain(NIVEAU_CLAVINET).connect(sortie)
+  const gainOrgue = new Tone.Gain(NIVEAU_ORGUE).connect(sortie)
   const ep = rhodes(gainRhodes)
   const clav = clavinet(gainClavinet)
+  const org = orgue(gainOrgue)
   const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.18 }).connect(sortie)
   const synth = new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 3,
@@ -172,9 +211,10 @@ function piano(): SynthPiste {
       const v = ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1)
       if (ev.son === 'rhodes') ep.synth.triggerAttackRelease(ev.notes, d, t, v)
       else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
+      else if (ev.son === 'orgue') org.synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
       else ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, v))
     },
-    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, gainRhodes, gainClavinet, sortie].forEach((n) => n.dispose()),
+    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, gainRhodes, gainClavinet, gainOrgue, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -317,6 +357,13 @@ const ARPEGE = 1.6
 /** Niveaux du Rhodes et du clavinet (synthétisés) par rapport au piano. */
 const NIVEAU_RHODES = 1.6
 const NIVEAU_CLAVINET = 0.32
+/** Orgue (synthétisé) par rapport au piano. */
+const NIVEAU_ORGUE = 0.38
+/** Trompette : section de cuivres (notes coupées et tenues), et son synthé de secours. */
+const NIVEAU_TROMPETTE = 1
+const NIVEAU_CUIVRES_SYNTH = 0.5
+/** Au-delà de cette durée (s), la trompette joue une note tenue avec vibrato plutôt qu'une note coupée. */
+const TENUE_TROMPETTE = 0.4
 /** Guitare funk : cordes étouffées et notes claires de la Stratocaster. */
 const NIVEAU_ETOUFFE = 1.3
 const NIVEAU_FUNK = 0.6
@@ -425,8 +472,19 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   // Son « funk » : la même Stratocaster, claire, notes courtes et nerveuses.
   const gainFunk = new Tone.Gain(NIVEAU_FUNK).connect(chorus)
   const funk = echantillonneur(b.guitareFunk, 0.12).connect(gainFunk)
+  // Son « cuivres » (soul) : vraie trompette, avec un peu de salle.
+  const salle = new Tone.Freeverb({ roomSize: 0.55, dampening: 3500, wet: 0.16 }).connect(sortie)
+  const gainTrompette = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle)
+  const coupee = echantillonneur(b.trompette, 0.08).connect(gainTrompette)
+  const tenue = echantillonneur(b.trompetteTenue, 0.2).connect(gainTrompette)
   return {
     jouer(ev, t, d) {
+      if (ev.son === 'cuivres') {
+        // Section de cuivres : les notes d'un accord partent ensemble.
+        const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
+        ;(d > TENUE_TROMPETTE ? tenue : coupee).triggerAttackRelease(ev.notes, d * 0.92, t, v)
+        return
+      }
       const s = ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
@@ -434,7 +492,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, v))
     },
-    liberer: () => [clair, crunch, muet, funk, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
 }
 
@@ -444,8 +502,8 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
     jouer: (ev, t, d) => {
-      // Pas encore d'échantillons de Rhodes ni de clavinet : le synthé (de secours) les joue.
-      if (ev.son === 'rhodes' || ev.son === 'clavinet') secours.jouer(ev, t, d)
+      // Pas encore d'échantillons de Rhodes, de clavinet ni d'orgue : le synthé (de secours) les joue.
+      if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue') secours.jouer(ev, t, d)
       else s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1))
     },
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),

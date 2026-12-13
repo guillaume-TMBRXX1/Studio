@@ -106,6 +106,16 @@ ADLIBS = [('ayy', 802501), ('yep', 802538), ('what', 802536), ('lets-go', 802526
           ('hold-up', 802517), ('whoot', 802537), ('turn-it-up', 802539), ('yeah', 251753)]
 liste['adlibs'] = {cle: ajouter('5-chant/adlibs', 'adlibs', cle, ident, duree=1.0, fondu=0.08, cible_db=-15, mode='rms') for cle, ident in ADLIBS}
 
+# Soul : trompette (VSCO 2 CE, sgossner). Les noms de fichiers du pack ne disent pas la vraie note : chaque prise a
+# été mesurée (pyin). Notes coupées (staccato) pour les attaques de cuivres, notes tenues avec vibrato pour le reste.
+TROMPETTE = [(53, 374079, 374170), (57, 374073, 374164), (60, 374075, 374166), (63, 374077, 374168), (65, 374080, 374171),
+             (67, 374082, 374173), (70, 374072, 374163), (74, 374078, 374169), (77, 374081, 374172), (81, 374074, 374165)]
+liste['trompette'] = {}
+liste['trompetteTenue'] = {}
+for m, coupee, tenue in TROMPETTE:
+    liste['trompette'][nom(m)] = ajouter('3-guitare/trompette', 'trompette', nom(m), coupee, duree=0.6, fondu=0.15, cible_db=-16, mode='rms')
+    liste['trompetteTenue'][nom(m)] = ajouter('3-guitare/trompette-tenue', 'trompette-tenue', nom(m), tenue, duree=3.0, fondu=0.6, cible_db=-16, mode='rms')
+
 json.dump(liste, open(chemin_liste, 'w'), indent=2, ensure_ascii=False)
 json.dump(credits, open(os.path.join(BRUTS, '..', 'credits-2.json'), 'w'), indent=1)
 print('ok', len(credits))

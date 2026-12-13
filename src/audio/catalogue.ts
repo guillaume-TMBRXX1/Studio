@@ -5,6 +5,7 @@ import boomBap from '../data/ambiances/boom-bap.json'
 import funk70 from '../data/ambiances/funk-70.json'
 import lofiChill from '../data/ambiances/lofi-chill.json'
 import rapTrap from '../data/ambiances/rap-trap.json'
+import soul60 from '../data/ambiances/soul-60.json'
 import type { Syllabe } from './voix'
 import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
@@ -35,8 +36,8 @@ export interface MotifBasse { rythme: string }
  * Basse 808 (rap) : ^ monte à l'octave en glissant, _ revient sur la fondamentale en glissant.
  */
 /**
- * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) ; claviers piano / rhodes /
- * clavinet. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
+ * Guitare et claviers. `son` : guitare clair / crunch / muet (accords étouffés, funk) / funk (Stratocaster claire) /
+ * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
  * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième.
  */
 export interface MotifHarmonie { jeu: 'accord' | 'arpege'; son?: string; octave?: number; rythme: string }
@@ -71,6 +72,7 @@ export const BOUCLES: Boucle[] = [
   ...avecAmbiance(funk70, funk70.ambiance),
   ...avecAmbiance(lofiChill, lofiChill.ambiance),
   ...avecAmbiance(rapTrap, rapTrap.ambiance),
+  ...avecAmbiance(soul60, soul60.ambiance),
 ]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */

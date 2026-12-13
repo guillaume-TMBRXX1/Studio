@@ -70,6 +70,19 @@ export const MOLETTE_808: Vec = [-0.06, BOITE_808.dessus + 0.03, BOITE_808.z + 0
 /** Micro tenu à la main (Mellow en rap) : la capsule arrive devant le bas du visage, sous l'écran. */
 export const BOUCHE: Vec = [0, 1.21, 0.38]
 
+/**
+ * Trompette de Nébule (soul) : l'embouchure est posée devant le bas du visage ; la main droite tient les
+ * pistons, à LONG_TROMPETTE de l'embouchure, dans l'axe de l'instrument.
+ */
+export const EMBOUCHURE: Vec = [0, 1.2, 0.33]
+export const LONG_TROMPETTE = 0.14
+/** Axe de la trompette (de l'embouchure vers le pavillon) ; `leve` relève le pavillon (0 → 1). */
+export const axeTrompette = (leve: number): Vec => {
+  const v: Vec = [-0.35, -0.32 + 0.4 * leve, 0.85]
+  const n = Math.hypot(...v)
+  return [v[0] / n, v[1] / n, v[2] / n]
+}
+
 /** Pied de micro de Mellow : base et poignée du micro. */
 export const PIED_MICRO = { x: 0.02, z: 0.5, hauteur: 1.08 }
 export const POIGNEE_MICRO: Vec = [0.02, 1.13, 0.46]
@@ -106,6 +119,7 @@ export const POSTURES_MATERIEL: Record<string, Posture> = {
   platines: { ancrage: 'sol', mainD: DISQUE_D, mainG: CROSSFADER, poleD: [-1, -0.4, -0.3], poleG: [1, -0.4, -0.3], tete: [0.24, 0.12, -0.04] },
   pads: { ancrage: 'sol', mainD: [-0.07, PADS.dessus + 0.05, PADS.z], mainG: [0.08, PADS.dessus + 0.05, PADS.z - 0.04], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.26, 0, -0.03] },
   'boite-808': { ancrage: 'sol', mainD: [-0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], mainG: [0.12, BOITE_808.dessus + 0.05, BOITE_808.z - 0.08], poleD: [-1, -0.3, -0.2], poleG: [1, -0.3, -0.2], tete: [0.24, 0, -0.03] },
+  trompette: { ancrage: 'sol', mainD: [-0.25, 0.85, 0.25], mainG: [0.35, 0.65, 0.1], poleD: [-0.8, -1, -0.2], poleG: [0.8, -1, -0.2], tete: [-0.04, 0, 0] },
   'micro-main': { ancrage: 'sol', mainD: [-0.3, 0.78, 0.2], mainG: [0.4, 0.6, 0.12], poleD: [-0.6, -1, -0.2], poleG: [0.3, -1, -0.4], tete: [-0.06, 0, 0.04] },
 }
 

@@ -23,6 +23,8 @@ et la licence d'origine.
 | Neezens 808 pack (from Samplebox) | reathance | CC0 | https://freesound.org/people/reathance/packs/27247/ |
 | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/people/sadiquecat/packs/43353/ |
 | Vocalizations | henriquedesa | CC0 | https://freesound.org/people/henriquedesa/packs/15459/ |
+| VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21048/ |
+| VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21051/ |
 
 ## Sons retenus
 
@@ -115,3 +117,23 @@ et la licence d'origine.
 | `5-chant/adlibs/whoot.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802537/ |
 | `5-chant/adlibs/turn-it-up.flac` | Music vocals: hypes and chants | sadiquecat | CC0 | https://freesound.org/s/802539/ |
 | `5-chant/adlibs/yeah.flac` | Vocalizations | henriquedesa | CC0 | https://freesound.org/s/251753/ |
+| `3-guitare/trompette/F3.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374079/ |
+| `3-guitare/trompette-tenue/F3.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374170/ |
+| `3-guitare/trompette/A3.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374073/ |
+| `3-guitare/trompette-tenue/A3.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374164/ |
+| `3-guitare/trompette/C4.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374075/ |
+| `3-guitare/trompette-tenue/C4.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374166/ |
+| `3-guitare/trompette/Ds4.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374077/ |
+| `3-guitare/trompette-tenue/Ds4.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374168/ |
+| `3-guitare/trompette/F4.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374080/ |
+| `3-guitare/trompette-tenue/F4.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374171/ |
+| `3-guitare/trompette/G4.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374082/ |
+| `3-guitare/trompette-tenue/G4.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374173/ |
+| `3-guitare/trompette/As4.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374072/ |
+| `3-guitare/trompette-tenue/As4.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374163/ |
+| `3-guitare/trompette/D5.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374078/ |
+| `3-guitare/trompette-tenue/D5.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374169/ |
+| `3-guitare/trompette/F5.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374081/ |
+| `3-guitare/trompette-tenue/F5.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374172/ |
+| `3-guitare/trompette/A5.flac` | VSCO 2 CE – Brass – Trumpet staccato | sgossner | CC0 | https://freesound.org/s/374074/ |
+| `3-guitare/trompette-tenue/A5.flac` | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/s/374165/ |

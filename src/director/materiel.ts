@@ -1,12 +1,12 @@
 // Instrument tenu sur scène par chaque musicien : il change avec le style. Pogo passe aux platines en
 // boom bap et au pad de samples en lo-fi, Pixel joue sur un Rhodes ou un clavinet quand la boucle en a
 // le son, Mellow prend un micro vintage en funk. En rap, Brutus joue la basse 808 sur une boîte à rythmes
-// et Mellow rappe micro à la main. Module pur (sans Three.js), partagé par la scène et les gestes.
+// et Mellow rappe micro à la main. En soul, Nébule prend la trompette sur les boucles de cuivres, Pixel l'orgue. Module pur (sans Three.js), partagé par la scène et les gestes.
 import { boucle, ambianceDe, type Instrument } from '../audio/catalogue'
 import { sonDe } from '../audio/motifs'
 import { ambianceCourante, type Ambiance } from '../audio/styles'
 
-export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'boite-808' | 'guitare' | 'piano' | 'rhodes' | 'clavinet' | 'micro' | 'micro-vintage' | 'micro-main'
+export type Materiel = 'kit' | 'platines' | 'pads' | 'basse' | 'boite-808' | 'guitare' | 'trompette' | 'piano' | 'rhodes' | 'clavinet' | 'orgue' | 'micro' | 'micro-vintage' | 'micro-main'
 
 export const MATERIEL_DEFAUT: Record<Instrument, Materiel> = {
   batterie: 'kit',
@@ -24,17 +24,23 @@ export const NOMS_MATERIEL: Record<Materiel, string> = {
   basse: 'à la basse',
   'boite-808': 'à la boîte à rythmes 808',
   guitare: 'à la guitare',
+  trompette: 'à la trompette',
   piano: 'au piano',
   rhodes: 'au piano électrique',
   clavinet: 'au clavinet',
+  orgue: "à l'orgue",
   micro: 'au micro',
   'micro-vintage': 'au micro vintage',
   'micro-main': 'au micro à la main',
 }
 
-/** Matériel d'un instrument dans une ambiance (pour le clavier : celui de son son par défaut). */
+/** La guitare devient une trompette quand le son est « cuivres ». */
+const materielGuitare = (son: string | undefined): Materiel => (son === 'cuivres' ? 'trompette' : 'guitare')
+
+/** Matériel d'un instrument dans une ambiance (clavier et guitare : celui de leur son par défaut). */
 export function materielAmbiance(instrument: Instrument, a: Ambiance = ambianceCourante()): Materiel {
   if (instrument === 'piano') return a.sons.piano as Materiel
+  if (instrument === 'guitare') return materielGuitare(a.sons.guitare)
   return (a.materiel?.[instrument] as Materiel | undefined) ?? MATERIEL_DEFAUT[instrument]
 }
 
@@ -46,5 +52,6 @@ export function materielDe(instrument: Instrument, idBoucle: string | null): Mat
   if (!idBoucle) return materielAmbiance(instrument)
   const b = boucle(idBoucle.replace(/^final:/, ''))
   if (instrument === 'piano') return (sonDe(b) as Materiel | undefined) ?? 'piano'
+  if (instrument === 'guitare') return materielGuitare(sonDe(b))
   return materielAmbiance(instrument, ambianceDe(b))
 }

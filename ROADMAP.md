@@ -207,7 +207,13 @@ double-croche, `t` : triolet) ; ad-libs du rappeur (« ayy », « yeah », « ho
 chant). Sur scène : Pogo aux platines, Brutus à une boîte à rythmes 808 (il frappe la touche du pas de chaque note,
 le pas en cours défile en lumière, la molette tourne sur les glissés), Mellow rappe micro à la main (micro contre la
 bouche pendant les phrases, petit coup de la main libre sur chaque syllabe, bras levé sur chaque ad-lib).
-*Reste* : les autres styles (house avec synthé pour Pixel, soul, disco…).
+*Réalisé (étape 4, soul)* : ambiance **Soul · Années 60** (92 BPM, léger swing, grille Cmaj7 – Am7 – Dm7 – G7,
+50 boucles `so-`). Trompette enregistrée (notes piquées pour les coups de cuivres, notes tenues avec vibrato pour les
+phrases longues : son « cuivres » de la guitare) et orgue à tirettes de synthèse avec cabine tournante (vibrato et
+trémolo : son « orgue » du clavier). Sur scène : Nébule joue de la trompette (de trois quarts, instrument à la bouche
+sur les notes et baissé dans les silences, pistons qui s'enfoncent, pavillon relevé sur les notes tenues), Pixel passe
+à un orgue en bois dont le haut-parleur tourne plus vite quand la musique s'anime, Mellow chante au micro vintage.
+*Reste* : les autres styles (house avec synthé pour Pixel, disco…).
 
 ---
 

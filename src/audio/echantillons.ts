@@ -24,6 +24,9 @@ export interface Banque {
   guitareFunk: Record<string, AudioBuffer>
   guitareEtouffee: Record<string, AudioBuffer>
   piano: Record<string, AudioBuffer>
+  /** Trompette (soul) : notes coupées (attaques de cuivres) et notes tenues avec vibrato. */
+  trompette: Record<string, AudioBuffer>
+  trompetteTenue: Record<string, AudioBuffer>
   /** Basse 808 (rap) : une seule prise, transposée note par note. */
   basse808: Record<string, AudioBuffer>
   /** Ad-libs du rappeur (« ayy », « yeah »…), par nom. */
@@ -77,7 +80,7 @@ export function chargerBanque(): Promise<Banque | null> {
         hihat: await Promise.all(k.hihat.map(charger)),
       })
       const kits = await Promise.all(Object.entries(liste.batterie).map(async ([nom, k]) => [nom, await kit(k)] as const))
-      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs] = await Promise.all([
+      const [scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue] = await Promise.all([
         Promise.all(liste.scratch.map(charger)),
         chargerNotes(liste.basse),
         chargerNotes(liste.contrebasse),
@@ -87,8 +90,10 @@ export function chargerBanque(): Promise<Banque | null> {
         chargerNotes(liste.piano),
         chargerNotes(liste.basse808),
         chargerNotes(liste.adlibs),
+        chargerNotes(liste.trompette),
+        chargerNotes(liste.trompetteTenue),
       ])
-      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs }
+      banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue }
       return banque
     } catch (e) {
       console.warn('Sons enregistrés indisponibles, sons de synthèse utilisés.', e)

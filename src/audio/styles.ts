@@ -7,8 +7,8 @@ import type { Accord, Instrument } from './catalogue'
 
 export type SonBatterie = 'naturel' | 'poussiere' | 'feutre' | 'trap'
 export type SonBasse = 'mediator' | 'ronde' | '808'
-export type SonGuitare = 'clair' | 'crunch' | 'muet' | 'funk'
-export type SonClavier = 'piano' | 'rhodes' | 'clavinet'
+export type SonGuitare = 'clair' | 'crunch' | 'muet' | 'funk' | 'cuivres'
+export type SonClavier = 'piano' | 'rhodes' | 'clavinet' | 'orgue'
 
 export interface Ambiance {
   id: string

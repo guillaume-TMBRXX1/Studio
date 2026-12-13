@@ -13,6 +13,14 @@ notes dans une saturation.
 son « funk » : riffs et arpèges des boucles funk), et les mêmes cordes étouffées (son « muet » : le « tchick »
 des accords funk).
 
+### Trompette (`trompette/` et `trompette-tenue/`)
+
+**VSCO 2 CE – Brass – Trumpet** (sgossner, CC0) : dix notes de fa 3 à la 5 (`F3`, `A3`, `C4`, `Ds4`, `F4`, `G4`,
+`As4` = si bémol 4, `D5`, `F5`, `A5`), en notes piquées (`trompette/`, coups de cuivres et riffs) et en notes tenues
+avec vibrato (`trompette-tenue/`, notes de plus de 0,4 s). C'est le son « cuivres » de la guitare dans la soul :
+Nébule y joue de la trompette. Attention : le nom des fichiers d'origine ne correspond pas toujours à la note jouée,
+chaque prise a été rangée d'après sa hauteur mesurée.
+
 ## Réserve (dans la release sons-bruts-2)
 
 - **Clean funky Stratocaster** : les notes intermédiaires (la dièse, do, ré, mi, fa dièse, sol dièse).

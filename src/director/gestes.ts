@@ -9,7 +9,7 @@
 //  3. une « figure » de scène qui change toutes les deux mesures (manche levé, crash, bras tendu…).
 import type { Instrument } from '../audio/catalogue'
 import type { EffetVoix } from '../audio/voix'
-import { BAGUETTE, BOITE_808, BOUCHE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
+import { axeTrompette, BAGUETTE, BOITE_808, BOUCHE, EMBOUCHURE, LONG_TROMPETTE, CROSSFADER, DESSUS_TOUCHES, DISQUE_D, FRAPPE, MOLETTE_808, OREILLE_G, PADS, PADS_JOUES, POIGNEE_MICRO, POSTURES, postureDe, touche808, type Vec } from '../characters/postures'
 import personnages from '../data/personnages.json'
 import { derniere, PAS_BOUCLE, type Attaque, type Partition } from './partitions'
 
@@ -171,8 +171,9 @@ export function poseAttente(instrument: Instrument, secondes: number, materiel?:
     p.mainG = g.main
     p.pointeG = g.pointe
   }
-  // Micro à la main : tenu le long du corps, capsule vers le haut.
+  // Micro à la main : tenu le long du corps, capsule vers le haut. Trompette : tenue basse, pavillon vers le sol.
   if (materiel === 'micro-main') p.pointeD = [0.1, 1, 0.25]
+  if (materiel === 'trompette') p.pointeD = [0, -0.7, 0.7]
   return p
 }
 
@@ -230,6 +231,10 @@ export function poseJoue(c: Contexte): Pose {
   }
   if (c.instrument === 'basse' && c.materiel === 'boite-808') {
     jeuBoite808(p, c, f, w, amp, sens)
+    return p
+  }
+  if (c.instrument === 'guitare' && c.materiel === 'trompette') {
+    jeuTrompette(p, c, f, w, amp, sens)
     return p
   }
   if (c.instrument === 'chant' && c.materiel === 'micro-main') {
@@ -651,6 +656,48 @@ function jeuMicroMain(p: Pose, c: Contexte, f: string, w: number, amp: number, f
     p.y += 0.045 * w * Math.abs(Math.sin(Math.PI * c.temps))
     p.ecrase -= 0.03 * w * temps
   }
+}
+
+/**
+ * Trompette (soul) : à la bouche pendant les phrases, baissée dans les silences ; les doigts enfoncent les
+ * pistons à chaque note ; le pavillon se relève sur les notes longues, et le corps se cambre un peu.
+ */
+/** Rotation du buste quand la trompette est à la bouche (radians). */
+const TORSION_TROMPETTE = 0.5
+
+function jeuTrompette(p: Pose, c: Contexte, f: string, w: number, amp: number, sens: number) {
+  const v = c.partition.voix.note
+  const n = autour(v, c.pas)
+  // À la bouche : pendant une note, et un peu avant la suivante (il reprend son souffle).
+  let bouche = 0
+  let longue = 0
+  let piston = 0
+  if (n) {
+    const pendant = n.depuis < n.attaque.duree ? 1 : impulsion(n.depuis - n.attaque.duree, 0.35)
+    bouche = Math.max(pendant, 1 - lisse((n.dans - 1) / 3))
+    longue = pendant * Math.min(1, n.attaque.duree / 8)
+    piston = impulsion(n.depuis, 2.5) * n.attaque.velocite
+  }
+  const leve = borne(0.6 * longue + (f === 'pavillon-leve' ? 0.6 * w : 0), 0, 1)
+  const axe = axeTrompette(leve)
+  const tenue: Vec = [EMBOUCHURE[0] + LONG_TROMPETTE * axe[0], EMBOUCHURE[1] + LONG_TROMPETTE * axe[1] - 0.008 * piston, EMBOUCHURE[2] + LONG_TROMPETTE * axe[2]]
+  const base = postureDe('guitare', 'trompette')
+  p.mainD = mixeV(base.mainD, tenue, bouche)
+  p.pointeD = mixeV([0, -0.7, 0.7], axe, bouche)
+  // Main gauche sous les pistons pendant le jeu, le long du corps sinon.
+  p.mainG = mixeV(base.mainG, [tenue[0] + 0.1, tenue[1] - 0.07, tenue[2] - 0.08], 0.85 * bouche)
+  p.teteX = p.teteX * 0.3 - 0.06 * leve * bouche // la tête suit l'embouchure, elle ne hoche presque plus
+  p.corpsX -= 0.06 * leve * bouche
+  // De trois quarts : l'épaule droite avance pour que la main atteigne la bouche ; la tête reste face au public.
+  p.corpsY += TORSION_TROMPETTE * bouche
+  p.teteY -= TORSION_TROMPETTE * bouche
+  if (f === 'balance') {
+    p.corpsZ += 0.06 * w * Math.sin((Math.PI * c.temps) / 2)
+    p.corpsY += 0.1 * w * Math.sin((Math.PI * c.temps) / 4)
+  } else if (f === 'pivot') {
+    p.corpsY += 0.25 * w * sens
+  }
+  p.ecrase -= 0.01 * amp * (1 - bouche)
 }
 
 /** Mélange de deux poses (t = 0 → a, t = 1 → b). */
