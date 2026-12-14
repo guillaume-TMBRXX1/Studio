@@ -8,13 +8,13 @@ import { utiliserSonsEnregistres } from './echantillons'
 import { subdivisionSwing } from './styles'
 
 /**
- * Rend la boucle `id` (4 mesures, sons enregistrés ou de synthèse) et renvoie son niveau efficace (RMS),
+ * Rend la boucle `id` (4 mesures par tour, sons enregistrés ou de synthèse) et renvoie son niveau efficace (RMS),
  * sa crête et son volume perçu (LUFS, gain de la boucle compris).
  */
-export async function rendreBoucle(id: string, enregistres = true, avecSignal = false) {
+export async function rendreBoucle(id: string, enregistres = true, avecSignal = false, tours = 1) {
   utiliserSonsEnregistres(enregistres)
   const a = ambianceDe(id)
-  const duree = (MESURES * 4 * 60) / a.tempo
+  const duree = (tours * MESURES * 4 * 60) / a.tempo
   const tampon = await Tone.Offline(async ({ transport }) => {
     transport.bpm.value = a.tempo
     transport.swing = a.swing

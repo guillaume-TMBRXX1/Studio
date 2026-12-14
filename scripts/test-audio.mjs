@@ -265,6 +265,79 @@ try {
   const juste = (f, cible) => Math.abs(1200 * Math.log2(f / cible)) < 60
   verifier(juste(glisse.la1, 55) && juste(glisse.la2, 110) && juste(glisse.retour, 55), `808 : la1 → glissé au la2 → retour (${glisse.la1.toFixed(0)}, ${glisse.la2.toFixed(0)}, ${glisse.retour.toFixed(0)} Hz)`)
 
+  console.log('Humanisation du jeu')
+  const humain = await page.evaluate(() => {
+    const { humain, catalogue, motifs } = window.__studio
+    const stats = (t) => {
+      const m = t.reduce((a, b) => a + b, 0) / t.length
+      return { moy: m, ecart: Math.sqrt(t.reduce((a, b) => a + (b - m) ** 2, 0) / t.length) }
+    }
+    // Placement et force d'une voix de batterie sur 60 tours de boucle.
+    const voix = (id, nom) => {
+      const b = catalogue.boucle(id)
+      const evs = motifs.evenements(b)
+      const dt = [], v = []
+      for (let tour = 0; tour < 60; tour++) {
+        evs.forEach((ev, rang) => {
+          if (ev.notes[0] !== nom) return
+          const h = humain.humaniser(b, ev, rang, tour)
+          dt.push(h.decalage * 1000)
+          v.push(h.ev.velocite / ev.velocite)
+        })
+      }
+      return { dt: stats(dt), v: stats(v) }
+    }
+    // Force moyenne du charleston selon sa place dans le temps (sur le temps / entre deux).
+    const accents = (id) => {
+      const b = catalogue.boucle(id)
+      const sur = [], entre = []
+      motifs.evenements(b).forEach((ev, rang) => {
+        if (ev.notes[0] !== 'hihat' || ev.repete || ev.ouvert) return
+        for (let tour = 0; tour < 30; tour++) (ev.pas % 4 === 0 ? sur : entre).push(humain.humaniser(b, ev, rang, tour).ev.velocite / ev.velocite)
+      })
+      return { sur: stats(sur).moy, entre: stats(entre).moy }
+    }
+    // Notes fantômes : part des notes possibles qui sonnent, sur 60 tours.
+    const fantomes = (id) => {
+      const b = catalogue.boucle(id)
+      const f = humain.fantomesPossibles(b, motifs.evenements(b))
+      let joues = 0
+      for (let tour = 0; tour < 60; tour++) f.forEach((ev, k) => { if (humain.humaniser(b, ev, 1000 + k, tour)) joues++ })
+      return { possibles: f.length, part: f.length ? joues / (60 * f.length) : 0 }
+    }
+    // Accord de guitare : vers le bas sur le temps (grave d'abord), vers le haut ailleurs.
+    const b = catalogue.boucle('gui-01')
+    const accords = motifs.evenements(b).map((ev, rang) => ({ ev, rang })).filter(({ ev }) => ev.notes.length > 1)
+    const bas = accords.find(({ ev }) => ev.pas % 4 === 0)
+    const haut = accords.find(({ ev }) => ev.pas % 4 !== 0)
+    const sens = (x) => { const d = humain.humaniser(b, x.ev, x.rang, 0).ev.decalages; return d[0] < d[d.length - 1] ? 'bas' : 'haut' }
+    const memes = JSON.stringify(humain.humaniser(b, bas.ev, bas.rang, 3)) === JSON.stringify(humain.humaniser(b, bas.ev, bas.rang, 3))
+    const differents = humain.humaniser(b, bas.ev, bas.rang, 3).ev.velocite !== humain.humaniser(b, bas.ev, bas.rang, 4).ev.velocite
+    return {
+      caisseBoomBap: voix('bb-bat-01', 'snare'), kickBoomBap: voix('bb-bat-01', 'kick'), caisseHouse: voix('ho-bat-01', 'snare'),
+      accents: accents('bat-01'), fantomesFunk: fantomes('fk-bat-02'), fantomesHouse: fantomes('ho-bat-01'),
+      sensBas: bas ? sens(bas) : null, sensHaut: haut ? sens(haut) : null, memes, differents, base: humain.DECALAGE_BASE * 1000,
+    }
+  })
+  const h = humain
+  verifier(Math.abs(h.caisseBoomBap.dt.moy - h.kickBoomBap.dt.moy - 16) < 2.5, `boom bap : caisse claire jouée derrière le temps (${(h.caisseBoomBap.dt.moy - h.kickBoomBap.dt.moy).toFixed(1)} ms après la grosse caisse)`)
+  verifier(h.caisseBoomBap.dt.ecart > 3 && h.caisseHouse.dt.ecart < 2, `placement humain en boom bap (écart ${h.caisseBoomBap.dt.ecart.toFixed(1)} ms), quasi mécanique en house (${h.caisseHouse.dt.ecart.toFixed(1)} ms)`)
+  verifier(h.caisseBoomBap.v.ecart > 0.05 && Math.abs(h.caisseBoomBap.v.moy - 1) < 0.05, `les forces varient autour de la partition (écart ${(100 * h.caisseBoomBap.v.ecart).toFixed(0)} %, moyenne ${h.caisseBoomBap.v.moy.toFixed(2)})`)
+  verifier(h.accents.sur > h.accents.entre + 0.1, `charleston accentué sur les temps (${h.accents.sur.toFixed(2)} contre ${h.accents.entre.toFixed(2)} entre deux)`)
+  verifier(h.fantomesFunk.possibles > 0 && Math.abs(h.fantomesFunk.part - 0.45) < 0.08 && h.fantomesHouse.possibles === 0, `notes fantômes en funk (${Math.round(100 * h.fantomesFunk.part)} % des ${h.fantomesFunk.possibles} possibles à chaque tour), aucune en house`)
+  verifier(h.sensBas === 'bas' && h.sensHaut === 'haut', `guitare grattée vers le bas sur les temps, vers le haut entre deux (${h.sensBas}, ${h.sensHaut})`)
+  verifier(h.memes && h.differents, 'hasard reproductible : même tour, même jeu ; tour suivant, jeu différent')
+  // À l'oreille : deux tours d'une boucle funk ne sont plus identiques, mais gardent le même volume.
+  const deuxTours = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('fk-bat-02', true, true, 2)
+    const n = Math.round((r.signal.length - 0.5 * r.frequence) / 2)
+    const [a, b] = [r.signal.slice(0, n), r.signal.slice(n, 2 * n)]
+    let ea = 0, eb = 0, d = 0
+    for (let i = 0; i < n; i++) { ea += a[i] ** 2; eb += b[i] ** 2; d += (a[i] - b[i]) ** 2 }
+    return { difference: Math.sqrt(d / ea), ecartDb: 10 * Math.log10(eb / ea) }
+  })
+  verifier(deuxTours.difference > 0.2 && Math.abs(deuxTours.ecartDb) < 1.5, `deux tours de batterie funk diffèrent (écart ${Math.round(100 * deuxTours.difference)} % du signal) au même volume (${deuxTours.ecartDb.toFixed(1)} dB)`)
+
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
   for (const nom of ['Groove du dimanche', 'Fil rouge', 'Lumière d\'été', 'Nappe douce', 'Mélopée']) {
