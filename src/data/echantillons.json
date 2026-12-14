@@ -1,0 +1,193 @@
+{
+  "batterie": {
+    "naturel": {
+      "kick": [
+        "batterie/kick-1.mp3",
+        "batterie/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/snare-1.mp3",
+        "batterie/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/hihat-1.mp3",
+        "batterie/hihat-2.mp3"
+      ]
+    },
+    "poussiere": {
+      "kick": [
+        "batterie/boom-bap/kick-1.mp3",
+        "batterie/boom-bap/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/boom-bap/snare-1.mp3",
+        "batterie/boom-bap/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/boom-bap/hihat-1.mp3",
+        "batterie/boom-bap/hihat-2.mp3"
+      ]
+    },
+    "feutre": {
+      "kick": [
+        "batterie/lofi/kick-1.mp3",
+        "batterie/lofi/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/lofi/snare-1.mp3",
+        "batterie/lofi/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/lofi/hihat-1.mp3",
+        "batterie/lofi/hihat-2.mp3"
+      ]
+    },
+    "trap": {
+      "kick": [
+        "batterie/trap/kick-1.mp3",
+        "batterie/trap/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/trap/snare-1.mp3",
+        "batterie/trap/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/trap/hihat-1.mp3",
+        "batterie/trap/hihat-2.mp3"
+      ]
+    },
+    "house": {
+      "kick": [
+        "batterie/house/kick-1.mp3",
+        "batterie/house/kick-2.mp3"
+      ],
+      "snare": [
+        "batterie/house/snare-1.mp3",
+        "batterie/house/snare-2.mp3"
+      ],
+      "hihat": [
+        "batterie/house/hihat-1.mp3",
+        "batterie/house/hihat-2.mp3"
+      ],
+      "ouvert": [
+        "batterie/house/ouvert-1.mp3",
+        "batterie/house/ouvert-2.mp3"
+      ]
+    }
+  },
+  "basse": {
+    "E1": "basse/E1.mp3",
+    "F#1": "basse/Fs1.mp3",
+    "G#1": "basse/Gs1.mp3",
+    "A#1": "basse/As1.mp3",
+    "C2": "basse/C2.mp3",
+    "D2": "basse/D2.mp3",
+    "E2": "basse/E2.mp3"
+  },
+  "guitare": {
+    "F3": "guitare/F3.mp3",
+    "G3": "guitare/G3.mp3",
+    "A3": "guitare/A3.mp3",
+    "B3": "guitare/B3.mp3",
+    "C#4": "guitare/Cs4.mp3",
+    "D#4": "guitare/Ds4.mp3",
+    "F4": "guitare/F4.mp3",
+    "G4": "guitare/G4.mp3"
+  },
+  "piano": {
+    "F2": "piano/F2.mp3",
+    "A2": "piano/A2.mp3",
+    "C#3": "piano/Cs3.mp3",
+    "F3": "piano/F3.mp3",
+    "A3": "piano/A3.mp3",
+    "C#4": "piano/Cs4.mp3",
+    "F4": "piano/F4.mp3",
+    "A4": "piano/A4.mp3",
+    "C#5": "piano/Cs5.mp3",
+    "F5": "piano/F5.mp3",
+    "A5": "piano/A5.mp3",
+    "C#6": "piano/Cs6.mp3"
+  },
+  "scratch": [
+    "batterie/scratch/scratch-1.mp3",
+    "batterie/scratch/scratch-2.mp3",
+    "batterie/scratch/scratch-3.mp3",
+    "batterie/scratch/scratch-4.mp3"
+  ],
+  "contrebasse": {
+    "E1": "contrebasse/E1.mp3",
+    "F#1": "contrebasse/Fs1.mp3",
+    "G#1": "contrebasse/Gs1.mp3",
+    "A#1": "contrebasse/As1.mp3",
+    "C2": "contrebasse/C2.mp3",
+    "D2": "contrebasse/D2.mp3",
+    "E2": "contrebasse/E2.mp3",
+    "F#2": "contrebasse/Fs2.mp3",
+    "G#2": "contrebasse/Gs2.mp3"
+  },
+  "guitareFunk": {
+    "G3": "guitare-funk/G3.mp3",
+    "A3": "guitare-funk/A3.mp3",
+    "B3": "guitare-funk/B3.mp3",
+    "C#4": "guitare-funk/Cs4.mp3",
+    "D#4": "guitare-funk/Ds4.mp3",
+    "F4": "guitare-funk/F4.mp3",
+    "G4": "guitare-funk/G4.mp3"
+  },
+  "guitareEtouffee": {
+    "G3": "guitare-etouffee/G3.mp3",
+    "A3": "guitare-etouffee/A3.mp3",
+    "B3": "guitare-etouffee/B3.mp3",
+    "C#4": "guitare-etouffee/Cs4.mp3",
+    "D#4": "guitare-etouffee/Ds4.mp3",
+    "F4": "guitare-etouffee/F4.mp3",
+    "G4": "guitare-etouffee/G4.mp3"
+  },
+  "basse808": {
+    "C#1": "basse-808/Cs1.mp3"
+  },
+  "adlibs": {
+    "ayy": "adlibs/ayy.mp3",
+    "yep": "adlibs/yep.mp3",
+    "what": "adlibs/what.mp3",
+    "lets-go": "adlibs/lets-go.mp3",
+    "hold-up": "adlibs/hold-up.mp3",
+    "whoot": "adlibs/whoot.mp3",
+    "turn-it-up": "adlibs/turn-it-up.mp3",
+    "yeah": "adlibs/yeah.mp3"
+  },
+  "trompette": {
+    "F3": "trompette/F3.mp3",
+    "A3": "trompette/A3.mp3",
+    "C4": "trompette/C4.mp3",
+    "D#4": "trompette/Ds4.mp3",
+    "F4": "trompette/F4.mp3",
+    "G4": "trompette/G4.mp3",
+    "A#4": "trompette/As4.mp3",
+    "D5": "trompette/D5.mp3",
+    "F5": "trompette/F5.mp3",
+    "A5": "trompette/A5.mp3"
+  },
+  "trompetteTenue": {
+    "F3": "trompette-tenue/F3.mp3",
+    "A3": "trompette-tenue/A3.mp3",
+    "C4": "trompette-tenue/C4.mp3",
+    "D#4": "trompette-tenue/Ds4.mp3",
+    "F4": "trompette-tenue/F4.mp3",
+    "G4": "trompette-tenue/G4.mp3",
+    "A#4": "trompette-tenue/As4.mp3",
+    "D5": "trompette-tenue/D5.mp3",
+    "F5": "trompette-tenue/F5.mp3",
+    "A5": "trompette-tenue/A5.mp3"
+  },
+  "basseSynthe": {
+    "A1": "basse-synthe/A1.mp3",
+    "C2": "basse-synthe/C2.mp3",
+    "D#2": "basse-synthe/Ds2.mp3",
+    "F#2": "basse-synthe/Fs2.mp3",
+    "A2": "basse-synthe/A2.mp3",
+    "C3": "basse-synthe/C3.mp3",
+    "D#3": "basse-synthe/Ds3.mp3",
+    "F#3": "basse-synthe/Fs3.mp3"
+  }
+}

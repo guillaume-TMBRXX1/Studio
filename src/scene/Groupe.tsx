@@ -10,6 +10,7 @@ import { sourceMusique } from '../director/source'
 import { lireHorloge, type Horloge } from '../director/horloge'
 import { Animateur, type ExtrasChant } from '../director/animateur'
 import { presentA } from '../director/arrangeur'
+import { materielDe, type Materiel } from '../director/materiel'
 import { PLACES, ROBOT_PAR_INSTRUMENT, type IdRobot } from './config'
 import { halo } from './Decor'
 
@@ -23,7 +24,7 @@ function horloge(image: number) {
 }
 
 /** Informations exposées pour les tests (window.__anim). */
-const suivi: Record<string, { etat: string; vivacite: number; pose: object; figure?: string }> = {}
+const suivi: Record<string, { etat: string; vivacite: number; pose: object; figure?: string; materiel?: string }> = {}
 ;(window as unknown as { __anim: typeof suivi }).__anim = suivi
 
 /** Anneaux d'écho et aura du chanteur (invisibles tant que l'effet de voix ne les demande pas). */
@@ -51,6 +52,8 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   // recalculé à chaque image (voir presentA).
   const present = useAudio((e) => e.pistes[instrument].boucle !== null)
   const [monte, setMonte] = useState(present)
+  // Instrument tenu (il change avec le style) : suivi par le metteur en scène, image par image.
+  const [materiel, setMateriel] = useState<Materiel>(() => materielDe(instrument, useAudio.getState().pistes[instrument].boucle))
   if (present && !sourceMusique().morceau && !monte) setMonte(true)
 
   const refs = useMemo<RefsRobot>(() => ({}), [])
@@ -71,7 +74,8 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
     }
     if (!racine.current) return
     const reste = animateur.image(dt, ici, src.infoPiste(instrument), h, refs, racine.current, src.effetVoix, instrument === 'chant' ? extras : undefined)
-    suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure }
+    suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure, materiel: animateur.materiel ?? undefined }
+    if (animateur.materiel && animateur.materiel !== materiel) setMateriel(animateur.materiel)
     if (!reste) setMonte(false)
   })
 
@@ -83,7 +87,7 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   return (
     <group position={p} rotation={[0, ry, 0]}>
       <group ref={racine} scale={0.001}>
-        <Robot def={def} pose="joue" refs={refs} />
+        <Robot def={def} pose="joue" refs={refs} materiel={materiel} />
         {instrument === 'chant' && <EffetsChant couleur={def.c.neon} hauteur={hauteurTete} extras={extras} />}
       </group>
       {/* Petit contre-jour à la couleur du robot */}

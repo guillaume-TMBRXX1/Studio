@@ -1,7 +1,8 @@
 // Mélodie de chant créée par le visiteur : une grille de 4 mesures × 8 croches, sur la grille d'accords
-// du studio. Elle devient une boucle de chant comme les autres (même son, mêmes gestes, même export).
+// de l'ambiance choisie (toutes les grilles restent dans la gamme de la mineur / do majeur). Elle devient une boucle de chant comme les autres (même son, mêmes gestes, même export).
 // « Proposer une mélodie » en compose une selon des règles simples de mélodie (fonctions pures).
-import { GRILLE, enregistrerBoucle, type Boucle } from '../audio/catalogue'
+import { MESURES, enregistrerBoucle, type Boucle } from '../audio/catalogue'
+import { ambianceCourante } from '../audio/styles'
 import { midi } from '../audio/notes'
 import type { Syllabe } from '../audio/voix'
 
@@ -17,11 +18,18 @@ export const CROCHES = 8
 /** Notes proposées, de la plus aiguë à la plus grave : la gamme de la mineur, dans la voix de Mellow. */
 export const NOTES = ['E5', 'D5', 'C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']
 
-/** Notes de l'accord d'une mesure (classes de hauteur 0 → 11), d'après la grille d'accords. */
-const classes = (mesure: number) => new Set(GRILLE[mesure % GRILLE.length].notes.map((n) => midi(n) % 12))
+/** Grille d'accords de l'ambiance choisie. */
+export const grilleCourante = () => ambianceCourante().grille
+
+/** Notes de l'accord d'une mesure (classes de hauteur 0 → 11) : fondamentale et notes jouées. */
+const classes = (mesure: number) => {
+  const g = grilleCourante()
+  const a = g[mesure % g.length]
+  return new Set([a.fondamentale, ...a.notes].map((n) => midi(n) % 12))
+}
 export const estDansAccord = (note: string, mesure: number) => classes(mesure).has(midi(note) % 12)
 
-export const melodieVide = (syllabe: Syllabe = 'la'): Melodie => ({ mesures: GRILLE.map(() => Array(CROCHES).fill('.')), syllabe })
+export const melodieVide = (syllabe: Syllabe = 'la'): Melodie => ({ mesures: Array.from({ length: MESURES }, () => Array(CROCHES).fill('.')), syllabe })
 export const estVide = (m: Melodie) => m.mesures.every((l) => l.every((j) => j === '.'))
 
 /** Index de la croche où commence la note qui occupe la croche `i` (−1 : silence). */
@@ -57,19 +65,24 @@ export function tenir(ligne: Jeton[], debut: number, fin: number): Jeton[] {
 }
 
 /** Petit condensé stable d'une mélodie : identifiant de sa boucle (une boucle neuve à chaque retouche). */
-function condense(m: Melodie) {
-  const texte = m.syllabe + m.mesures.map((l) => l.join(' ')).join('|')
+function condense(m: Melodie, ambiance: string) {
+  const texte = ambiance + m.syllabe + m.mesures.map((l) => l.join(' ')).join('|')
   let h = 2166136261
   for (let i = 0; i < texte.length; i++) h = Math.imul(h ^ texte.charCodeAt(i), 16777619)
   return (h >>> 0).toString(36)
 }
 
-/** Transforme la mélodie en boucle de chant, enregistrée dans le catalogue (renvoie son identifiant). */
+/**
+ * Transforme la mélodie en boucle de chant de l'ambiance choisie, enregistrée dans le catalogue
+ * (renvoie son identifiant ; un identifiant neuf par mélodie et par ambiance).
+ */
 export function boucleMelodie(m: Melodie): string {
   const notes = m.mesures.flat().filter((j) => j !== '.' && j !== '-').length
+  const ambiance = ambianceCourante().id
   const b: Boucle = {
-    id: `ma-melodie-${condense(m)}`,
+    id: `ma-melodie-${condense(m, ambiance)}`,
     instrument: 'chant',
+    ambiance,
     nom: 'Ma mélodie',
     fichier: null,
     intensite: notes > 18 ? 3 : notes > 9 ? 2 : 1,
@@ -131,7 +144,7 @@ const CLE = 'studio.melodie'
 export function chargerMelodie(): Melodie | null {
   try {
     const m = JSON.parse(localStorage.getItem(CLE) ?? 'null') as Melodie | null
-    if (m && Array.isArray(m.mesures) && m.mesures.length === GRILLE.length && m.mesures.every((l) => l.length === CROCHES)) return m
+    if (m && Array.isArray(m.mesures) && m.mesures.length === MESURES && m.mesures.every((l) => l.length === CROCHES)) return m
   } catch {
     // mémoire indisponible ou abîmée : on repart d'une proposition
   }

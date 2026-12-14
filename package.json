@@ -14,7 +14,8 @@
     "test:createur": "node scripts/test-createur.mjs",
     "test:morceau": "node scripts/test-morceau.mjs",
     "test:realisation": "node scripts/test-realisation.mjs",
-    "test:export": "node scripts/test-export.mjs"
+    "test:export": "node scripts/test-export.mjs",
+    "niveaux": "node scripts/niveaux.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.1",

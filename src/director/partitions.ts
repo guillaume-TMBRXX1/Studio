@@ -18,6 +18,12 @@ export interface Attaque {
   rang: number
   /** Hauteur moyenne des notes (numéro MIDI : 60 = do central) ; 0 pour la batterie. */
   hauteur: number
+  /** Basse 808 : la note glisse depuis la précédente (la main tourne la molette au lieu de frapper). */
+  glisse?: boolean
+  /** Note tirée (blues) : demi-tons parcourus pendant le bend. */
+  tire?: number
+  /** Synthé : ouverture du filtre au moment de l'attaque (0 → 1), quand la boucle a un balayage. */
+  filtre?: number
 }
 
 export { midi } from '../audio/notes'
@@ -26,8 +32,10 @@ export interface Partition {
   id: string
   intensite: number
   /**
-   * Attaques triées par voix : « kick », « snare », « hihat », ou « note » pour les autres instruments.
-   * Batterie : « mains » réunit caisse claire et charleston (pour les roulements, main après main).
+   * Attaques triées par voix : « kick », « snare », « hihat », ou « note » pour les autres instruments
+   * (et « adlib » pour les interjections du rappeur).
+   * Batterie : « mains » réunit caisse claire et charleston (pour les roulements, main après main),
+   * « frappes » grosse caisse et caisse claire (main gauche sur le pad de samples).
    */
   voix: Record<string, Attaque[]>
 }
@@ -46,11 +54,17 @@ export function partition(id: string): Partition {
   const liste: Evenement[] = final ? evenementsFinal(b) : evenements(b)
   const voix: Record<string, Attaque[]> = {}
   for (const ev of liste) {
-    const nom = b.instrument === 'batterie' ? ev.notes[0] : 'note'
-    const hauteur = b.instrument === 'batterie' ? 0 : ev.notes.reduce((s, n) => s + midi(n), 0) / ev.notes.length
-    const a = { pas: ev.pas, duree: ev.duree, velocite: ev.velocite, notes: ev.notes.length, voix: nom, rang: 0, hauteur }
+    const nom = b.instrument === 'batterie' || ev.notes[0] === 'adlib' ? ev.notes[0] : 'note'
+    const hauteur = nom !== 'note' ? 0 : ev.notes.reduce((s, n) => s + midi(n), 0) / ev.notes.length
+    const a: Attaque = { pas: ev.pas, duree: ev.duree, velocite: ev.velocite, notes: ev.notes.length, voix: nom, rang: 0, hauteur }
+    if (ev.glisse) a.glisse = true
+    if (ev.filtre !== undefined) a.filtre = ev.filtre
+    if (ev.tire) a.tire = ev.tire
     ;(voix[nom] ??= []).push(a)
     if (nom === 'snare' || nom === 'hihat') (voix.mains ??= []).push({ ...a, voix: 'mains' })
+    // Pad de samples : la main gauche frappe la grosse caisse et la caisse claire.
+    // (chaque attaque y garde le nom de sa voix d'origine).
+    if (nom === 'kick' || nom === 'snare') (voix.frappes ??= []).push({ ...a })
   }
   for (const liste of Object.values(voix)) {
     liste.sort((a, c) => a.pas - c.pas)

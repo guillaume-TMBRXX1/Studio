@@ -3,7 +3,6 @@
 // on lit donc la position du transport à l'instant réellement audible, pour que les gestes
 // tombent sur le son et non 0,1 s avant.
 import { PAS_PAR_MESURE } from '../audio/motifs'
-import { TEMPO } from '../audio/catalogue'
 
 export interface Horloge {
   enLecture: boolean
@@ -30,15 +29,15 @@ export function brancherLecteur(f: () => Horloge) {
  * Horloge imposée (export vidéo) : chaque image du clip est calculée à un instant précis du
  * morceau, en secondes, au lieu de suivre la musique qui joue. null = horloge réelle.
  */
-let imposee: { secondes: number; enLecture: boolean } | null = null
-export function imposerHorloge(h: { secondes: number; enLecture: boolean } | null) {
+let imposee: { secondes: number; enLecture: boolean; tempo: number } | null = null
+export function imposerHorloge(h: { secondes: number; enLecture: boolean; tempo: number } | null) {
   imposee = h
 }
 
 export function lireHorloge(): Horloge {
   if (imposee) {
     if (!imposee.enLecture) return ARRET
-    const temps = (imposee.secondes * TEMPO) / 60
+    const temps = (imposee.secondes * imposee.tempo) / 60
     return { enLecture: true, pas: temps * 4, temps, mesure: Math.floor((temps * 4) / PAS_PAR_MESURE) }
   }
   return lecteur?.() ?? ARRET

@@ -1,14 +1,21 @@
 // Moteur audio : 5 pistes calées sur une horloge commune (Tone.Transport, 100 BPM, 4/4).
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
-import { INSTRUMENTS, MESURES, TEMPO, boucle, type Instrument } from './catalogue'
+import { INSTRUMENTS, MESURES, boucle, type Instrument } from './catalogue'
+import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'
+import { creerCouleur, type Couleur } from './couleur'
 import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
 import { boucleA, type Plan } from '../director/arrangeur'
 import { ARRET, brancherLecteur, lireHorloge, type Horloge } from '../director/horloge'
 import { brancherSourceParDefaut } from '../director/source'
+import { chargerBanque } from './echantillons'
 
-export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -5, guitare: -9, piano: -8, chant: -6 }
+/**
+ * Volume de départ de chaque piste (dB). Le même pour tous : chaque boucle est déjà ramenée au même
+ * volume perçu par son gain (niveaux.ts), donc les instruments sonnent à égalité.
+ */
+export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: 0, basse: 0, guitare: 0, piano: 0, chant: 0 }
 
 interface Piste {
   synth: SynthPiste
@@ -38,7 +45,8 @@ export function creerPartie(id: string, synth: SynthPiste) {
  */
 export function creerMixage() {
   const limiteur = new Tone.Limiter(-1).toDestination()
-  const compresseur = new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.2 }).connect(limiteur)
+  const couleur = creerCouleur(limiteur)
+  const compresseur = new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.2 }).connect(couleur.entree)
   const mix = {} as Record<Instrument, { synth: SynthPiste; canal: Tone.Channel }>
   for (const inst of INSTRUMENTS) {
     const synth = creerSynth(inst)
@@ -46,7 +54,15 @@ export function creerMixage() {
     synth.sortie.connect(canal)
     mix[inst] = { synth, canal }
   }
-  return mix
+  return { pistes: mix, couleur }
+}
+
+/** Règle le transport et la couleur du mixage sur une ambiance : tempo, swing, filtre, vinyle. */
+export function reglerAmbiance(transport: ReturnType<typeof Tone.getTransport>, couleur: Couleur, a: Ambiance) {
+  transport.bpm.value = a.tempo
+  transport.swing = a.swing
+  transport.swingSubdivision = subdivisionSwing(a)
+  couleur.appliquer(a)
 }
 
 /**
@@ -79,6 +95,9 @@ export function programmerMorceau(plan: Plan, synthDe: (inst: Instrument) => Syn
 class MoteurAudio {
   private pistes: Partial<Record<Instrument, Piste>> = {}
   private pret = false
+  private couleur: Couleur | null = null
+  /** Ambiance réglée sur le transport. */
+  ambiance: Ambiance = ambianceCourante()
   effetVoix: EffetVoix = 'aucun'
   /** Instant (horloge audio) du dernier démarrage programmé. */
   private debut = 0
@@ -94,9 +113,12 @@ class MoteurAudio {
     await Tone.start()
     if (this.pret) return
     const t = Tone.getTransport()
-    t.bpm.value = TEMPO
     t.timeSignature = 4
-    const mix = creerMixage()
+    const { pistes: mix, couleur } = creerMixage()
+    this.couleur = couleur
+    this.appliquerAmbiance(ambianceCourante())
+    // L'ambiance choisie dans le studio règle le tempo, le swing et la couleur du son.
+    surAmbiance((a) => this.appliquerAmbiance(a))
     for (const inst of INSTRUMENTS) {
       const { synth, canal } = mix[inst]
       const analyseur = new Tone.Meter({ normalRange: true, smoothing: 0.7 })
@@ -104,6 +126,12 @@ class MoteurAudio {
       this.pistes[inst] = { synth, canal, analyseur, partie: null, boucle: null, entree: 0 }
     }
     this.pret = true
+  }
+
+  /** Tempo, swing et couleur d'une ambiance (à l'arrêt de préférence : le tempo change aussitôt). */
+  appliquerAmbiance(a: Ambiance) {
+    this.ambiance = a
+    if (this.couleur) reglerAmbiance(Tone.getTransport(), this.couleur, a)
   }
 
   get enLecture() {
@@ -187,6 +215,7 @@ class MoteurAudio {
     this.morceau = plan
     this.morceauFini = false
     this.surFin = surFin
+    this.appliquerAmbiance(ambiance(plan.ambiance))
     const prog = programmerMorceau(plan, (inst) => this.piste(inst).synth)
     this.partiesMorceau.push(...prog.parties)
     this.evenementsMorceau.push(...prog.evenements)
@@ -321,3 +350,7 @@ brancherLecteur((): Horloge => {
   return { enLecture: true, pas, temps, mesure: Math.floor(pas / PAS_PAR_MESURE) }
 })
 brancherSourceParDefaut(moteur)
+
+// Les vrais sons (environ 1 Mo) sont téléchargés en arrière-plan, après les premiers éléments de la
+// page ; s'ils ne sont pas encore prêts au premier son, les synthés jouent en attendant.
+setTimeout(() => void chargerBanque(), 1200)

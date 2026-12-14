@@ -3,8 +3,8 @@
 // src/data/realisation.json. Les coupes tombent sur les débuts de mesure (temps forts) et toujours
 // au début d'une section. Fonction pure : le calcul de la caméra est dans cadrage.ts.
 import donnees from '../data/realisation.json'
-import { INSTRUMENTS, TEMPO, type Instrument } from '../audio/catalogue'
-import { jouentA, type Plan } from './arrangeur'
+import { INSTRUMENTS, type Instrument } from '../audio/catalogue'
+import { jouentA, secondesParMesure, type Plan } from './arrangeur'
 
 export type TypePlan = 'large' | 'gros' | 'travelling' | 'rotation' | 'plongee' | 'zoom'
 export type Transition = 'coupe' | 'glisse'
@@ -42,13 +42,11 @@ interface Bloc {
 
 const PRIORITE = donnees.priorite as Instrument[]
 const SECTIONS = donnees.sections as Record<string, Bloc[]>
-/** 4 temps par mesure (100 BPM → 2,4 s). */
-const SECONDES_PAR_MESURE = (4 * 60) / TEMPO
 const DE_GROUPE: TypePlan[] = ['large', 'travelling', 'rotation', 'plongee']
 
 export function realiser(plan: Plan, alea: () => number = Math.random): Tournage {
   const prises: Prise[] = []
-  const duree = plan.secondes / SECONDES_PAR_MESURE
+  const duree = plan.secondes / secondesParMesure(plan.tempo)
   const tous = INSTRUMENTS.filter((i) => plan.pistes[i])
   const qui = (m: number) => (m === plan.accordFinal.mesure ? plan.accordFinal.instruments : m < 0 ? [] : jouentA(plan, m))
   const deja = new Set<Instrument>()

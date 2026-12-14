@@ -1,6 +1,6 @@
 // Test du moteur audio (phase 1) dans Chromium headless.
 // Usage : npm run build && npm test
-// Vérifie : les 50 boucles sonnent (rendu hors ligne), tempo et horloge, démarrage quantifié,
+// Vérifie : les 50 boucles sonnent (rendu hors ligne), sons enregistrés chargés et équilibrés, tempo et horloge, démarrage quantifié,
 // coupure d'une piste, niveaux en temps réel, effets de voix, absence d'erreur.
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
@@ -31,23 +31,222 @@ try {
 
   console.log('Catalogue et rendu hors ligne')
   const ids = await page.evaluate(() => window.__studio.catalogue.BOUCLES.map((b) => b.id))
-  verifier(ids.length === 50, `50 boucles au catalogue (${ids.length})`)
+  const nbAmbiances = await page.evaluate(() => window.__studio.styles.AMBIANCES.length)
+  verifier(ids.length === 50 * nbAmbiances, `${50 * nbAmbiances} boucles au catalogue, 50 par ambiance (${ids.length} pour ${nbAmbiances} ambiances)`)
+  verifier(new Set(ids).size === ids.length, 'identifiants de boucles uniques')
   const parInstrument = await page.evaluate(() =>
-    Object.fromEntries(window.__studio.catalogue.INSTRUMENTS.map((i) => [i, window.__studio.catalogue.bouclesDe(i).length])),
+    window.__studio.styles.AMBIANCES.flatMap((a) => window.__studio.catalogue.INSTRUMENTS.map((i) => window.__studio.catalogue.bouclesDe(i, a.id).length)),
   )
-  verifier(Object.values(parInstrument).every((n) => n === 10), `10 boucles par instrument ${JSON.stringify(parInstrument)}`)
+  verifier(parInstrument.every((n) => n === 10), `10 boucles par instrument dans chaque ambiance`)
   const muettes = []
   const saturees = []
-  let duree = 0
+  // Même volume perçu pour toutes les boucles (gains de src/data/niveaux.json, `npm run niveaux`).
+  const cible = await page.evaluate(() => window.__studio.niveaux.CIBLE_LUFS)
+  const horsCible = []
   for (const id of ids) {
     const r = await page.evaluate((id) => window.__studio.rendreBoucle(id), id)
-    duree = r.secondes
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
     if (r.crete > 1.2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
+    // Chant : ±1,5 dB (souffle et vibrato ont une part de hasard, environ ±0,5 dB d'un rendu à l'autre).
+    if (Math.abs(r.lufs - cible) > (id.includes('cha-') ? 1.5 : 1)) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
   verifier(saturees.length === 0, `aucune boucle ne sature${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
-  verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
+  verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, chant ±1,5 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
+  const duree = (await page.evaluate(() => window.__studio.rendreBoucle('bat-01'))).secondes
+  verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle pop : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
+  const dureeLofi = (await page.evaluate(() => window.__studio.rendreBoucle('lf-bat-01'))).secondes
+  verifier(Math.abs(dureeLofi - (4 * 4 * 60) / 76 - 0.5) < 0.05, `une boucle lo-fi suit son tempo : 4 mesures à 76 BPM (+0,5 s) → ${dureeLofi.toFixed(2)} s`)
+
+  console.log('Styles et harmonie')
+  const harmonie = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const notes = (id) => motifs.evenements(catalogue.boucle(id)).map((e) => e.notes.join('+'))
+    return {
+      // « R-----..3-----a- » sur Fmaj9 | Em7 | Dm9 | Cmaj9 : fondamentale, tierce, note de passage.
+      basseLofi: notes('lf-bas-02'),
+      // Accord de 4 notes (neuvième) et fondamentale à la main gauche du piano.
+      pianoBoomBap: notes('bb-pia-01')[0],
+      sons: [catalogue.boucle('fk-gui-02'), catalogue.boucle('lf-pia-01'), catalogue.boucle('bb-bat-01')].map((b) => motifs.evenements(b)[0].son),
+    }
+  })
+  verifier(harmonie.basseLofi.join(' ') === 'F1 A1 D#1 E1 G1 C#2 D2 F2 B1 C2 E2 E1', `basse : tierces justes et notes de passage vers l'accord suivant (${harmonie.basseLofi.join(' ')})`)
+  verifier(harmonie.pianoBoomBap === 'A2+G3+B3+C4+E4', `accords enrichis (Am9 au piano : ${harmonie.pianoBoomBap})`)
+  verifier(harmonie.sons.join(' ') === 'muet rhodes poussiere', `sons par défaut de l'ambiance : guitare funk étouffée, Rhodes lo-fi, batterie boom bap (${harmonie.sons.join(' ')})`)
+
+  console.log('Rap : roulements, basse 808, ad-libs')
+  const rap = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    const charleston = ev('rt-bat-04').filter((e) => e.notes[0] === 'hihat' && e.pas < 16)
+    const basse = ev('rt-bas-03').filter((e) => e.pas < 16)
+    const chant = ev('rt-cha-01').filter((e) => e.notes[0] === 'adlib')
+    return {
+      roulements: charleston.filter((e) => e.repete === 3).map((e) => e.pas),
+      basse: basse.map((e) => e.notes[0] + (e.glisse ? '~' : '')),
+      sons: [...new Set(ev('rt-bas-01').map((e) => e.son)), ...new Set(ev('rt-bat-01').map((e) => e.son))],
+      adlibs: chant.map((e) => `${Math.floor(e.pas / 16) + 1}:${e.son}`),
+    }
+  })
+  verifier(rap.roulements.join(',') === '6,7,14,15', `charleston trap : roulements en triolet aux pas ${rap.roulements.join(', ')}`)
+  verifier(rap.basse.join(' ') === 'A1 A2~ A1~', `808 : la fondamentale, puis glissé à l'octave et retour (${rap.basse.join(' ')})`)
+  verifier(rap.sons.join(' ') === '808 trap', `sons par défaut du rap : basse 808, kit trap (${rap.sons.join(' ')})`)
+  verifier(rap.adlibs.join(' ') === '2:ayy 4:yeah', `ad-libs du rappeur entre les phrases (${rap.adlibs.join(', ')})`)
+
+  console.log('Soul : cuivres et orgue')
+  const soul = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    return {
+      basse: ev('so-bas-01').map((e) => e.notes[0]),
+      section: ev('so-gui-01')[0].notes.join('+'),
+      riff: ev('so-gui-04').slice(0, 4).map((e) => e.notes[0]),
+      sons: [ev('so-gui-01')[0].son, ev('so-pia-01')[0].son, ev('so-gui-07')[0].son, ev('so-pia-05')[0].son],
+    }
+  })
+  verifier(soul.basse.join(' ') === 'C2 G2 G#1 A1 E2 C#2 D2 A2 F#1 G1 D2 B1', `basse soul : fondamentale, quinte et note d'approche chromatique (${soul.basse.join(' ')})`)
+  verifier(soul.section === 'G3+B3+C4+E4', `section de cuivres : Cmaj7 à quatre voix (${soul.section})`)
+  verifier(soul.riff.join(' ') === 'G4 B4 C5 E5', `riff de trompette à l'octave (${soul.riff.join(' ')})`)
+  verifier(soul.sons.join(' ') === 'cuivres orgue clair piano', `sons de la soul : trompette et orgue par défaut, guitare et piano sur quelques boucles (${soul.sons.join(' ')})`)
+
+  console.log('House : charleston ouvert, basse et synthé')
+  const house = await page.evaluate(() => {
+    const { motifs, catalogue } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    return {
+      ouverts: ev('ho-bat-01').filter((e) => e.ouvert && e.pas < 16).map((e) => e.pas),
+      grosseCaisse: ev('ho-bat-01').filter((e) => e.notes[0] === 'kick' && e.pas < 16).map((e) => e.pas),
+      basse: ev('ho-bas-01').filter((e) => e.pas < 32).map((e) => `${e.pas}:${e.notes[0]}`),
+      filtre: ev('ho-pia-03').map((e) => e.filtre),
+      sansBalayage: ev('ho-pia-01').every((e) => e.filtre === undefined),
+      sons: [ev('ho-bat-01')[0].son, ev('ho-bas-01')[0].son, ev('ho-gui-01')[0].son, ev('ho-pia-01')[0].son, ev('ho-pia-05')[0].son],
+    }
+  })
+  verifier(house.grosseCaisse.join(',') === '0,4,8,12' && house.ouverts.join(',') === '2,6,10,14', `house : grosse caisse sur les quatre temps (${house.grosseCaisse}), charleston ouvert sur les contretemps (${house.ouverts})`)
+  verifier(house.basse.join(' ') === '2:A1 6:A1 10:A1 14:A1 18:D2 22:D2 26:D2 30:D2', `basse synthé en contretemps (${house.basse.join(' ')})`)
+  verifier(house.filtre.join(' ') === '0 0.254 0.508 0.762' && house.sansBalayage, `balayage : le filtre du synthé s'ouvre de mesure en mesure (${house.filtre.join(' → ')})`)
+  verifier(house.sons.join(' ') === 'house synthe muet synthe piano', `sons de la house : TR-909, basse synthé, guitare étouffée, synthé (et piano house sur quelques boucles) (${house.sons.join(' ')})`)
+  // Le balayage s'entend : le son devient plus brillant (plus de passages par zéro) de la première à la dernière mesure.
+  const brillance = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('ho-pia-03', true, true)
+    const mesure = ((r.secondes - 0.5) / 4) * r.frequence
+    const passages = (m) => {
+      let n = 0
+      for (let i = Math.floor(m * mesure) + 1; i < (m + 1) * mesure; i++) if (r.signal[i - 1] < 0 !== r.signal[i] < 0) n++
+      return n
+    }
+    return [0, 1, 2, 3].map(passages)
+  })
+  verifier(brillance[3] > brillance[0] * 2 && brillance.every((n, i) => !i || n > brillance[i - 1]), `le synthé s'éclaircit mesure après mesure (${brillance.join(' → ')} passages par zéro)`)
+
+  console.log('Blues : shuffle, boogie, notes tirées, harmonica')
+  const blues = await page.evaluate(() => {
+    const { motifs, catalogue, styles } = window.__studio
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    const a = styles.AMBIANCES.find((x) => x.id === 'blues-chicago')
+    const bend = ev('bl-gui-02')[0]
+    const harmo = ev('bl-cha-03')[0]
+    return {
+      swing: `${a.swing} ${styles.subdivisionSwing(a)}`,
+      boogie: ev('bl-bas-01').filter((e) => e.pas < 16).map((e) => e.notes[0]),
+      bend: `${bend.notes[0]} tirée de ${bend.tire}`,
+      harmonica: `${harmo.son} ${harmo.notes[0]} tirée de ${harmo.tire}`,
+      voix: ev('bl-cha-01')[0].son,
+    }
+  })
+  verifier(blues.swing === '0.5 8n', `blues : shuffle, le swing porte sur les croches (${blues.swing})`)
+  verifier(blues.boogie.join(' ') === 'A1 C#2 E2 F#2 G2 F#2 E2 C#2', `basse boogie : fondamentale, tierce, quinte, sixte, septième (${blues.boogie.join(' ')})`)
+  verifier(blues.bend === 'C#4 tirée de 1' && blues.harmonica === 'harmonica C5 tirée de 1' && blues.voix === 'ou', `note bleue tirée à la guitare (${blues.bend}), harmonica (${blues.harmonica}), voix chantée sur les autres boucles`)
+  // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
+  const shuffle = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
+    const temps = (60 / 88) * r.frequence
+    // Énergie des aigus (différence d'un échantillon au suivant), lissée, sur le 2e temps (charleston seul).
+    let meilleur = 0, position = 0
+    for (let i = Math.round(temps * 1.3); i < Math.round(temps * 1.95); i++) {
+      let e = 0
+      for (let k = 0; k < 64; k++) e += Math.abs(r.signal[i + k + 1] - r.signal[i + k])
+      if (e > meilleur) { meilleur = e; position = i }
+    }
+    return position / temps - 1
+  })
+  verifier(Math.abs(shuffle - 2 / 3) < 0.04, `shuffle : le contretemps tombe aux 2/3 du temps (${shuffle.toFixed(2)})`)
+  // Note tirée entendue : la guitare part sous le do dièse et l'atteint (départ mesuré après l'attaque du médiator, qui brouille la hauteur).
+  const tiree = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('bl-gui-02', true, true)
+    const hauteur = (t) => {
+      const debut = Math.round(t * r.frequence)
+      const x = r.signal.slice(debut, debut + Math.round(0.02 * r.frequence))
+      let meilleur = 0, retard = 0
+      for (let l = Math.round(r.frequence / 400); l <= Math.round(r.frequence / 200); l++) {
+        let s = 0
+        for (let i = 0; i + l < x.length; i++) s += x[i] * x[i + l]
+        s /= x.length - l
+        if (s > meilleur) { meilleur = s; retard = l }
+      }
+      return r.frequence / retard
+    }
+    return { debut: hauteur(0.03), fin: hauteur(0.3) }
+  })
+  verifier(tiree.fin > tiree.debut * 1.02 && Math.abs(1200 * Math.log2(tiree.fin / 277.18)) < 60, `bend : la guitare monte de ${tiree.debut.toFixed(0)} à ${tiree.fin.toFixed(0)} Hz (do dièse = 277 Hz)`)
+
+  console.log('Sons enregistrés')
+  const banque = await page.evaluate(async () => {
+    const b = await window.__studio.echantillons.chargerBanque()
+    if (!b) return null
+    const notes = (t) => Object.keys(t).length
+    const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
+    return {
+      naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), trap: kit(b.batterie.trap), scratch: b.scratch.length,
+      basse808: notes(b.basse808), adlibs: notes(b.adlibs), trompette: notes(b.trompette), trompetteTenue: notes(b.trompetteTenue), house: kit(b.batterie.house) + b.batterie.house.ouvert.length, basseSynthe: notes(b.basseSynthe),
+      basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
+    }
+  })
+  verifier(!!banque && Object.values(banque).every((n) => n > 0), `la banque de sons se charge ${JSON.stringify(banque)}`)
+  // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
+  // quand les sons enregistrés prennent le relais).
+  const ecarts = []
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05', 'bl-bat-01', 'bl-bas-01', 'bl-gui-02', 'bl-gui-03', 'bl-pia-01']) {
+    const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
+    const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
+    const db = 20 * Math.log10(e.rms / s.rms)
+    if (Math.abs(db) > 3) ecarts.push(`${id} (${db.toFixed(1)} dB)`)
+  }
+  verifier(ecarts.length === 0, `vrais sons et synthés de secours au même niveau (±3 dB)${ecarts.length ? ' — ' + ecarts.join(', ') : ''}`)
+
+  // Scratchs des platines : deux par boucle boom bap (mesures 2 et 4), audibles mais sous la batterie.
+  const scratch = await page.evaluate(async () => {
+    const { motifs, catalogue, rendreBoucle } = window.__studio
+    const ev = motifs.evenements(catalogue.boucle('bb-bat-01')).filter((e) => e.notes[0] === 'scratch')
+    const avec = await rendreBoucle('bb-bat-01', true)
+    const sans = await rendreBoucle('bb-bat-03', true)
+    return { mesures: ev.map((e) => Math.floor(e.pas / 16) + 1), avec: avec.rms, sans: sans.rms, crete: avec.crete }
+  })
+  verifier(scratch.mesures.join(',') === '2,4', `boom bap : un scratch aux mesures ${scratch.mesures.join(' et ')}`)
+  verifier(scratch.crete < 1.2, `le scratch ne sature pas (crête ${scratch.crete.toFixed(2)})`)
+
+  // Basse 808 : une seule prise transposée ; le glissé change vraiment la hauteur de la note qui sonne.
+  const glisse = await page.evaluate(async () => {
+    const r = await window.__studio.rendreBoucle('rt-bas-03', true, true)
+    const pas = 60 / 140 / 4
+    // Hauteur par autocorrélation sur une fenêtre de 80 ms (fondamentale entre 40 et 160 Hz).
+    const hauteur = (k) => {
+      const debut = Math.round((k * pas + 0.02) * r.frequence)
+      const n = Math.round(0.08 * r.frequence)
+      const x = r.signal.slice(debut, debut + n)
+      let meilleur = 0, retard = 0
+      for (let l = Math.round(r.frequence / 160); l <= Math.round(r.frequence / 40); l++) {
+        let s = 0
+        for (let i = 0; i + l < x.length; i++) s += x[i] * x[i + l]
+        s /= x.length - l
+        if (s > meilleur) { meilleur = s; retard = l }
+      }
+      return r.frequence / retard
+    }
+    return { la1: hauteur(4), la2: hauteur(10), retour: hauteur(14), crete: r.crete }
+  })
+  const juste = (f, cible) => Math.abs(1200 * Math.log2(f / cible)) < 60
+  verifier(juste(glisse.la1, 55) && juste(glisse.la2, 110) && juste(glisse.retour, 55), `808 : la1 → glissé au la2 → retour (${glisse.la1.toFixed(0)}, ${glisse.la2.toFixed(0)}, ${glisse.retour.toFixed(0)} Hz)`)
 
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
@@ -116,6 +315,68 @@ try {
   verifier(etat.entree === 0, `après un arrêt, les boucles repartent de la première mesure (entrée ${etat.entree})`)
   const n4 = await niveauxMax(1500)
   verifier(n4.batterie > 0.02 && n4.basse > 0.02, 'la reprise fait de nouveau sonner les pistes')
+
+  console.log('Changement de style')
+  const avant = await page.evaluate(() => window.__studio.useAudio.getState().pistes.basse.boucle)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('funk-70'))
+  await attendre(1500)
+  const style = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return {
+      ambiance: e.ambiance,
+      enLecture: e.enLecture,
+      tempo: Math.round(moteur.ambiance.tempo),
+      pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle),
+    }
+  })
+  verifier(style.ambiance === 'funk-70' && style.tempo === 108, `le style funk règle le tempo à 108 BPM (${style.tempo})`)
+  verifier(style.pistes.every((id) => id && id.startsWith('fk-')), `chaque musicien reste et prend une boucle funk (${style.pistes.join(', ')})`)
+  verifier(style.pistes[1] === avant.replace('bas-', 'fk-bas-'), `la boucle de même rang est reprise (${avant} → ${style.pistes[1]})`)
+  verifier(style.enLecture, 'la musique repart au nouveau tempo')
+  const n5 = await niveauxMax(2000)
+  verifier(Object.values(n5).every((v) => v > 0.02), `les 5 pistes sonnent dans le nouveau style ${JSON.stringify(Object.fromEntries(Object.entries(n5).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('rap-trap'))
+  await attendre(1500)
+  const rapLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(rapLecture.tempo === 140 && rapLecture.pistes.every((id) => id && id.startsWith('rt-')), `rap : 140 BPM, chaque musicien prend une boucle trap (${rapLecture.pistes.join(', ')})`)
+  const n6 = await niveauxMax(2500)
+  verifier(Object.values(n6).every((v) => v > 0.02), `les 5 pistes sonnent en rap ${JSON.stringify(Object.fromEntries(Object.entries(n6).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('soul-60'))
+  await attendre(1500)
+  const soulLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(soulLecture.tempo === 92 && soulLecture.pistes.every((id) => id && id.startsWith('so-')), `soul : 92 BPM, chaque musicien prend une boucle soul (${soulLecture.pistes.join(', ')})`)
+  const n7 = await niveauxMax(2500)
+  verifier(Object.values(n7).every((v) => v > 0.02), `les 5 pistes sonnent en soul ${JSON.stringify(Object.fromEntries(Object.entries(n7).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('house-club'))
+  await attendre(1500)
+  const houseLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(houseLecture.tempo === 124 && houseLecture.pistes.every((id) => id && id.startsWith('ho-')), `house : 124 BPM, chaque musicien prend une boucle house (${houseLecture.pistes.join(', ')})`)
+  const n8 = await niveauxMax(2500)
+  verifier(Object.values(n8).every((v) => v > 0.02), `les 5 pistes sonnent en house ${JSON.stringify(Object.fromEntries(Object.entries(n8).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-chicago'))
+  await attendre(1500)
+  const bluesLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(bluesLecture.tempo === 88 && bluesLecture.pistes.every((id) => id && id.startsWith('bl-')), `blues : 88 BPM, chaque musicien prend une boucle blues (${bluesLecture.pistes.join(', ')})`)
+  const n9 = await niveauxMax(2500)
+  verifier(Object.values(n9).every((v) => v > 0.02), `les 5 pistes sonnent en blues ${JSON.stringify(Object.fromEntries(Object.entries(n9).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })
   verifier(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ' : ' + erreurs.join(' | ') : ''}`)

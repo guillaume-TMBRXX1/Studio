@@ -18,3 +18,7 @@ export const SYLLABES: { id: Syllabe; nom: string }[] = [
   { id: 'la', nom: 'La' },
   { id: 'da', nom: 'Da' },
 ]
+
+/** Ad-libs du rappeur (vrais enregistrements, public/sons/adlibs/) ; numérotés de 1 à 8 dans les motifs. */
+export const ADLIBS = ['ayy', 'yep', 'what', 'lets-go', 'hold-up', 'whoot', 'turn-it-up', 'yeah'] as const
+export type Adlib = (typeof ADLIBS)[number]

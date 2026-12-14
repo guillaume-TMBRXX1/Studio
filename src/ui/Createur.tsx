@@ -1,6 +1,7 @@
 // Phases 4 et 5 : l'interface de création, puis l'écoute du morceau arrangé.
 // Phase 8 : page d'accueil (un clip de démonstration tourne derrière, un seul bouton « Créer mon clip »).
-// Parcours : couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
+// Phase 9 : choix du style et de l'ambiance (tempo, accords, sons et boucles changent avec lui).
+// Parcours : style → couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
 // → choisir sa boucle parmi 10 → écouter → générer le clip. « Surprends-moi » compose un mélange entier.
 // « Générer le clip » arrange les boucles en un morceau d'une minute (src/director/arrangeur.ts).
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -12,6 +13,8 @@ import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
+import { BIENTOT, STYLES, ambiance, nomComplet, type Ambiance } from '../audio/styles'
+import { MATERIEL_DEFAUT, NOMS_MATERIEL, materielAmbiance, materielDe } from '../director/materiel'
 import { moteurCharge, useAudio } from '../audio/etat'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
@@ -28,9 +31,15 @@ import { useMelodie } from './etatMelodie'
 import { EditeurMelodie } from './EditeurMelodie'
 import { estMaMelodie } from '../director/melodie'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
+
+/** Musiciens qui changent d'instrument dans une ambiance : « Pogo aux platines, Pixel au clavinet ». */
+const changementsScene = (a: Ambiance) =>
+  INSTRUMENTS.filter((i) => materielAmbiance(i, a) !== MATERIEL_DEFAUT[i])
+    .map((i) => `${robotDe(i).nom} ${NOMS_MATERIEL[materielAmbiance(i, a)]}`)
+    .join(', ')
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
 
 /** Bouton rond Écouter / Pause, en haut à gauche (Retour en mode morceau). */
@@ -133,6 +142,70 @@ function RangeeInstruments() {
   )
 }
 
+/** Pastille du style en cours, au-dessus des instruments : ouvre le choix du style. */
+function PastilleStyle({ ouvrir }: { ouvrir: () => void }) {
+  const id = useAudio((e) => e.ambiance)
+  return (
+    <button className="pastille-style" onClick={ouvrir} aria-label={`Style : ${nomComplet(ambiance(id))}. Changer de style`}>
+      <IconeStyle />
+      <span>{nomComplet(ambiance(id))}</span>
+      <small>{ambiance(id).tempo} BPM</small>
+    </button>
+  )
+}
+
+/** Choix du style puis de l'ambiance. Les musiciens restent sur scène et changent de boucle. */
+function PanneauStyle({ fermer }: { fermer: () => void }) {
+  const actuelle = useAudio((e) => e.ambiance)
+  const choisir = useAudio((e) => e.choisirAmbiance)
+  const a = ambiance(actuelle)
+  return (
+    <>
+      <div className="panneau-titre">
+        <div>
+          <h2>
+            Style <em>· {nomComplet(a)}</em>
+          </h2>
+          <p>
+            {a.description} · {a.tempo} BPM
+          </p>
+        </div>
+        <button className="bouton contour petit" onClick={fermer}>
+          Terminé
+        </button>
+      </div>
+      <div className="liste-styles">
+        {changementsScene(a) && <p className="scene-style">Sur scène : {changementsScene(a)}</p>}
+        {STYLES.map((st) => (
+          <div key={st.id} className="ligne-style">
+            <h3>{st.nom}</h3>
+            <div className="boucles" role="radiogroup" aria-label={`Ambiances ${st.nom}`}>
+              {st.ambiances.map((id) => (
+                <button key={id} role="radio" aria-checked={actuelle === id} className={'boucle' + (actuelle === id ? ' active' : '')} onClick={() => choisir(id)}>
+                  {actuelle === id && <span className="point" />}
+                  {ambiance(id).nom}
+                </button>
+              ))}
+            </div>
+          </div>
+        ))}
+        {BIENTOT.length > 0 && (
+          <div className="ligne-style bientot">
+            <h3>Bientôt</h3>
+            <div className="boucles">
+              {BIENTOT.map((nom) => (
+                <span key={nom} className="boucle">
+                  {nom}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
 function BoutonSurprise() {
   const appliquer = useAudio((e) => e.appliquerMelange)
   const selectionner = useStudio((e) => e.selectionner)
@@ -158,6 +231,7 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
   const { choisirBoucle, basculerCoupe, choisirEffetVoix } = useAudio.getState()
   const selectionner = useStudio((e) => e.selectionner)
   const robot = robotDe(inst)
+  const materiel = materielDe(inst, piste.boucle)
   return (
     <>
       <div className="panneau-titre">
@@ -165,7 +239,9 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
           <h2>
             {NOMS_INSTRUMENTS[inst]} <em>· {robot.nom}</em>
           </h2>
-          <p>Choisis une boucle</p>
+          <p>
+            {materiel !== MATERIEL_DEFAUT[inst] ? `${robot.nom} ${NOMS_MATERIEL[materiel]} · choisis une boucle` : 'Choisis une boucle'}
+          </p>
         </div>
         <div className="actions-musicien">
           <button className="rond petit" aria-label={piste.coupe ? 'Remettre le son' : 'Couper le son'} title={piste.coupe ? 'Remettre le son' : 'Couper le son'} aria-pressed={piste.coupe} onClick={() => basculerCoupe(inst)}>
@@ -589,6 +665,8 @@ export function Createur() {
   // Éditeur de mélodie : ouvert depuis le panneau du chant ; refermé si Mellow sort ou si le morceau démarre.
   const editeurOuvert = useMelodie((e) => e.ouvert)
   const melodieVisible = editeurOuvert && !morceau && !!pistes.chant.boucle
+  const [styleOuvert, setStyleOuvert] = useState(false)
+  const styleVisible = styleOuvert && !morceau && !melodieVisible
   useEffect(() => {
     if (editeurOuvert && (morceau || !pistes.chant.boucle)) useMelodie.getState().fermer()
   }, [editeurOuvert, morceau, pistes.chant.boucle])
@@ -620,10 +698,22 @@ export function Createur() {
           </header>
 
           <div className="bas-createur entree-douce" ref={bas}>
-            {!morceau && !melodieVisible && <RangeeInstruments />}
+            {!morceau && !melodieVisible && !styleVisible && (
+              <PastilleStyle
+                ouvrir={() => {
+                  useStudio.getState().selectionner(null)
+                  setStyleOuvert(true)
+                }}
+              />
+            )}
+            {!morceau && !melodieVisible && !styleVisible && <RangeeInstruments />}
             {melodieVisible ? (
               <section className="panneau">
                 <EditeurMelodie />
+              </section>
+            ) : styleVisible ? (
+              <section className="panneau">
+                <PanneauStyle fermer={() => setStyleOuvert(false)} />
               </section>
             ) : (
               <section className={'panneau' + (panneauMusicien === 'chant' && !morceau ? ' panneau-chant' : '')} aria-live={morceau ? undefined : 'polite'}>

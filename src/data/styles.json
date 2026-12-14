@@ -1,0 +1,570 @@
+{
+  "legende": {
+    "tempo": "battements par minute",
+    "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées) ; swingCroches : le swing porte sur les croches (shuffle du blues, en triolets)",
+    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
+    "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
+    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
+  },
+  "styles": [
+    {
+      "id": "pop",
+      "nom": "Pop",
+      "ambiances": [
+        "pop-neon"
+      ]
+    },
+    {
+      "id": "hiphop",
+      "nom": "Hip-hop",
+      "ambiances": [
+        "boom-bap"
+      ]
+    },
+    {
+      "id": "rap",
+      "nom": "Rap",
+      "ambiances": [
+        "rap-trap"
+      ]
+    },
+    {
+      "id": "soul",
+      "nom": "Soul",
+      "ambiances": [
+        "soul-60"
+      ]
+    },
+    {
+      "id": "blues",
+      "nom": "Blues",
+      "ambiances": [
+        "blues-chicago"
+      ]
+    },
+    {
+      "id": "funk",
+      "nom": "Funk",
+      "ambiances": [
+        "funk-70"
+      ]
+    },
+    {
+      "id": "lofi",
+      "nom": "Lo-fi",
+      "ambiances": [
+        "lofi-chill"
+      ]
+    },
+    {
+      "id": "house",
+      "nom": "House",
+      "ambiances": [
+        "house-club"
+      ]
+    }
+  ],
+  "bientot": [],
+  "ambiances": [
+    {
+      "id": "pop-neon",
+      "style": "pop",
+      "nom": "Néon",
+      "description": "Pop lumineuse",
+      "tempo": 100,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "Am",
+          "fondamentale": "A1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "F",
+          "fondamentale": "F1",
+          "notes": [
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "nom": "C",
+          "fondamentale": "C2",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "G",
+          "fondamentale": "G1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      }
+    },
+    {
+      "id": "boom-bap",
+      "style": "hiphop",
+      "nom": "Boom bap",
+      "description": "Beats poussiéreux, accords jazzy",
+      "tempo": 90,
+      "swing": 0.45,
+      "grille": [
+        {
+          "nom": "Am9",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "B3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Fmaj9",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "nom": "Dm9",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "poussiere",
+        "basse": "ronde",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 9000,
+        "vinyle": 0.35,
+        "bande": 0
+      },
+      "materiel": {
+        "batterie": "platines"
+      }
+    },
+    {
+      "id": "funk-70",
+      "style": "funk",
+      "nom": "Années 70",
+      "description": "Groove serré, guitare qui claque",
+      "tempo": 108,
+      "swing": 0.12,
+      "grille": [
+        {
+          "nom": "Am7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm7",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "nom": "Am7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "muet",
+        "piano": "clavinet"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "materiel": {
+        "chant": "micro-vintage"
+      }
+    },
+    {
+      "id": "lofi-chill",
+      "style": "lofi",
+      "nom": "Chill",
+      "description": "Doux, feutré, craquements de vinyle",
+      "tempo": 76,
+      "swing": 0.55,
+      "grille": [
+        {
+          "nom": "Fmaj9",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4",
+            "G4"
+          ]
+        },
+        {
+          "nom": "Em7",
+          "fondamentale": "E1",
+          "notes": [
+            "G3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm9",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Cmaj9",
+          "fondamentale": "C2",
+          "notes": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "feutre",
+        "basse": "ronde",
+        "guitare": "clair",
+        "piano": "rhodes"
+      },
+      "couleur": {
+        "filtre": 3800,
+        "vinyle": 1,
+        "bande": 1
+      },
+      "materiel": {
+        "batterie": "pads"
+      }
+    },
+    {
+      "id": "rap-trap",
+      "style": "rap",
+      "nom": "Trap",
+      "description": "Basses 808 qui glissent, charlestons rapides",
+      "tempo": 140,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "Am",
+          "fondamentale": "A1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Fmaj7",
+          "fondamentale": "F1",
+          "notes": [
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm",
+          "fondamentale": "D1",
+          "notes": [
+            "A3",
+            "D4",
+            "F4"
+          ]
+        },
+        {
+          "nom": "E",
+          "fondamentale": "E1",
+          "notes": [
+            "G#3",
+            "B3",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "trap",
+        "basse": "808",
+        "guitare": "clair",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 20000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "materiel": {
+        "batterie": "platines",
+        "basse": "boite-808",
+        "chant": "micro-main"
+      }
+    },
+    {
+      "id": "soul-60",
+      "style": "soul",
+      "nom": "Années 60",
+      "description": "Cuivres, orgue et groove chaleureux",
+      "tempo": 92,
+      "swing": 0.2,
+      "grille": [
+        {
+          "nom": "Cmaj7",
+          "fondamentale": "C2",
+          "notes": [
+            "G3",
+            "B3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Am7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm7",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "D4"
+          ]
+        },
+        {
+          "nom": "G7",
+          "fondamentale": "G1",
+          "notes": [
+            "F3",
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "cuivres",
+        "piano": "orgue"
+      },
+      "couleur": {
+        "filtre": 14000,
+        "vinyle": 0.15,
+        "bande": 0
+      },
+      "materiel": {
+        "chant": "micro-vintage"
+      }
+    },
+    {
+      "id": "house-club",
+      "style": "house",
+      "nom": "Club",
+      "description": "Quatre temps, synthés et basse qui rebondit",
+      "tempo": 124,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "Am9",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "B3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Dm9",
+          "fondamentale": "D2",
+          "notes": [
+            "F3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "Fmaj9",
+          "fondamentale": "F1",
+          "notes": [
+            "E3",
+            "G3",
+            "A3",
+            "C4"
+          ]
+        },
+        {
+          "nom": "G6",
+          "fondamentale": "G1",
+          "notes": [
+            "E3",
+            "G3",
+            "B3",
+            "D4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "house",
+        "basse": "synthe",
+        "guitare": "muet",
+        "piano": "synthe"
+      },
+      "couleur": {
+        "filtre": 18000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "materiel": {
+        "batterie": "platines"
+      }
+    },
+    {
+      "id": "blues-chicago",
+      "style": "blues",
+      "nom": "Chicago",
+      "description": "Shuffle, guitare qui pleure et harmonica",
+      "tempo": 88,
+      "swing": 0.5,
+      "swingCroches": true,
+      "grille": [
+        {
+          "nom": "A7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "A3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "D7",
+          "fondamentale": "D2",
+          "notes": [
+            "F#3",
+            "A3",
+            "C4",
+            "D4"
+          ]
+        },
+        {
+          "nom": "A7",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "A3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "E7",
+          "fondamentale": "E1",
+          "notes": [
+            "G#3",
+            "B3",
+            "D4",
+            "E4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "crunch",
+        "piano": "piano"
+      },
+      "couleur": {
+        "filtre": 11000,
+        "vinyle": 0.12,
+        "bande": 0.05
+      },
+      "materiel": {
+        "chant": "micro-vintage"
+      }
+    }
+  ]
+}

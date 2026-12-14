@@ -1,6 +1,6 @@
 // Démonstration de la page d'accueil : un morceau arrangé et réalisé à partir de boucles choisies,
 // joué en silence (horloge imposée) pour que le visiteur voie tout de suite un clip qui tourne.
-import { TEMPO, type Instrument } from '../audio/catalogue'
+import type { Instrument } from '../audio/catalogue'
 import { arranger, boucleA, type Plan } from './arrangeur'
 import { realiser, type Tournage } from './realisateur'
 import { imposerHorloge } from './horloge'
@@ -37,14 +37,14 @@ export function creerDemo(): Demo {
     morceauFini: false,
     infoPiste(inst) {
       if (!plan.pistes[inst]) return null
-      const mesure = Math.floor((t * TEMPO) / 60 / 4)
+      const mesure = Math.floor((t * plan.tempo) / 60 / 4)
       const enLecture = t < plan.secondes
       return { boucle: enLecture ? boucleA(plan, inst, mesure) : null, entree: 0, coupe: false, niveau: 0.55 }
     },
     avancer(secondes) {
       t = secondes % cycle
       d.morceauFini = t >= plan.secondes
-      imposerHorloge({ secondes: t, enLecture: t < plan.secondes })
+      imposerHorloge({ secondes: t, enLecture: t < plan.secondes, tempo: plan.tempo })
     },
     arreter() {
       imposerHorloge(null)

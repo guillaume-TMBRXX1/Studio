@@ -41,7 +41,7 @@ try {
         // 20 images avant l'instant voulu, pour que les ressorts soient dans leur état réel.
         for (let k = 20; k >= 0; k--) {
           const s = t - k / 30
-          S.imposerHorloge({ secondes: s, enLecture: true })
+          S.imposerHorloge({ secondes: s, enLecture: true, tempo: 100 })
           etat.advance(origine + s)
         }
         const { repere, PLACES } = S.config

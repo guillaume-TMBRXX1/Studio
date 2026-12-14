@@ -171,6 +171,88 @@ Une plateforme web où quelqu'un qui n'a **jamais fait de musique** compose un m
   - Chargement : écran d'attente instantané ; le moteur audio (Tone.js) est chargé après l'affichage puis préchargé en
     arrière-plan (programme initial : 380 → 307 Ko compressés).
 
+### Phase 9 — Styles musicaux (variété, richesse, harmonie)
+Objectif : un STUDIO plus riche et plus varié. L'utilisateur choisit un **style** puis une **ambiance** (sous-catégorie) ;
+tout le groupe s'adapte : tempo, groove, accords, sons, instruments et gestes des robots.
+
+- **Catalogue des styles** (`src/data/styles.json`) : hip-hop (boom bap, old school, jazzy), rap (trap, drill, cloud),
+  soul (classique, néo-soul), funk (années 70, électro-funk), blues (shuffle, lent), R'n'B (années 90, moderne),
+  disco (classique, nu-disco), lo-fi (chill, jazzy), house (deep house, French touch), pop (le style actuel).
+- **Par ambiance** : tempo, swing, une ou plusieurs grilles d'accords (accords enrichis : septièmes, neuvièmes),
+  **10 boucles par instrument**, un jeu de sons (kit de batterie, basse, claviers…), une texture éventuelle
+  (craquement de vinyle en lo-fi).
+- **Instruments selon le style** : un robot peut changer d'instrument (platines ou pad de samples pour Pogo en rap
+  et lo-fi, piano électrique ou synthé pour Pixel, basse 808 pour Brutus…), avec ses modèles 3D et ses gestes.
+- **Plus d'harmonie** : grilles propres à chaque ambiance, voicings plus riches, lignes de basse qui relient les
+  accords (notes de passage), mélodies proposées dans la gamme du style.
+- **Premier lot** : hip-hop boom bap, funk années 70, lo-fi chill (complets, pour valider la structure), puis un style
+  à la fois au rythme de la bibliothèque sonore.
+
+*Réalisé (étape 1)* : pastille « Style » au-dessus des instruments et panneau de choix (Pop · Néon, Hip-hop · Boom bap,
+Funk · Années 70, Lo-fi · Chill ; les autres styles affichés « Bientôt »). Chaque ambiance a son fichier de 50 boucles
+(`src/data/ambiances/`), son tempo (90 / 108 / 76 BPM), son swing, sa grille d'accords enrichis (Am9, Fmaj9, Dm9…), ses
+sons (batterie poussiéreuse ou feutrée, basse ronde, guitare étouffée, Rhodes, clavinet) et sa couleur sonore
+(filtre, craquement de vinyle, bande qui pleure : `src/audio/couleur.ts`). Changer de style garde les musiciens sur scène
+et leur donne la boucle de même rang ; le morceau et la vidéo suivent le tempo du style.
+*Réalisé (étape 2)* : les robots changent d'instrument avec le style (`src/director/materiel.ts`, réglé par
+ambiance dans `styles.json`). Boom bap : Pogo aux platines (il scratche sur la caisse claire, coupe au crossfader sur
+le charleston, écoute au casque). Lo-fi : Pogo au pad de samples (grosse caisse et caisse claire à gauche, charleston
+à droite, le pad frappé s'allume). Pixel joue sur un piano électrique ou un clavinet quand la boucle en a le son ;
+Mellow prend un micro vintage en funk. Au changement, le musicien fait un petit saut et le nouvel instrument sort
+de terre. Le panneau des styles annonce qui change d'instrument.
+*Réalisé (étape 3, rap)* : ambiance **Rap · Trap** (140 BPM, sans swing, grille sombre Am – Fmaj7 – Dm – E,
+50 boucles `rt-`). Basse 808 enregistrée, transposée note par note et monophonique, qui glisse à l'octave et revient
+(symboles `^` et `_` des lignes de basse) ; kit trap sec avec roulements de charleston (`r` : deux frappes dans la
+double-croche, `t` : triolet) ; ad-libs du rappeur (« ayy », « yeah », « hold up »… : ligne `adlibs` des boucles de
+chant). Sur scène : Pogo aux platines, Brutus à une boîte à rythmes 808 (il frappe la touche du pas de chaque note,
+le pas en cours défile en lumière, la molette tourne sur les glissés), Mellow rappe micro à la main (micro contre la
+bouche pendant les phrases, petit coup de la main libre sur chaque syllabe, bras levé sur chaque ad-lib).
+*Réalisé (étape 4, soul)* : ambiance **Soul · Années 60** (92 BPM, léger swing, grille Cmaj7 – Am7 – Dm7 – G7,
+50 boucles `so-`). Trompette enregistrée (notes piquées pour les coups de cuivres, notes tenues avec vibrato pour les
+phrases longues : son « cuivres » de la guitare) et orgue à tirettes de synthèse avec cabine tournante (vibrato et
+trémolo : son « orgue » du clavier). Sur scène : Nébule joue de la trompette (de trois quarts, instrument à la bouche
+sur les notes et baissé dans les silences, pistons qui s'enfoncent, pavillon relevé sur les notes tenues), Pixel passe
+à un orgue en bois dont le haut-parleur tourne plus vite quand la musique s'anime, Mellow chante au micro vintage.
+*Réalisé (étape 5, house)* : ambiance **House · Club** (124 BPM, droit, grille Am9 – Dm9 – Fmaj9 – G6, 50 boucles
+`ho-`). Kit TR-909 enregistré avec charleston ouvert sur les contretemps (symbole `h` des motifs ; le charleston
+fermé suivant le coupe), basse synthé enregistrée (son « synthe »), synthé analogique de Pixel (dents de scie
+désaccordées, filtre résonant, chorus : son « synthe » du clavier) ; une boucle peut avoir un **balayage**
+(`"balayage": true`) : le filtre s'ouvre de mesure en mesure. Quelques boucles gardent un piano house. Sur scène :
+Pogo mixe aux platines, Pixel passe à un synthé noir (potentiomètres, écran, module latéral) et tourne le gros
+bouton du filtre de la main gauche pendant les balayages.
+*Réalisé (étape 6, blues)* : ambiance **Blues · Chicago** (88 BPM, grille A7 – D7 – A7 – E7, 50 boucles `bl-`).
+Shuffle en triolets : le swing porte sur les croches (`"swingCroches": true` dans `styles.json`). Basse boogie
+(nouveau symbole `6`, la sixte), notes bleues tirées à la guitare (symbole `b` des arpèges : la tierce mineure
+qui monte jusqu'à la tierce majeure, sur les vrais sons comme en synthèse), piano boogie-woogie, orgue et piano
+électrique. Harmonica de synthèse (anche, mains en coupe, souffle) sur les boucles de chant `"harmonica": true`,
+avec notes tirées (`A4~`). Pas de nouveaux enregistrements : aucun pack disponible ne contient d'harmonica.
+Sur scène : Pogo retrouve sa batterie, Nébule pousse la corde et penche la tête sur chaque bend, Mellow chante
+au micro vintage ou passe à l'harmonica (sur un support autour du cou, mains en coupe devant la bouche, la main
+gauche qui s'ouvre et se ferme sur les notes longues).
+*Fin de la phase* : on s'arrête à ces huit ambiances (pop, hip-hop, lo-fi, funk, rap, soul, house, blues).
+Le R'n'B et le disco ne seront pas faits ; la ligne « Bientôt » du studio disparaît quand sa liste est vide.
+
+### Phase 10 — Un son plus humain (en cours)
+Objectif : des boucles plus lisses, plus naturelles, plus « humaines », et plus variées. Le moteur joue
+aujourd'hui des partitions exactes (au pas de double-croche près, mêmes nuances à chaque tour) : c'est ce qui
+sonne encore « robotique ».
+
+*Réalisé (étape 1, audit et égalisation des niveaux)* : chaque boucle des 8 ambiances est rendue avec les vrais
+sons et mesurée en volume perçu (sonie en LUFS, norme EBU R128 : silences exclus, graves extrêmes moins comptés).
+Constat : basse environ 9 dB au-dessus des autres instruments (sauf en house, 3 dB en dessous), boucles de chant
+écartées jusqu'à 17 dB dans un même style. Désormais, chaque boucle a son gain (`src/data/niveaux.json`), appliqué
+après l'instrument (le grain des saturations ne change pas), et toutes sonnent à −20 LUFS ; les volumes de départ
+des pistes sont tous à 0 dB. Rapport complet : `sons/AUDIT-NIVEAUX.md`. Après chaque ajout de sons ou de boucles :
+`npm run build && npm run niveaux && npm run build` (le test audio vérifie chaque boucle à ±1 dB).
+
+*À venir* :
+- **Humanisation** : petits décalages de temps (en avance, en retard, selon l'instrument et le style), nuances
+  qui varient d'un tour à l'autre, notes fantômes, accents sur les temps forts.
+- **Fluidité** : attaques et relâchés plus doux, legato des lignes de basse et de chant, enchaînement des notes
+  transposées (moins d'écart de timbre entre deux prises).
+- **Variété** : variations automatiques des boucles au fil des tours (fills de batterie, renversements d'accords,
+  réponses), plus de prises par note (round robin) à mesure que la bibliothèque s'enrichit.
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)
@@ -181,6 +263,22 @@ Sources possibles :
 - **Bibliothèques gratuites** : par exemple Freesound, en filtrant sur la licence **CC0** (libre, sans attribution) pour éviter tout problème quand les clips sont publiés. Les autres licences demandent une attribution ou interdisent l'usage commercial.
 - **Génération IA** : possible, mais il faut vérifier les conditions de l'outil utilisé. Les offres gratuites n'autorisent souvent pas l'usage commercial.
 - **Boucles composées en code** (Tone.js) : utiles pour le prototype, à remplacer ensuite.
+
+*Réalisé (bibliothèque sonore, premier lot)* : plutôt que des boucles enregistrées, le moteur rejoue les partitions
+avec de **vraies notes isolées** (CC0, Freesound) : batterie acoustique, basse au médiator, guitare, piano droit.
+Les packs complets sont gardés dans une release GitHub en brouillon (`sons-bruts-1`) ; les sons retenus, en qualité
+d'origine, sont dans `sons/` (avec `credits.md` et un `LISEZMOI.md` par instrument : utilisé, réserve, écarté), et
+leur version légère (≈ 1 Mo de MP3) dans `public/sons/`. Préparation : `scripts/preparer-sons.py`. Chargement en
+arrière-plan (`src/audio/echantillons.ts`) ; le synthé joue en attendant, au même volume. Le chant reste synthétisé
+tant qu'aucun pack de voix n'est disponible.
+
+*Réalisé (deuxième lot, release `sons-bruts-2`)* : 36 packs analysés (tous CC0). Retenus et intégrés : un kit
+boom bap et un kit lo-fi (sons « vinyle », charleston old school), des scratchs (joués aux mesures 2 et 4 des
+boucles boom bap, quand Pogo scratche), une contrebasse (son « ronde » du boom bap et du lo-fi), une Stratocaster
+funk claire et étouffée ; puis pour le rap, un kit trap (909, claps et charlestons très courts), une basse 808
+(hauteur mesurée, stable sur 8 s) et huit ad-libs de voix. En réserve pour les prochains styles : TR-909 et
+CR-5000 (house, disco), percussions (funk, soul), trompette (cuivres), autres interjections de voix.
+Préparation : `scripts/preparer-sons-2.py`.
 
 ---
 

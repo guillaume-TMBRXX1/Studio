@@ -164,3 +164,14 @@ export function IconeGomme() {
     </svg>
   )
 }
+
+/** Style musical : un disque vinyle. */
+export function IconeStyle() {
+  return (
+    <svg viewBox="0 0 24 24" {...trait}>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="2.2" />
+      <path d="M12 6.2a5.8 5.8 0 015.8 5.8" />
+    </svg>
+  )
+}

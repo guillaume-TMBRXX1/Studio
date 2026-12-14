@@ -2,7 +2,7 @@
 // (intro → couplet → refrain → break → refrain final → fin) et dit, mesure par mesure, qui joue.
 // Fonction pure : aucune dépendance au moteur audio.
 import donnees from '../data/arrangement.json'
-import { INSTRUMENTS, TEMPO, type Instrument } from '../audio/catalogue'
+import { INSTRUMENTS, ambianceDe, type Instrument } from '../audio/catalogue'
 
 export type Role =
   | 'solo-harmonie'
@@ -40,10 +40,15 @@ export interface Plan {
   mesures: number
   /** Durée totale en secondes, résonance de la fin comprise. */
   secondes: number
+  /** Ambiance du morceau (celle de ses boucles) et son tempo. */
+  ambiance: string
+  tempo: number
 }
 
 const HARMONIE: Instrument[] = ['piano', 'guitare']
-const SECONDES_PAR_MESURE = (4 * 60) / TEMPO
+
+/** Durée d'une mesure (4 temps) au tempo donné. */
+export const secondesParMesure = (tempo: number) => (4 * 60) / tempo
 
 /**
  * Construit le plan. `boucles` : la boucle choisie pour chaque instrument (null = absent).
@@ -121,7 +126,17 @@ export function arranger(boucles: Partial<Record<Instrument, string | null>>, al
     }
     pistes[inst] = { boucle: boucles[inst]!, segments }
   }
-  return { sections, pistes, accordFinal, mesures: mesure, secondes: mesure * SECONDES_PAR_MESURE + donnees.resonanceFinale }
+  // Toutes les boucles d'un morceau sont de la même ambiance : la première donne le tempo.
+  const amb = ambianceDe(boucles[presents[0]]!)
+  return {
+    sections,
+    pistes,
+    accordFinal,
+    mesures: mesure,
+    secondes: mesure * secondesParMesure(amb.tempo) + donnees.resonanceFinale,
+    ambiance: amb.id,
+    tempo: amb.tempo,
+  }
 }
 
 /** Section en cours à une mesure donnée. */
