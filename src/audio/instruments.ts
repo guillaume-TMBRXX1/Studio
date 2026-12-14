@@ -34,12 +34,15 @@ function roulement(ev: Evenement, t: number, d: number, frapper: (t: number, v: 
 
 function batterie(): SynthPiste {
   // Gain réduit : grosse caisse et caisse claire tombent souvent ensemble (crête > 1 sinon).
+  // Les vrais kits passent aussi par cette sortie (avecEchantillons).
   const sortie = new Tone.Gain(0.5)
-  const kick = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 6, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.1 } }).connect(sortie)
-  const filtreCaisse = new Tone.Filter(1400, 'highpass').connect(sortie)
+  // Kit de synthèse un peu relevé : même volume que les vrais kits (±3 dB selon le style ; test audio).
+  const kit = new Tone.Gain(1.12).connect(sortie)
+  const kick = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 6, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.1 } }).connect(kit)
+  const filtreCaisse = new Tone.Filter(1400, 'highpass').connect(kit)
   const caisse = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.17, sustain: 0 }, volume: -6 }).connect(filtreCaisse)
-  const corps = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0 }, volume: -10 }).connect(sortie)
-  const filtreCharley = new Tone.Filter(8000, 'highpass').connect(sortie)
+  const corps = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0 }, volume: -10 }).connect(kit)
+  const filtreCharley = new Tone.Filter(8000, 'highpass').connect(kit)
   const charley = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.045, sustain: 0 }, volume: -12 }).connect(filtreCharley)
   // Charleston ouvert (house) : le même bruit, qui sonne plus longtemps.
   const ouvert = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.002, decay: 0.32, sustain: 0 }, volume: -15 }).connect(filtreCharley)
@@ -57,7 +60,7 @@ function batterie(): SynthPiste {
         else charley.triggerAttackRelease('64n', tk, vk)
       })
     },
-    liberer: () => [kick, caisse, corps, charley, ouvert, filtreCaisse, filtreCharley, sortie].forEach((n) => n.dispose()),
+    liberer: () => [kick, caisse, corps, charley, ouvert, filtreCaisse, filtreCharley, kit, sortie].forEach((n) => n.dispose()),
   }
 }
 

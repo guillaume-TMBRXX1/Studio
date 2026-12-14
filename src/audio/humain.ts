@@ -21,6 +21,13 @@ export const DECALAGE_BASE: number = donnees.decalageBase
 const ACCENTS_CHARLESTON: number[] = donnees.accentsCharleston
 const PAS_FANTOMES: number[] = donnees.fantomes.pas
 const [FANTOME_MIN, FANTOME_MAX] = donnees.fantomes.velocite
+const FORCE_MAX: number = donnees.forceMax
+
+let actif = true
+/** Active ou coupe l'humanisation (comparaisons à l'oreille et tests) : coupée, la partition est jouée telle quelle. */
+export function imposerHumain(oui: boolean) {
+  actif = oui
+}
 
 /** Petit générateur pseudo-aléatoire (mulberry32), à partir d'un texte (boucle, note, tour). */
 export function hasard(graine: string) {
@@ -66,6 +73,7 @@ export function fantomesPossibles(b: Boucle, ev: Evenement[]): Evenement[] {
  * aux forces humanisées ; null si la note ne sonne pas à ce tour (note fantôme).
  */
 export function humaniser(b: Boucle, ev: Evenement, rang: number, tour: number): { decalage: number; ev: Evenement } | null {
+  if (!actif) return ev.fantome ? null : { decalage: 0, ev }
   const toucher = ambianceDe(b).toucher
   const r = INSTRUMENTS[b.instrument]
   const alea = hasard(`${b.id}|${rang}|${tour}`)
@@ -87,7 +95,8 @@ export function humaniser(b: Boucle, ev: Evenement, rang: number, tour: number):
   }
   // Le décalage ne descend jamais sous 0 : le flou reste centré sur DECALAGE_BASE + retard.
   const decalage = Math.max(0, DECALAGE_BASE + retard + r.flou * toucher.flou * cloche(alea))
-  const joue: Evenement = { ...ev, velocite: ev.velocite * force * ampleur }
+  // Jamais plus de 20 % au-dessus de la partition : un batteur ne frappe pas beaucoup plus fort par hasard.
+  const joue: Evenement = { ...ev, velocite: ev.velocite * Math.min(FORCE_MAX, force * ampleur) }
   if (ev.notes.length > 1) {
     if (b.instrument === 'guitare' && r.gratte) {
       // Coup de médiator vers le bas sur les temps, vers le haut ailleurs (cordes aiguës d'abord), à une
