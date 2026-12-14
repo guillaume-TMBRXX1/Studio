@@ -244,6 +244,9 @@ Constat : basse environ 9 dB au-dessus des autres instruments (sauf en house, 3 
 après l'instrument (le grain des saturations ne change pas), et toutes sonnent à −20 LUFS ; les volumes de départ
 des pistes sont tous à 0 dB. Rapport complet : `sons/AUDIT-NIVEAUX.md`. Après chaque ajout de sons ou de boucles :
 `npm run build && npm run niveaux && npm run build` (le test audio vérifie chaque boucle à ±1 dB).
+L'audit a aussi révélé que le limiteur du mixage laissait passer les attaques de batterie au-dessus de 0 dB
+(crêtes jusqu'à 1,3, donc écrêtage à l'écoute et dans l'export) : il est remplacé par un vrai limiteur
+(genou franc, −2 dB) suivi d'une sécurité douce ; le test audio vérifie le mélange complet de chaque style.
 
 *À venir* :
 - **Humanisation** : petits décalages de temps (en avance, en retard, selon l'instrument et le style), nuances

@@ -43,15 +43,32 @@ try {
   // Même volume perçu pour toutes les boucles (gains de src/data/niveaux.json, `npm run niveaux`).
   const cible = await page.evaluate(() => window.__studio.niveaux.CIBLE_LUFS)
   const horsCible = []
+  const cretes = {}
   for (const id of ids) {
     const r = await page.evaluate((id) => window.__studio.rendreBoucle(id), id)
+    cretes[id] = r.crete
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
-    if (r.crete > 1.2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
+    // Boucle seule, avant le mixage : ses crêtes peuvent dépasser 1 (le son reste en nombres décimaux
+    // jusqu'au limiteur), mais pas de plus de 6 dB.
+    if (r.crete > 2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
     // Chant : ±1,5 dB (souffle et vibrato ont une part de hasard, environ ±0,5 dB d'un rendu à l'autre).
     if (Math.abs(r.lufs - cible) > (id.includes('cha-') ? 1.5 : 1)) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
-  verifier(saturees.length === 0, `aucune boucle ne sature${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
+  verifier(saturees.length === 0, `aucune boucle ne dépasse +6 dB avant le mixage${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
+  // Mixage complet (les 5 instruments, compresseur, limiteur) : jamais d'écrêtage, dans aucun style.
+  // Dans chaque ambiance, la boucle la plus crête de chaque instrument.
+  const melanges = await page.evaluate(async (cretes) => {
+    const { catalogue, styles, rendreMelange } = window.__studio
+    const res = []
+    for (const a of styles.AMBIANCES) {
+      const ids = catalogue.INSTRUMENTS.map((i) => catalogue.bouclesDe(i, a.id).map((b) => b.id).reduce((x, y) => (cretes[y] > cretes[x] ? y : x)))
+      res.push({ ambiance: a.id, ...(await rendreMelange(ids)) })
+    }
+    return res
+  }, cretes)
+  const ecretes = melanges.filter((m) => m.crete >= 1)
+  verifier(ecretes.length === 0, `mixage complet sans écrêtage dans chaque style (crête max ${Math.max(...melanges.map((m) => m.crete)).toFixed(2)})${ecretes.length ? ' — ' + ecretes.map((m) => `${m.ambiance} ${m.crete.toFixed(2)}`).join(', ') : ''}`)
   verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, chant ±1,5 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
   const duree = (await page.evaluate(() => window.__studio.rendreBoucle('bat-01'))).secondes
   verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle pop : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
