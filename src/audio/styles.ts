@@ -28,6 +28,12 @@ export interface Ambiance {
   couleur: { filtre: number; vinyle: number; bande: number }
   /** Instrument tenu sur scène quand il change avec le style (platines, pad de samples, micro vintage…). */
   materiel?: Partial<Record<Instrument, string>>
+  /**
+   * Toucher des musiciens (humain.ts) : flou et nuance multiplient l'imprécision de placement et de force
+   * (0,3 = boîte à rythmes, 1,5 = très relâché) ; retardCaisse (s) = caisse claire jouée derrière le temps ;
+   * fantomes = probabilité de chaque note fantôme de caisse claire, à chaque tour de boucle.
+   */
+  toucher: { flou: number; nuance: number; retardCaisse: number; fantomes: number }
 }
 
 export interface Style {

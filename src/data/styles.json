@@ -121,6 +121,12 @@
         "filtre": 20000,
         "vinyle": 0,
         "bande": 0
+      },
+      "toucher": {
+        "flou": 1,
+        "nuance": 1,
+        "retardCaisse": 0.004,
+        "fantomes": 0.1
       }
     },
     {
@@ -185,6 +191,12 @@
       },
       "materiel": {
         "batterie": "platines"
+      },
+      "toucher": {
+        "flou": 1.2,
+        "nuance": 1.1,
+        "retardCaisse": 0.016,
+        "fantomes": 0.3
       }
     },
     {
@@ -245,6 +257,12 @@
       },
       "materiel": {
         "chant": "micro-vintage"
+      },
+      "toucher": {
+        "flou": 0.8,
+        "nuance": 1.1,
+        "retardCaisse": 0,
+        "fantomes": 0.45
       }
     },
     {
@@ -309,6 +327,12 @@
       },
       "materiel": {
         "batterie": "pads"
+      },
+      "toucher": {
+        "flou": 1.5,
+        "nuance": 1.2,
+        "retardCaisse": 0.02,
+        "fantomes": 0.2
       }
     },
     {
@@ -371,6 +395,12 @@
         "batterie": "platines",
         "basse": "boite-808",
         "chant": "micro-main"
+      },
+      "toucher": {
+        "flou": 0.3,
+        "nuance": 0.6,
+        "retardCaisse": 0,
+        "fantomes": 0
       }
     },
     {
@@ -435,6 +465,12 @@
       },
       "materiel": {
         "chant": "micro-vintage"
+      },
+      "toucher": {
+        "flou": 1.1,
+        "nuance": 1.1,
+        "retardCaisse": 0.01,
+        "fantomes": 0.3
       }
     },
     {
@@ -499,6 +535,12 @@
       },
       "materiel": {
         "batterie": "platines"
+      },
+      "toucher": {
+        "flou": 0.3,
+        "nuance": 0.5,
+        "retardCaisse": 0,
+        "fantomes": 0
       }
     },
     {
@@ -564,6 +606,12 @@
       },
       "materiel": {
         "chant": "micro-vintage"
+      },
+      "toucher": {
+        "flou": 1.2,
+        "nuance": 1.1,
+        "retardCaisse": 0.008,
+        "fantomes": 0.25
       }
     }
   ]

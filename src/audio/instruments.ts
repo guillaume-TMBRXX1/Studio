@@ -34,12 +34,15 @@ function roulement(ev: Evenement, t: number, d: number, frapper: (t: number, v: 
 
 function batterie(): SynthPiste {
   // Gain réduit : grosse caisse et caisse claire tombent souvent ensemble (crête > 1 sinon).
+  // Les vrais kits passent aussi par cette sortie (avecEchantillons).
   const sortie = new Tone.Gain(0.5)
-  const kick = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 6, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.1 } }).connect(sortie)
-  const filtreCaisse = new Tone.Filter(1400, 'highpass').connect(sortie)
+  // Kit de synthèse un peu relevé : même volume que les vrais kits (±3 dB selon le style ; test audio).
+  const kit = new Tone.Gain(1.12).connect(sortie)
+  const kick = new Tone.MembraneSynth({ pitchDecay: 0.05, octaves: 6, envelope: { attack: 0.001, decay: 0.38, sustain: 0, release: 0.1 } }).connect(kit)
+  const filtreCaisse = new Tone.Filter(1400, 'highpass').connect(kit)
   const caisse = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.17, sustain: 0 }, volume: -6 }).connect(filtreCaisse)
-  const corps = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0 }, volume: -10 }).connect(sortie)
-  const filtreCharley = new Tone.Filter(8000, 'highpass').connect(sortie)
+  const corps = new Tone.MembraneSynth({ pitchDecay: 0.02, octaves: 2, envelope: { attack: 0.001, decay: 0.12, sustain: 0 }, volume: -10 }).connect(kit)
+  const filtreCharley = new Tone.Filter(8000, 'highpass').connect(kit)
   const charley = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.001, decay: 0.045, sustain: 0 }, volume: -12 }).connect(filtreCharley)
   // Charleston ouvert (house) : le même bruit, qui sonne plus longtemps.
   const ouvert = new Tone.NoiseSynth({ noise: { type: 'white' }, envelope: { attack: 0.002, decay: 0.32, sustain: 0 }, volume: -15 }).connect(filtreCharley)
@@ -57,7 +60,7 @@ function batterie(): SynthPiste {
         else charley.triggerAttackRelease('64n', tk, vk)
       })
     },
-    liberer: () => [kick, caisse, corps, charley, ouvert, filtreCaisse, filtreCharley, sortie].forEach((n) => n.dispose()),
+    liberer: () => [kick, caisse, corps, charley, ouvert, filtreCaisse, filtreCharley, kit, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -136,7 +139,7 @@ function guitare(): SynthPiste {
       const s = ev.son === 'crunch' ? crunch : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
+      parNote(ev, t, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, duree, tn, v), 0.012)
     },
     liberer: () => [clair, crunch, tireeClair, tireeCrunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
   }
@@ -255,11 +258,11 @@ function piano(): SynthPiste {
     sortie,
     jouer: (ev, t, d) => {
       const v = ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1)
-      if (ev.son === 'rhodes') ep.synth.triggerAttackRelease(ev.notes, d, t, v)
+      if (ev.son === 'rhodes') parNote(ev, t, v, (n, tn, vn) => ep.synth.triggerAttackRelease(n, d, tn, vn))
       else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
       else if (ev.son === 'orgue') org.synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
       else if (ev.son === 'synthe') syn.jouer(ev, t, d, v)
-      else ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, v))
+      else parNote(ev, t, v, (n, tn, vn) => synth.triggerAttackRelease(n, d, tn, vn))
     },
     liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
   }
@@ -281,12 +284,43 @@ const SYLLABES_VOIX: Record<Syllabe, { voyelle: 'a' | 'u'; consonne?: Formants; 
   da: { voyelle: 'a', consonne: [[300, 1], [1700, 0.4], [2600, 0.2]], glisse: 0.035, attaque: 0.008 },
 }
 
+/**
+ * Réponse d'une grande salle (réverbération de la voix) : un souffle stéréo qui s'éteint en `duree`
+ * secondes, comme celui de Tone.Reverb, mais tiré d'un hasard fixe : la salle est la même à chaque
+ * visite, à l'écoute comme dans l'export (Tone.Reverb en tire une nouvelle à chaque fois, et son
+ * volume variait d'environ ±1 dB d'une voix à l'autre).
+ */
+const salles = new Map<number, AudioBuffer>()
+function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
+  if (salles.has(frequence)) return salles.get(frequence)!
+  const n = Math.round((duree + predelai) * frequence)
+  const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
+  // Même enveloppe que Tone.Reverb : silence, puis décroissance exponentielle, et fin linéaire vers 0.
+  const constante = Math.log(duree + 1) / Math.log(200)
+  for (let c = 0; c < 2; c++) {
+    const d = tampon.getChannelData(c)
+    let graine = 12345 + c * 999
+    for (let i = 0; i < n; i++) {
+      const t = i / frequence - predelai
+      if (t < 0) continue
+      graine = (graine * 1103515245 + 12345) & 0x7fffffff
+      let env = Math.exp(-t / constante)
+      if (t > duree * 0.9) env *= Math.max(0, (duree - t) / (duree * 0.1))
+      d[i] = ((graine / 0x7fffffff) * 2 - 1) * env
+    }
+  }
+  salles.set(frequence, tampon)
+  return tampon
+}
+
 /** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
-  // Effets, du premier au dernier : hauteur → robot → écho → cathédrale.
-  const reverb = new Tone.Reverb({ decay: 7, preDelay: 0.03, wet: 0.12 }).connect(sortie)
-  const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(reverb)
+  // Effets, du premier au dernier : hauteur → robot → écho → cathédrale (réverbération, 12 % ; 60 % en cathédrale).
+  const reverb = new Tone.CrossFade(0.12).connect(sortie)
+  const salle = new Tone.Convolver(new Tone.ToneAudioBuffer(reponseSalle(Tone.getContext().sampleRate))).connect(reverb.b)
+  const entreeReverb = new Tone.Gain(1).fan(reverb.a, salle)
+  const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(entreeReverb)
   const robot = new Tone.BitCrusher({ bits: 5 }).connect(echo)
   robot.wet.value = 0
   const hauteur = new Tone.PitchShift({ pitch: 0, wet: 0 }).connect(robot)
@@ -351,15 +385,15 @@ function chant(): SynthPiste {
       voix.envelope.attack = s.attaque
       voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite)
     },
-    pret: reverb.ready,
+    pret: Promise.resolve(),
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
       hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)
       robot.wet.rampTo(e === 'robot' ? 1 : 0, 0.05)
       echo.wet.rampTo(e === 'echo' ? 0.45 : 0, 0.05)
-      reverb.wet.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
+      reverb.fade.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
     },
-    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, reverb, sortie].forEach((n) => n.dispose()),
+    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, entreeReverb, salle, reverb, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -454,6 +488,14 @@ const NIVEAU_CONTREBASSE = 3.2
 const NIVEAU_TRAP = 0.5
 const NIVEAU_808 = 0.92
 /** Durée d'une note tirée (bend) : le temps de monter jusqu'à la note (secondes). */
+/**
+ * Joue les notes d'un accord une à une, avec le décalage et la force de chaque note donnés par
+ * l'humanisation (cordes grattées, accord roulé) ; sinon `ecart` secondes entre deux notes.
+ */
+function parNote(ev: Evenement, t: number, v: number, jouer: (note: string, t: number, v: number) => void, ecart = 0) {
+  ev.notes.forEach((n, i) => jouer(n, t + (ev.decalages?.[i] ?? i * ecart), v * (ev.poids?.[i] ?? 1)))
+}
+
 const TIRE = 0.18
 /** Harmonica (volume en dB, au niveau de la voix chantée). */
 const NIVEAU_HARMONICA = 2
@@ -597,7 +639,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, v))
+      parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, duree, tn, vn), 0.012)
     },
     liberer: () => [clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
@@ -611,7 +653,7 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
     jouer: (ev, t, d) => {
       // Pas d'échantillons de Rhodes, de clavinet, d'orgue ni de synthé : le synthé (de secours) les joue.
       if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
-      else s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1))
+      else parNote(ev, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, d, tn, v))
     },
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
   }

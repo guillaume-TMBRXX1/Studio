@@ -1,7 +1,8 @@
 // Moteur audio : 5 pistes calées sur une horloge commune (Tone.Transport, 100 BPM, 4/4).
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
-import { INSTRUMENTS, MESURES, boucle, type Instrument } from './catalogue'
+import { INSTRUMENTS, MESURES, boucle, type Boucle, type Instrument } from './catalogue'
+import { fantomesPossibles, humaniser } from './humain'
 import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'
 import { creerCouleur, type Couleur } from './couleur'
 import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
@@ -21,19 +22,36 @@ interface Piste {
   synth: SynthPiste
   canal: Tone.Channel
   analyseur: Tone.Meter
-  partie: Tone.Part<Evenement & { time: string }> | null
+  partie: Tone.Part<EvenementPartie> | null
   boucle: string | null
   /** Mesure (absolue) à laquelle la boucle courante a commencé ou commencera. */
   entree: number
 }
 
-/** Crée une Part Tone.js qui rejoue une boucle de 4 mesures en continu. */
+/** Joue un évènement de la boucle `b` comme un musicien (humain.ts) : placement, force, accords. */
+function jouerHumain(synth: SynthPiste, b: Boucle, ev: Evenement, rang: number, tour: number, t: number, pas: number) {
+  const h = humaniser(b, ev, rang, tour)
+  if (h) synth.jouer(h.ev, t + h.decalage, ev.duree * pas)
+}
+
+/**
+ * Crée une Part Tone.js qui rejoue une boucle de 4 mesures en continu, jouée humainement : chaque tour
+ * de boucle est un peu différent du précédent (placement, nuances, notes fantômes).
+ */
+/** Évènement d'une partie : son rang dans la boucle (graine du hasard) et sa position. */
+type EvenementPartie = Evenement & { rang: number; time: string }
+
 export function creerPartie(id: string, synth: SynthPiste) {
   const pas = Tone.Time('16n').toSeconds()
-  const partie = new Tone.Part<Evenement & { time: string }>(
-    (t, ev) => synth.jouer(ev, t, ev.duree * pas),
-    evenements(boucle(id)).map((ev) => ({ ...ev, time: enTemps(ev.pas) })),
-  )
+  const b = boucle(id)
+  const evs = evenements(b)
+  const tous = [...evs, ...fantomesPossibles(b, evs)].map((ev, rang) => ({ ...ev, rang, time: enTemps(ev.pas) }))
+  const partie = new Tone.Part<EvenementPartie>((t, ev) => {
+    // Numéro du tour de boucle, lu sur le transport du contexte de la partie (temps réel ou export).
+    const transport = partie.context.transport
+    const tour = Math.floor(transport.getTicksAtTime(t) / (transport.PPQ * 4 * MESURES))
+    jouerHumain(synth, b, ev, ev.rang, tour, t, pas)
+  }, tous)
   partie.loop = true
   partie.loopEnd = `${MESURES}m`
   return partie
@@ -80,7 +98,7 @@ export function reglerAmbiance(transport: ReturnType<typeof Tone.getTransport>, 
 export function programmerMorceau(plan: Plan, synthDe: (inst: Instrument) => SynthPiste) {
   const t = Tone.getTransport()
   const pas = Tone.Time('16n').toSeconds()
-  const parties: Tone.Part<Evenement & { time: string }>[] = []
+  const parties: Tone.Part<EvenementPartie>[] = []
   const evenements: number[] = []
   for (const inst of INSTRUMENTS) {
     const info = plan.pistes[inst]
@@ -92,9 +110,10 @@ export function programmerMorceau(plan: Plan, synthDe: (inst: Instrument) => Syn
       parties.push(partie)
     }
     if (plan.accordFinal.instruments.includes(inst)) {
-      for (const ev of evenementsFinal(boucle(info.boucle))) {
-        evenements.push(t.schedule((temps) => synth.jouer(ev, temps, ev.duree * pas), `${plan.accordFinal.mesure}m`))
-      }
+      const b = boucle(info.boucle)
+      evenementsFinal(b).forEach((ev, rang) => {
+        evenements.push(t.schedule((temps) => jouerHumain(synth, b, ev, rang, -1, temps, pas), `${plan.accordFinal.mesure}m`))
+      })
     }
   }
   return { parties, evenements }
@@ -113,7 +132,7 @@ class MoteurAudio {
   morceau: Plan | null = null
   /** Le morceau a été joué jusqu'au bout (les musiciens restent saluer). */
   morceauFini = false
-  private partiesMorceau: Tone.Part<Evenement & { time: string }>[] = []
+  private partiesMorceau: Tone.Part<EvenementPartie>[] = []
   private evenementsMorceau: number[] = []
 
   /** À appeler après un geste de l'utilisateur (règle des navigateurs). */

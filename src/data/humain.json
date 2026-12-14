@@ -1,0 +1,15 @@
+{
+ "_doc": "Humanisation du jeu (src/audio/humain.ts). Durées en secondes. flou = écart type du placement ; nuance = écart type de la force (proportion) ; retard = jeu un peu derrière le temps.",
+ "decalageBase": 0.012,
+ "instruments": {
+  "batterie": { "flou": 0.004, "nuance": 0.08 },
+  "basse": { "flou": 0.005, "retard": 0.004, "nuance": 0.07 },
+  "guitare": { "flou": 0.006, "nuance": 0.1, "gratte": 0.013 },
+  "piano": { "flou": 0.005, "nuance": 0.08, "roule": 0.008 },
+  "chant": { "flou": 0.009, "retard": 0.006, "nuance": 0.08 }
+ },
+ "accentsCharleston": [1, 0.72, 0.86, 0.72],
+ "tour": 0.04,
+ "forceMax": 1.2,
+ "fantomes": { "pas": [3, 6, 9, 11, 15], "velocite": [0.12, 0.24] }
+}

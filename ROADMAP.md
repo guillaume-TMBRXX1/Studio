@@ -248,9 +248,23 @@ L'audit a aussi révélé que le limiteur du mixage laissait passer les attaques
 (crêtes jusqu'à 1,3, donc écrêtage à l'écoute et dans l'export) : il est remplacé par un vrai limiteur
 (genou franc, −2 dB) suivi d'une sécurité douce ; le test audio vérifie le mélange complet de chaque style.
 
+*Réalisé (étape 2, humanisation du rythme et des nuances)* : chaque note est jouée « comme par un musicien »
+au moment où elle part (`src/audio/humain.ts`, réglages par instrument dans `src/data/humain.json`, « toucher »
+de chaque ambiance dans `styles.json`) :
+- placement : petit flou par note (4 à 9 ms selon l'instrument), caisse claire derrière le temps en hip-hop
+  (16 ms), lo-fi (20 ms), soul et blues ; jeu quasi mécanique en trap et en house (boîtes à rythmes) ;
+- nuances : force qui varie autour de la partition (±8 à 10 %), charleston accentué sur les temps, ampleur
+  générale qui change d'un tour de boucle à l'autre ;
+- notes fantômes : caisse claire très douce sur quelques doubles-croches libres, présentes ou non selon le tour
+  (45 % en funk, 30 % en hip-hop et soul, 25 % en blues, 20 % en lo-fi) ;
+- accords : guitare grattée vers le bas sur les temps, vers le haut entre deux (cordes aiguës d'abord, plus
+  douces en bas) ; accords de piano légèrement roulés, note du dessus mise en avant.
+Le hasard est reproductible (il dépend de la boucle, de la note et du tour) : deux tours diffèrent, mais
+l'écoute, l'export et les tests entendent la même chose. Les robots restent calés sur la grille.
+
 *À venir* :
-- **Humanisation** : petits décalages de temps (en avance, en retard, selon l'instrument et le style), nuances
-  qui varient d'un tour à l'autre, notes fantômes, accents sur les temps forts.
+- **Chant enregistré** : la mélodie chantée est encore une voix de synthèse ; il faut un pack de voyelles
+  tenues (une même voix, plusieurs hauteurs, deux intensités) et des respirations.
 - **Fluidité** : attaques et relâchés plus doux, legato des lignes de basse et de chant, enchaînement des notes
   transposées (moins d'écart de timbre entre deux prises).
 - **Variété** : variations automatiques des boucles au fil des tours (fills de batterie, renversements d'accords,
