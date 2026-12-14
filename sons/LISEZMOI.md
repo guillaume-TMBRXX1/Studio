@@ -22,6 +22,7 @@ notes isolées. La grille d'accords, le tempo et les gestes des robots restent a
 - Basse, guitare, piano : une prise toutes les 2 à 4 notes ; les notes intermédiaires sont transposées.
 - Au chargement de la page (environ 1 Mo), un synthé joue en attendant les vrais sons, au même volume.
 - Chant : mélodie encore synthétisée (pas encore de voyelles chantées) ; en rap, de vrais ad-libs.
+  Ce qui reste à enregistrer, par priorité : `A-ENREGISTRER.md`.
 - Chaque style a ses sons : kit boom bap, kit lo-fi, kit trap, contrebasse, guitare funk, basse 808
   (voir `src/data/styles.json`).
 - Chaque boucle a son gain (`src/data/niveaux.json`) : toutes sonnent au même volume perçu (−20 LUFS),

@@ -262,13 +262,21 @@ de chaque ambiance dans `styles.json`) :
 Le hasard est reproductible (il dépend de la boucle, de la note et du tour) : deux tours diffèrent, mais
 l'écoute, l'export et les tests entendent la même chose. Les robots restent calés sur la grille.
 
+*Réalisé (étape 3, fluidité)* : les notes s'enchaînent comme sous les doigts ou dans le souffle d'un musicien
+(`lier()` dans `src/audio/motifs.ts`, `jeuLie()` dans `src/audio/instruments.ts`) :
+- legato : dans une ligne d'une note à la fois (basse, mélodie, harmonica), une note suivie immédiatement d'une
+  autre de hauteur différente lui est liée. La basse déborde de 40 ms sur la suivante (plus de trou entre deux
+  notes : le niveau à la jonction passe de 22 % à 97 % du niveau de la note en lo-fi) ; la voix et l'harmonica
+  changent de note sans réattaque (sur « la », la consonne est rejouée). Une note répétée reste rejouée ;
+- arpèges : au piano et à la guitare claire, chaque note d'un arpège sonne jusqu'à la fin de la mesure au lieu
+  d'être coupée (les sons courts — étouffé, funk, cuivres, orgue, clavinet, synthé — gardent leur durée) ;
+- timbre selon la nuance : une note douce est plus sombre, une forte plus brillante (basse, voix).
+Liste des sons à enregistrer pour remplacer les derniers sons de synthèse : `sons/A-ENREGISTRER.md`.
+
 *À venir* :
-- **Chant enregistré** : la mélodie chantée est encore une voix de synthèse ; il faut un pack de voyelles
-  tenues (une même voix, plusieurs hauteurs, deux intensités) et des respirations.
-- **Fluidité** : attaques et relâchés plus doux, legato des lignes de basse et de chant, enchaînement des notes
-  transposées (moins d'écart de timbre entre deux prises).
-- **Variété** : variations automatiques des boucles au fil des tours (fills de batterie, renversements d'accords,
-  réponses), plus de prises par note (round robin) à mesure que la bibliothèque s'enrichit.
+- **Chant enregistré** : la mélodie chantée est encore une voix de synthèse (voir `sons/A-ENREGISTRER.md`).
+- **Variété et liberté** : variations des mélodies au fil des tours, et des boucles que l'utilisateur peut
+  modifier (proposition à valider).
 
 ---
 
