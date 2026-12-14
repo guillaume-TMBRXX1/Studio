@@ -1,9 +1,9 @@
 // Vérifications hors ligne : rend une boucle seule dans un contexte audio hors ligne
 // et mesure son niveau. Utilisé par le script de test (scripts/test-audio.mjs).
 import * as Tone from 'tone'
-import { MESURES, ambianceDe, boucle } from './catalogue'
+import { MESURES, ambianceDe, boucle, type Instrument } from './catalogue'
 import { creerSynth } from './instruments'
-import { creerPartie } from './moteur'
+import { creerMixage, creerPartie, reglerAmbiance } from './moteur'
 import { utiliserSonsEnregistres } from './echantillons'
 import { subdivisionSwing } from './styles'
 
@@ -35,6 +35,26 @@ export async function rendreBoucle(id: string, enregistres = true, avecSignal = 
   }
   const signal = avecSignal ? Array.from(donnees) : undefined
   return { rms: Math.sqrt(somme / donnees.length), crete, lufs: sonie(donnees, tampon.sampleRate), secondes: tampon.duration, frequence: tampon.sampleRate, signal }
+}
+
+/**
+ * Rend plusieurs boucles ensemble (une par instrument, même ambiance) dans la vraie chaîne de mixage :
+ * pistes, compresseur, couleur de l'ambiance et limiteur. Renvoie la crête et le volume perçu du mélange.
+ */
+export async function rendreMelange(ids: string[]) {
+  const a = ambianceDe(ids[0])
+  const duree = (MESURES * 4 * 60) / a.tempo
+  const tampon = await Tone.Offline(async ({ transport }) => {
+    const { pistes, couleur } = creerMixage()
+    reglerAmbiance(transport, couleur, a)
+    await Promise.all(Object.values(pistes).map((p) => p.synth.pret))
+    for (const id of ids) creerPartie(id, pistes[boucle(id).instrument as Instrument].synth).start(0)
+    transport.start(0)
+  }, duree + 0.5)
+  const donnees = tampon.getChannelData(0)
+  let crete = 0
+  for (const v of donnees) crete = Math.max(crete, Math.abs(v))
+  return { crete, lufs: sonie(donnees, tampon.sampleRate) }
 }
 
 /** Filtre biquadratique (forme directe I). */
