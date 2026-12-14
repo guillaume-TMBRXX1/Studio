@@ -1,7 +1,7 @@
 // État de l'application côté audio (Zustand) : reflète et pilote le moteur.
 import { create } from 'zustand'
 import { INSTRUMENTS, boucle, bouclesDe, type Instrument, type MotifChant } from './catalogue'
-import { AMBIANCE_DEFAUT, ambianceCourante, changerAmbiance } from './styles'
+import { AMBIANCE_DEFAUT, ambianceCourante, changerAmbiance, changerHumeur } from './styles'
 import { boucleMelodie, estMaMelodie } from '../director/melodie'
 import type { Syllabe } from './voix'
 import type { moteur as Moteur } from './moteur'
@@ -29,6 +29,13 @@ interface EtatAudio {
    * ambiance (la mélodie du visiteur est reprise telle quelle). La musique repart au nouveau tempo.
    */
   choisirAmbiance(id: string): Promise<void>
+  /** Humeur choisie (null = l'humeur d'origine de chaque ambiance). */
+  humeur: string | null
+  /**
+   * Change d'humeur : les musiciens gardent leurs boucles, qui suivent la nouvelle suite d'accords dès la
+   * mesure suivante (sans arrêter la musique). Elle est gardée quand on change de style.
+   */
+  choisirHumeur(id: string | null): void
   lancer(): Promise<void>
   arreter(): void
   choisirBoucle(inst: Instrument, id: string | null): void
@@ -76,6 +83,7 @@ export const useAudio = create<EtatAudio>((set, get) => ({
   morceau: null,
   morceauFini: false,
   ambiance: AMBIANCE_DEFAUT,
+  humeur: null,
 
   async choisirAmbiance(id) {
     const avant = ambianceCourante().id
@@ -99,6 +107,17 @@ export const useAudio = create<EtatAudio>((set, get) => ({
       get().choisirBoucle(inst, nouvelle)
     }
     if (jouait) await get().lancer()
+  },
+
+  choisirHumeur(id) {
+    if (id === get().humeur || get().morceau) return
+    changerHumeur(id)
+    set({ humeur: id })
+    // Chaque boucle est reprogrammée avec ses nouvelles notes (au début de la mesure suivante, en lecture).
+    for (const inst of INSTRUMENTS) {
+      const b = get().pistes[inst].boucle
+      if (b) get().choisirBoucle(inst, b)
+    }
   },
 
   lancer() {

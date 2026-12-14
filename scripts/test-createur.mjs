@@ -142,6 +142,11 @@ try {
   })
   verifier(reglesMelodie.fautes === 0 && reglesMelodie.horsGamme === 0, `« Proposer » : 300 mélodies, temps forts sur les notes de l'accord, rien hors de la gamme`)
   verifier(reglesMelodie.finsCourtes === 0 && reglesMelodie.differentes > 250, `elles finissent sur une note tenue et sont variées (${reglesMelodie.differentes} différentes)`)
+  // Pour tous publics : ni accord, ni nom de note, ni solfège dans l'éditeur (textes visibles et lus à voix haute).
+  const texteEditeur = await page.getByRole('dialog', { name: 'Ma mélodie' }).evaluate((d) => d.innerText + ' ' + [...d.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' '))
+  const jargonEditeur = texteEditeur.match(/accord|mineur|majeur|gamme|croche|mesure|\b(do|ré|mi|fa|sol|si)\b/gi)
+  verifier(!jargonEditeur, `éditeur de mélodie sans vocabulaire musical${jargonEditeur ? ' — trouvé : ' + jargonEditeur.join(', ') : ''}`)
+  verifier(/aigu/.test(texteEditeur) && /grave/.test(texteEditeur), 'la hauteur des notes est indiquée par « aigu » et « grave »')
   await page.screenshot({ path: 'scripts/captures/createur-melodie.png' })
   await bouton('Terminé').tap()
   verifier(!(await page.getByRole('dialog', { name: 'Ma mélodie' }).isVisible()), '« Terminé » referme l\'éditeur')
@@ -202,8 +207,41 @@ try {
   const scene = await page.locator('.scene-style').textContent().catch(() => '')
   verifier(/Pogo au pad de samples/.test(scene ?? ''), `le panneau annonce les changements d'instrument (« ${scene} »)`)
   await capture('5-styles')
+
+  console.log('Humeur')
+  const humeurs = page.getByRole('radiogroup', { name: 'Humeur de la musique' })
+  const nomsHumeurs = (await humeurs.getByRole('radio').allTextContents()).map((t) => t.trim())
+  verifier(nomsHumeurs.join(',') === 'Mélancolique,Joyeuse,Rêveuse,Intense', `quatre humeurs proposées (${nomsHumeurs.join(', ')})`)
+  verifier((await humeurs.getByRole('radio', { checked: true }).textContent()).trim() === 'Rêveuse', 'le lo-fi part de son humeur d\'origine : rêveuse')
+  const avantHumeur = await page.evaluate(() => {
+    const { useAudio } = window.__studio
+    useAudio.getState().choisirBoucle('basse', 'lf-bas-01')
+    void useAudio.getState().lancer()
+    return window.__studio.motifs.evenements(window.__studio.catalogue.boucle('lf-bas-01')).map((e) => e.notes[0]).join(' ')
+  })
+  await humeurs.getByRole('radio', { name: 'Joyeuse' }).tap()
+  await attendre(600)
+  const joyeuse = await page.evaluate(() => {
+    const { useAudio, motifs, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { humeur: e.humeur, enLecture: e.enLecture, basse: e.pistes.basse.boucle, notes: motifs.evenements(catalogue.boucle('lf-bas-01')).map((x) => x.notes[0]).join(' ') }
+  })
+  verifier(joyeuse.humeur === 'joyeuse' && joyeuse.basse === 'lf-bas-01' && joyeuse.notes !== avantHumeur, `humeur « Joyeuse » : la basse garde sa boucle mais joue d'autres notes (${joyeuse.notes.split(' ').slice(0, 4).join(' ')}…)`)
+  verifier(joyeuse.enLecture, 'la musique continue pendant le changement d\'humeur')
+  verifier(/Qui donne le sourire/.test(await page.locator('#humeur-description').textContent()), 'l\'humeur choisie est décrite en mots simples')
+  const textePanneau = await page.locator('.liste-styles').innerText()
+  const jargonStyles = textePanneau.match(/accord|mineur|majeur|gamme|tonalit/gi)
+  verifier(!jargonStyles, `panneau des styles sans vocabulaire musical${jargonStyles ? ' — trouvé : ' + jargonStyles.join(', ') : ''}`)
+  await capture('5-humeur')
+  // L'humeur est gardée quand on change de style.
+  await page.getByRole('radiogroup', { name: 'Ambiances Funk' }).getByRole('radio').first().tap()
+  await attendre(800)
+  verifier((await humeurs.getByRole('radio', { checked: true }).textContent()).trim() === 'Joyeuse', 'l\'humeur choisie est gardée en changeant de style')
+  await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).getByRole('radio').first().tap()
+  await humeurs.getByRole('radio', { name: 'Rêveuse' }).tap()
+  await attendre(400)
   await bouton('Terminé').tap()
-  verifier(await bouton(/^Style : Lo-fi/).isVisible(), 'la pastille affiche « Lo-fi » une fois le panneau refermé')
+  verifier(await bouton(/^Style : Lo-fi.*humeur rêveuse/).isVisible(), 'la pastille affiche « Lo-fi » et l\'humeur une fois le panneau refermé')
 
   console.log('Ergonomie au doigt')
   await toucher(bouton(/^Chant/))

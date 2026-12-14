@@ -1,6 +1,7 @@
 // Phases 4 et 5 : l'interface de création, puis l'écoute du morceau arrangé.
 // Phase 8 : page d'accueil (un clip de démonstration tourne derrière, un seul bouton « Créer mon clip »).
 // Phase 9 : choix du style et de l'ambiance (tempo, accords, sons et boucles changent avec lui).
+// Phase 10 : choix de l'humeur (la suite d'accords, jamais nommée : le visiteur choisit un mot simple).
 // Parcours : style → couleur des néons → toucher un instrument (le musicien entre et joue tout de suite)
 // → choisir sa boucle parmi 10 → écouter → générer le clip. « Surprends-moi » compose un mélange entier.
 // « Générer le clip » arrange les boucles en un morceau d'une minute (src/director/arrangeur.ts).
@@ -13,7 +14,7 @@ import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
-import { BIENTOT, STYLES, ambiance, nomComplet, type Ambiance } from '../audio/styles'
+import { BIENTOT, HUMEURS, STYLES, ambiance, humeurDe, nomComplet, type Ambiance } from '../audio/styles'
 import { MATERIEL_DEFAUT, NOMS_MATERIEL, materielAmbiance, materielDe } from '../director/materiel'
 import { moteurCharge, useAudio } from '../audio/etat'
 import { surprendre } from '../director/surprise'
@@ -145,16 +146,50 @@ function RangeeInstruments() {
 /** Pastille du style en cours, au-dessus des instruments : ouvre le choix du style. */
 function PastilleStyle({ ouvrir }: { ouvrir: () => void }) {
   const id = useAudio((e) => e.ambiance)
+  useAudio((e) => e.humeur)
+  const humeur = nomHumeur(ambiance(id))
   return (
-    <button className="pastille-style" onClick={ouvrir} aria-label={`Style : ${nomComplet(ambiance(id))}. Changer de style`}>
+    <button className="pastille-style" onClick={ouvrir} aria-label={`Style : ${nomComplet(ambiance(id))}, humeur ${humeur.toLowerCase()}. Changer de style`}>
       <IconeStyle />
       <span>{nomComplet(ambiance(id))}</span>
-      <small>{ambiance(id).tempo} BPM</small>
+      <small>
+        {humeur} · {ambiance(id).tempo} BPM
+      </small>
     </button>
   )
 }
 
-/** Choix du style puis de l'ambiance. Les musiciens restent sur scène et changent de boucle. */
+/** Nom de l'humeur jouée dans une ambiance (« Rêveuse »). */
+const nomHumeur = (a: Ambiance) => HUMEURS.find((h) => h.id === humeurDe(a))!.nom
+
+/**
+ * Humeur de la musique : quatre mots simples. En coulisse, chacun change la suite d'accords de l'ambiance ;
+ * les musiciens gardent leurs boucles et les rejouent dans la nouvelle humeur dès la mesure suivante.
+ */
+function ChoixHumeur({ a }: { a: Ambiance }) {
+  useAudio((e) => e.humeur)
+  const choisir = useAudio((e) => e.choisirHumeur)
+  const actuelle = humeurDe(a)
+  return (
+    <div className="ligne-style humeurs">
+      <h3>Humeur</h3>
+      <div className="boucles" role="radiogroup" aria-label="Humeur de la musique">
+        {HUMEURS.map((h) => (
+          <button key={h.id} role="radio" aria-checked={actuelle === h.id} aria-describedby={actuelle === h.id ? 'humeur-description' : undefined} className={'boucle' + (actuelle === h.id ? ' active' : '')} onClick={() => choisir(h.id)}>
+            {actuelle === h.id && <span className="point" />}
+            {h.nom}
+          </button>
+        ))}
+      </div>
+      <p id="humeur-description">
+        {HUMEURS.find((h) => h.id === actuelle)!.description}
+        {actuelle === a.humeur ? ` · l'humeur d'origine du style ${a.nom}` : ''}
+      </p>
+    </div>
+  )
+}
+
+/** Choix de l'humeur, du style puis de l'ambiance. Les musiciens restent sur scène et changent de boucle. */
 function PanneauStyle({ fermer }: { fermer: () => void }) {
   const actuelle = useAudio((e) => e.ambiance)
   const choisir = useAudio((e) => e.choisirAmbiance)
@@ -175,6 +210,7 @@ function PanneauStyle({ fermer }: { fermer: () => void }) {
         </button>
       </div>
       <div className="liste-styles">
+        <ChoixHumeur a={a} />
         {changementsScene(a) && <p className="scene-style">Sur scène : {changementsScene(a)}</p>}
         {STYLES.map((st) => (
           <div key={st.id} className="ligne-style">

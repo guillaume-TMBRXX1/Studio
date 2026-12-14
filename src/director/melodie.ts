@@ -2,7 +2,7 @@
 // de l'ambiance choisie (toutes les grilles restent dans la gamme de la mineur / do majeur). Elle devient une boucle de chant comme les autres (même son, mêmes gestes, même export).
 // « Proposer une mélodie » en compose une selon des règles simples de mélodie (fonctions pures).
 import { MESURES, enregistrerBoucle, type Boucle } from '../audio/catalogue'
-import { ambianceCourante } from '../audio/styles'
+import { ambianceCourante, grilleDe } from '../audio/styles'
 import { midi } from '../audio/notes'
 import type { Syllabe } from '../audio/voix'
 
@@ -18,8 +18,8 @@ export const CROCHES = 8
 /** Notes proposées, de la plus aiguë à la plus grave : la gamme de la mineur, dans la voix de Mellow. */
 export const NOTES = ['E5', 'D5', 'C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']
 
-/** Grille d'accords de l'ambiance choisie. */
-export const grilleCourante = () => ambianceCourante().grille
+/** Grille d'accords de l'ambiance et de l'humeur choisies. */
+export const grilleCourante = () => grilleDe(ambianceCourante())
 
 /** Notes de l'accord d'une mesure (classes de hauteur 0 → 11) : fondamentale et notes jouées. */
 const classes = (mesure: number) => {

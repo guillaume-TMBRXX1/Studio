@@ -1,7 +1,8 @@
 // « Partitions » pour l'animation : les instants où chaque instrument joue, tirés des mêmes motifs
 // que le son (src/audio/motifs.ts). Les gestes sont ainsi calés exactement sur les notes.
 // (Quand les boucles viendront de fichiers WAV, on retombera sur le niveau sonore et les temps.)
-import { boucle, MESURES } from '../audio/catalogue'
+import { ambianceDe, boucle, MESURES } from '../audio/catalogue'
+import { humeurDe } from '../audio/styles'
 import { midi } from '../audio/notes'
 import { evenements, evenementsFinal, PAS_PAR_MESURE, type Evenement } from '../audio/motifs'
 
@@ -46,11 +47,13 @@ const cache = new Map<string, Partition>()
 export const idFinal = (idBoucle: string) => `final:${idBoucle}`
 
 export function partition(id: string): Partition {
-  let p = cache.get(id)
-  if (p) return p
   // « final:<boucle> » : l'accord final joué par l'instrument de cette boucle.
   const final = id.startsWith('final:')
   const b = boucle(final ? id.slice(6) : id)
+  // Les notes dépendent de l'humeur choisie : une partition par boucle et par humeur.
+  const cle = humeurDe(ambianceDe(b)) + '|' + id
+  let p = cache.get(cle)
+  if (p) return p
   const liste: Evenement[] = final ? evenementsFinal(b) : evenements(b)
   const voix: Record<string, Attaque[]> = {}
   for (const ev of liste) {
@@ -71,7 +74,7 @@ export function partition(id: string): Partition {
     liste.forEach((a, i) => (a.rang = i))
   }
   p = { id, intensite: b.intensite, voix }
-  cache.set(id, p)
+  cache.set(cle, p)
   return p
 }
 

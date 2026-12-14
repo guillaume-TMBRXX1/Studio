@@ -379,6 +379,81 @@ try {
   verifier(fluide.creuxBasse > 0.85 && fluide.creuxVoix > 0.85 && fluide.creuxHarmonica > 0.85,
     `notes enchaînées sans trou : basse ${fluide.creuxBasse.toFixed(2)}, voix ${fluide.creuxVoix.toFixed(2)}, harmonica ${fluide.creuxHarmonica.toFixed(2)} (1 = aucun creux)`)
 
+  console.log('Humeurs')
+  const humeur = await page.evaluate(() => {
+    const { styles, motifs, catalogue, melodie } = window.__studio
+    const { AMBIANCES, HUMEURS, grilleDe, changerHumeur, accords } = styles
+    const midi = (n) => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0) }
+    const ids = HUMEURS.map((h) => h.id)
+    const completes = AMBIANCES.every((a) => ids.includes(a.humeur) && ids.filter((h) => h !== a.humeur).every((h) => a.humeurs[h]))
+    // Accords calculés : registre, fondamentale, et notes justes (« Cmaj9 » : mi, sol, si, ré sur do).
+    const erreurs = []
+    for (const a of AMBIANCES) for (const s of Object.values(a.humeurs)) for (const c of accords(s)) {
+      const n = c.notes.map(midi), f = midi(c.fondamentale)
+      if (c.notes.length < 3 || Math.min(...n) < midi('E3') || Math.max(...n) > midi('G4') || f < midi('E1') || f > midi('D#2')) erreurs.push(`${a.id} ${c.nom}`)
+    }
+    const cmaj9 = accords('Cmaj9')[0]
+    // Basse pop en humeur joyeuse : do, sol, la, fa ; l'humeur d'origine ne change rien.
+    const fondamentales = () => { const evs = motifs.evenements(catalogue.boucle('bas-01')); return [0, 1, 2, 3].map((m) => evs.find((e) => e.pas >= m * 16).notes[0]) }
+    const origine = JSON.stringify(motifs.evenements(catalogue.boucle('cha-04')))
+    changerHumeur('melancolique')
+    const memeQuOrigine = JSON.stringify(motifs.evenements(catalogue.boucle('cha-04'))) === origine
+    changerHumeur('joyeuse')
+    const joyeuse = fondamentales()
+    const surligne = melodie.estDansAccord('G4', 1) && !melodie.estDansAccord('F4', 1)
+    // Chant : aucune note longue ou sur le temps ne frotte contre l'accord (un demi-ton au-dessus d'une note de l'accord).
+    const frottements = []
+    let ajustees = 0, notes = 0
+    for (const h of ids) {
+      changerHumeur(h)
+      for (const b of catalogue.BOUCLES.filter((b) => b.instrument === 'chant')) {
+        const a = catalogue.ambianceDe(b)
+        if (a.id === 'blues-chicago' || h === a.humeur) continue
+        const g = grilleDe(a)
+        const ecrites = motifs.evenements(b)
+        changerHumeur(null)
+        const avant = motifs.evenements(b)
+        changerHumeur(h)
+        ecrites.forEach((e, k) => {
+          if (e.notes[0] === 'adlib' || (e.pas % 4 !== 0 && e.duree < 4)) return
+          notes++
+          if (e.notes[0] !== avant[k].notes[0]) ajustees++
+          const c = g[Math.floor(e.pas / 16) % 4]
+          const classes = new Set([c.fondamentale, ...c.notes].map((n) => midi(n) % 12))
+          const p = midi(e.notes[0]) % 12
+          if (!classes.has(p) && classes.has((p + 11) % 12)) frottements.push(`${b.id} ${h} ${e.notes[0]}/${c.nom}`)
+        })
+      }
+    }
+    changerHumeur(null)
+    return { completes, erreurs, cmaj9: `${cmaj9.fondamentale} ${cmaj9.notes.join(' ')}`, memeQuOrigine, joyeuse, surligne, frottements, ajustees, notes, retour: fondamentales() }
+  })
+  verifier(humeur.completes, 'chaque style a son humeur d\'origine et une suite d\'accords pour les trois autres')
+  verifier(humeur.erreurs.length === 0 && humeur.cmaj9 === 'C2 G3 B3 D4 E4', `accords calculés dans le registre des musiciens (Cmaj9 : ${humeur.cmaj9})${humeur.erreurs.length ? ' — ' + humeur.erreurs.join(', ') : ''}`)
+  verifier(humeur.memeQuOrigine, 'choisir l\'humeur d\'origine d\'un style ne change aucune note')
+  verifier(humeur.joyeuse.join(' ') === 'C2 G1 A1 F1' && humeur.retour.join(' ') === 'A1 F1 C2 G1', `basse pop « joyeuse » : ${humeur.joyeuse.join(' ')} (d'origine : ${humeur.retour.join(' ')})`)
+  verifier(humeur.surligne, 'l\'éditeur de mélodie éclaire les notes de la nouvelle humeur')
+  verifier(humeur.frottements.length === 0 && humeur.ajustees > 0, `chant : ${humeur.ajustees} notes sur ${humeur.notes} ajustées d'un demi-ton, aucune ne frotte contre l'accord${humeur.frottements.length ? ' — ' + humeur.frottements.slice(0, 5).join(', ') : ''}`)
+  // Même volume perçu dans toutes les humeurs. Les gains par boucle sont mesurés dans l'humeur d'origine (±1 dB) ;
+  // d'autres accords sonnent un peu plus ou moins fort (registre, nombre de notes) : jusqu'à 2 dB, à peine audible.
+  const volumesHumeurs = await page.evaluate(async () => {
+    const { styles, catalogue, rendreBoucle } = window.__studio
+    const ecarts = []
+    for (const a of styles.AMBIANCES) for (const inst of ['basse', 'guitare', 'piano', 'chant']) {
+      const id = catalogue.bouclesDe(inst, a.id)[0].id
+      styles.changerHumeur(null)
+      const ref = (await rendreBoucle(id)).lufs
+      for (const h of styles.HUMEURS.filter((h) => h.id !== a.humeur)) {
+        styles.changerHumeur(h.id)
+        ecarts.push({ id, h: h.id, db: (await rendreBoucle(id)).lufs - ref })
+      }
+    }
+    styles.changerHumeur(null)
+    return ecarts
+  })
+  const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
+  verifier(Math.abs(pire.db) <= 2, `même volume perçu dans toutes les humeurs (±2 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
+
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
   for (const nom of ['Groove du dimanche', 'Fil rouge', 'Lumière d\'été', 'Nappe douce', 'Mélopée']) {

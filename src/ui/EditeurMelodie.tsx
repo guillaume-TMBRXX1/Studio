@@ -1,20 +1,19 @@
-// Éditeur de mélodie du chant : une grille par mesure (8 croches), sous le nom de l'accord.
+// Éditeur de mélodie du chant : une grille par mesure (8 croches), numérotée de 1 à 4.
 // On touche une case pour poser une note, on glisse le doigt vers la droite pour la tenir,
-// on retouche le début d'une note pour l'effacer. Les notes de l'accord sont surlignées :
-// toutes les notes proposées sont dans la gamme, il n'y a pas de fausse note possible.
+// on retouche le début d'une note pour l'effacer. Pour tous publics, aucun vocabulaire musical :
+// ni nom d'accord ni nom de note, seulement « aigu / grave » et des notes éclairées (celles de l'accord,
+// qui sonnent le mieux à cet endroit). Toutes les notes proposées sont dans la gamme : pas de fausse note.
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { MESURES } from '../audio/catalogue'
 import { midi } from '../audio/notes'
 import { SYLLABES } from '../audio/voix'
 import { useAudio } from '../audio/etat'
 import { lireHorloge } from '../director/horloge'
-import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, grilleCourante, melodieVide, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
+import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, melodieVide, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
 import { useMelodie } from './etatMelodie'
 import { apercuNote } from './clic'
 import { IconeDes, IconeGomme } from './Icones'
 
-const NOMS_ACCORDS: Record<string, string> = { Am: 'la mineur', F: 'fa', C: 'do', G: 'sol' }
-const SOLFEGE: Record<string, string> = { C: 'do', D: 'ré', E: 'mi', F: 'fa', G: 'sol', A: 'la', B: 'si' }
 
 /** Croche en cours de lecture (−1 si la mélodie ne joue pas), suivie à chaque image. */
 function useCrocheJouee() {
@@ -64,17 +63,17 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
     geste.current = null
     valider()
   }
-  const accord = grilleCourante()[mesure].nom
   return (
     <div className="mesure-melodie">
       <p className="nom-mesure">
-        <span>{mesure + 1}</span> {NOMS_ACCORDS[accord] ?? accord}
+        <span>{mesure + 1}</span>
       </p>
       <div className="grille-melodie">
+        {/* Hauteur : aigu en haut, grave en bas ; un point éclairé = une note qui sonne bien ici. */}
         <div className="etiquettes" aria-hidden="true">
-          {NOTES.map((n) => (
-            <span key={n} className={estDansAccord(n, mesure) ? 'accord' : ''}>
-              {SOLFEGE[n[0]]}
+          {NOTES.map((n, rang) => (
+            <span key={n} className={estDansAccord(n, mesure) ? 'eclairee' : ''}>
+              {rang === 0 ? 'aigu' : rang === NOTES.length - 1 ? 'grave' : <i />}
             </span>
           ))}
         </div>
@@ -82,7 +81,7 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
           ref={zone}
           className="cases"
           role="img"
-          aria-label={`Mesure ${mesure + 1}, accord de ${NOMS_ACCORDS[accord] ?? accord}`}
+          aria-label={`Partie ${mesure + 1} sur 4 de la mélodie`}
           onPointerDown={appui}
           onPointerMove={glisse}
           onPointerUp={fin}
@@ -92,7 +91,7 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
             ligne.map((_, col) => {
               const d = debutNote(ligne, col)
               const ici = d >= 0 && ligne[d] === n
-              const classe = ['case', estDansAccord(n, mesure) && 'accord', ici && (d === col ? 'note' : 'tenue'), ici && ligne[col + 1] === '-' && 'suite', croche === col && 'lecture', col % 2 === 0 && 'temps']
+              const classe = ['case', estDansAccord(n, mesure) && 'eclairee', ici && (d === col ? 'note' : 'tenue'), ici && ligne[col + 1] === '-' && 'suite', croche === col && 'lecture', col % 2 === 0 && 'temps']
                 .filter(Boolean)
                 .join(' ')
               return <i key={rang * CROCHES + col} className={classe} style={{ gridRow: rang + 1, gridColumn: col + 1 }} />
@@ -122,7 +121,7 @@ export function EditeurMelodie() {
           <h2>
             Ma mélodie <em>· Mellow</em>
           </h2>
-          <p>Touche pour poser une note, glisse pour la tenir. Les notes de l'accord sont éclairées.</p>
+          <p>Touche pour poser une note, glisse pour la tenir. Les lignes éclairées sonnent le mieux à cet endroit.</p>
         </div>
         <button className="bouton contour petit" onClick={fermer}>
           Terminé

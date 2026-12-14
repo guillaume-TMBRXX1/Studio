@@ -4,7 +4,8 @@
     "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées) ; swingCroches : le swing porte sur les croches (shuffle du blues, en triolets)",
     "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
-    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
+    "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres ».",
+    "humeurs": "humeur proposée au visiteur (sans vocabulaire musical) : chaque ambiance a une humeur d'origine (humeur, sa grille écrite à la main) et une suite d'accords pour chaque autre humeur (noms d'accords séparés par des espaces : la basse, les accords et le chant s'y adaptent)"
   },
   "styles": [
     {
@@ -111,6 +112,12 @@
           ]
         }
       ],
+      "humeur": "melancolique",
+      "humeurs": {
+        "joyeuse": "C G Am F",
+        "reveuse": "F G Em Am",
+        "intense": "Am G F E"
+      },
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -133,7 +140,7 @@
       "id": "boom-bap",
       "style": "hiphop",
       "nom": "Boom bap",
-      "description": "Beats poussiéreux, accords jazzy",
+      "description": "Beats poussiéreux, claviers jazzy",
       "tempo": 90,
       "swing": 0.45,
       "grille": [
@@ -178,6 +185,12 @@
           ]
         }
       ],
+      "humeur": "melancolique",
+      "humeurs": {
+        "joyeuse": "Cmaj9 Am9 Dm9 G6",
+        "reveuse": "Fmaj9 Em7 Dm9 Cmaj9",
+        "intense": "Am9 Em7 Fmaj9 E7"
+      },
       "sons": {
         "batterie": "poussiere",
         "basse": "ronde",
@@ -244,6 +257,12 @@
           ]
         }
       ],
+      "humeur": "intense",
+      "humeurs": {
+        "melancolique": "Am7 Fmaj7 Dm7 Em7",
+        "joyeuse": "Cmaj7 Am7 Dm7 G7",
+        "reveuse": "Fmaj7 Em7 Dm7 Cmaj7"
+      },
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -314,6 +333,12 @@
           ]
         }
       ],
+      "humeur": "reveuse",
+      "humeurs": {
+        "melancolique": "Am9 Fmaj9 Dm9 Em7",
+        "joyeuse": "Cmaj9 Am9 Dm9 G6",
+        "intense": "Am9 Em7 Fmaj9 E7"
+      },
       "sons": {
         "batterie": "feutre",
         "basse": "ronde",
@@ -380,6 +405,12 @@
           ]
         }
       ],
+      "humeur": "intense",
+      "humeurs": {
+        "melancolique": "Am Em F Dm",
+        "joyeuse": "C G Am F",
+        "reveuse": "Fmaj7 G Em Am"
+      },
       "sons": {
         "batterie": "trap",
         "basse": "808",
@@ -452,6 +483,12 @@
           ]
         }
       ],
+      "humeur": "joyeuse",
+      "humeurs": {
+        "melancolique": "Am7 Fmaj7 Dm7 Em7",
+        "reveuse": "Fmaj7 Em7 Dm7 Cmaj7",
+        "intense": "Am7 G7 Fmaj7 E7"
+      },
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -522,6 +559,12 @@
           ]
         }
       ],
+      "humeur": "reveuse",
+      "humeurs": {
+        "melancolique": "Am9 Fmaj9 Dm9 Em7",
+        "joyeuse": "Cmaj9 G6 Am9 Fmaj9",
+        "intense": "Am9 G6 Fmaj9 E7"
+      },
       "sons": {
         "batterie": "house",
         "basse": "synthe",
@@ -593,6 +636,12 @@
           ]
         }
       ],
+      "humeur": "joyeuse",
+      "humeurs": {
+        "melancolique": "Am7 Dm7 Am7 E7",
+        "reveuse": "A9 D9 A9 D9",
+        "intense": "E7 D7 A7 E7"
+      },
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -613,6 +662,28 @@
         "retardCaisse": 0.008,
         "fantomes": 0.25
       }
+    }
+  ],
+  "humeurs": [
+    {
+      "id": "melancolique",
+      "nom": "Mélancolique",
+      "description": "Un peu triste, qui touche"
+    },
+    {
+      "id": "joyeuse",
+      "nom": "Joyeuse",
+      "description": "Qui donne le sourire"
+    },
+    {
+      "id": "reveuse",
+      "nom": "Rêveuse",
+      "description": "Douce, qui flotte"
+    },
+    {
+      "id": "intense",
+      "nom": "Intense",
+      "description": "Sombre, qui monte"
     }
   ]
 }

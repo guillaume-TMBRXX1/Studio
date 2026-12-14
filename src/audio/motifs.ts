@@ -2,7 +2,8 @@
 // Fonctions pures : aucune dépendance au moteur audio, faciles à tester.
 import { transposer } from './notes'
 import { MESURES, ambianceDe, type Accord, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
-import { sonParDefaut } from './styles'
+import { grilleDe, humeurDe, sonParDefaut } from './styles'
+import { midi } from './notes'
 import { ADLIBS } from './voix'
 import { gainBoucle } from './niveaux'
 
@@ -144,6 +145,23 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
   return ev
 }
 
+/**
+ * Mélodie écrite pour l'humeur d'origine, chantée sur une autre suite d'accords : une note longue ou sur
+ * le temps qui frotterait contre le nouvel accord glisse d'un demi-ton vers la note de l'accord voisine
+ * (une note juste au-dessus d'une note de l'accord ; une tierce mineure sur un accord majeur, sauf en blues
+ * où c'est la note bleue). Les notes de passage restent : la mélodie garde son dessin.
+ */
+export function ajusterNote(note: string, accord: Accord, blues = false): string {
+  const h = midi(note)
+  const racine = midi(accord.fondamentale) % 12
+  const classes = new Set([accord.fondamentale, ...accord.notes].map((n) => midi(n) % 12))
+  const c = h % 12
+  if (classes.has(c)) return note
+  if (classes.has((c + 11) % 12)) return transpose(note, -1)
+  if (!blues && c === (racine + 3) % 12 && classes.has((racine + 4) % 12)) return transpose(note, 1)
+  return note
+}
+
 function chant(m: MotifChant): Evenement[] {
   const ev: Evenement[] = []
   m.melodie.forEach((ligne, mesure) => {
@@ -203,7 +221,7 @@ function lier(evs: Evenement[]): Evenement[] {
 }
 
 function evenementsBruts(b: Boucle): Evenement[] {
-  const grille = ambianceDe(b).grille
+  const grille = grilleDe(ambianceDe(b))
   switch (b.instrument) {
     case 'batterie':
       return batterie(b.motif as MotifBatterie, sonDe(b))
@@ -212,8 +230,17 @@ function evenementsBruts(b: Boucle): Evenement[] {
     case 'guitare':
     case 'piano':
       return harmonie(b.motif as MotifHarmonie, b.instrument, grille, sonDe(b))
-    case 'chant':
-      return chant(b.motif as MotifChant)
+    case 'chant': {
+      const evs = chant(b.motif as MotifChant)
+      const a = ambianceDe(b)
+      // Les mélodies du catalogue sont écrites pour l'humeur d'origine ; celle du visiteur est chantée telle quelle.
+      if (humeurDe(a) === a.humeur || b.id.startsWith('ma-melodie-')) return evs
+      for (const e of evs) {
+        if (e.notes[0] === 'adlib' || (e.pas % 4 !== 0 && e.duree < 4)) continue
+        e.notes = [ajusterNote(e.notes[0], grille[Math.floor(e.pas / PAS_PAR_MESURE) % grille.length], a.id === 'blues-chicago')]
+      }
+      return evs
+    }
   }
 }
 
@@ -235,7 +262,7 @@ export function evenementsFinal(b: Boucle): Evenement[] {
 }
 
 function accordFinal(b: Boucle): Evenement[] {
-  const accord = ambianceDe(b).grille[0]
+  const accord = grilleDe(ambianceDe(b))[0]
   const son = sonDe(b)
   switch (b.instrument) {
     case 'batterie':

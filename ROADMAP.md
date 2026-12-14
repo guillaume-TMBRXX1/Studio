@@ -273,10 +273,22 @@ l'écoute, l'export et les tests entendent la même chose. Les robots restent ca
 - timbre selon la nuance : une note douce est plus sombre, une forte plus brillante (basse, voix).
 Liste des sons à enregistrer pour remplacer les derniers sons de synthèse : `sons/A-ENREGISTRER.md`.
 
-*À venir* :
+*Réalisé (étape 4, variété : les humeurs)* : chaque style se joue dans **quatre humeurs** — Mélancolique,
+Joyeuse, Rêveuse, Intense — choisies dans le panneau des styles. Pour tous publics, aucun vocabulaire musical
+n'est montré : en coulisse, chaque humeur est une autre suite d'accords du style (`humeurs` dans
+`src/data/styles.json`, écrite en noms d'accords ; les voix sont calculées au plus près d'un accord à l'autre).
+La suite écrite à la main devient l'« humeur d'origine » du style. Basse, guitare et claviers suivent la
+nouvelle suite ; les mélodies chantées gardent leur dessin, seules les notes longues ou sur le temps qui
+frotteraient contre le nouvel accord glissent d'un demi-ton (la mélodie du visiteur est chantée telle quelle).
+Le changement se fait à la mesure suivante, sans arrêter la musique, et l'humeur est gardée en changeant de
+style : 8 styles × 4 humeurs = 32 couleurs pour les mêmes 400 boucles.
+L'éditeur de mélodie ne montre plus ni nom d'accord ni nom de note : « aigu / grave » et des lignes
+éclairées (celles qui sonnent le mieux à cet endroit).
+
+*À venir* (avec les nouveaux sons) :
 - **Chant enregistré** : la mélodie chantée est encore une voix de synthèse (voir `sons/A-ENREGISTRER.md`).
-- **Variété et liberté** : variations des mélodies au fil des tours, et des boucles que l'utilisateur peut
-  modifier (proposition à valider).
+- **Variations au fil des tours** (ornements, réponses, breaks) et **plus de liberté** (éditeur pour la basse
+  et le clavier, « Surprends-moi » par instrument).
 
 ---
 
