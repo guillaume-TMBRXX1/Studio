@@ -284,12 +284,43 @@ const SYLLABES_VOIX: Record<Syllabe, { voyelle: 'a' | 'u'; consonne?: Formants; 
   da: { voyelle: 'a', consonne: [[300, 1], [1700, 0.4], [2600, 0.2]], glisse: 0.035, attaque: 0.008 },
 }
 
+/**
+ * Réponse d'une grande salle (réverbération de la voix) : un souffle stéréo qui s'éteint en `duree`
+ * secondes, comme celui de Tone.Reverb, mais tiré d'un hasard fixe : la salle est la même à chaque
+ * visite, à l'écoute comme dans l'export (Tone.Reverb en tire une nouvelle à chaque fois, et son
+ * volume variait d'environ ±1 dB d'une voix à l'autre).
+ */
+const salles = new Map<number, AudioBuffer>()
+function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
+  if (salles.has(frequence)) return salles.get(frequence)!
+  const n = Math.round((duree + predelai) * frequence)
+  const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
+  // Même enveloppe que Tone.Reverb : silence, puis décroissance exponentielle, et fin linéaire vers 0.
+  const constante = Math.log(duree + 1) / Math.log(200)
+  for (let c = 0; c < 2; c++) {
+    const d = tampon.getChannelData(c)
+    let graine = 12345 + c * 999
+    for (let i = 0; i < n; i++) {
+      const t = i / frequence - predelai
+      if (t < 0) continue
+      graine = (graine * 1103515245 + 12345) & 0x7fffffff
+      let env = Math.exp(-t / constante)
+      if (t > duree * 0.9) env *= Math.max(0, (duree - t) / (duree * 0.1))
+      d[i] = ((graine / 0x7fffffff) * 2 - 1) * env
+    }
+  }
+  salles.set(frequence, tampon)
+  return tampon
+}
+
 /** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
-  // Effets, du premier au dernier : hauteur → robot → écho → cathédrale.
-  const reverb = new Tone.Reverb({ decay: 7, preDelay: 0.03, wet: 0.12 }).connect(sortie)
-  const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(reverb)
+  // Effets, du premier au dernier : hauteur → robot → écho → cathédrale (réverbération, 12 % ; 60 % en cathédrale).
+  const reverb = new Tone.CrossFade(0.12).connect(sortie)
+  const salle = new Tone.Convolver(new Tone.ToneAudioBuffer(reponseSalle(Tone.getContext().sampleRate))).connect(reverb.b)
+  const entreeReverb = new Tone.Gain(1).fan(reverb.a, salle)
+  const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(entreeReverb)
   const robot = new Tone.BitCrusher({ bits: 5 }).connect(echo)
   robot.wet.value = 0
   const hauteur = new Tone.PitchShift({ pitch: 0, wet: 0 }).connect(robot)
@@ -354,15 +385,15 @@ function chant(): SynthPiste {
       voix.envelope.attack = s.attaque
       voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite)
     },
-    pret: reverb.ready,
+    pret: Promise.resolve(),
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
       hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)
       robot.wet.rampTo(e === 'robot' ? 1 : 0, 0.05)
       echo.wet.rampTo(e === 'echo' ? 0.45 : 0, 0.05)
-      reverb.wet.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
+      reverb.fade.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
     },
-    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, reverb, sortie].forEach((n) => n.dispose()),
+    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, entreeReverb, salle, reverb, sortie].forEach((n) => n.dispose()),
   }
 }
 
