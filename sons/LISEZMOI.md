@@ -24,6 +24,9 @@ notes isolées. La grille d'accords, le tempo et les gestes des robots restent a
 - Chant : mélodie encore synthétisée (pas encore de voyelles chantées) ; en rap, de vrais ad-libs.
 - Chaque style a ses sons : kit boom bap, kit lo-fi, kit trap, contrebasse, guitare funk, basse 808
   (voir `src/data/styles.json`).
+- Chaque boucle a son gain (`src/data/niveaux.json`) : toutes sonnent au même volume perçu (−20 LUFS),
+  quel que soit l'instrument ou le style. **Après chaque ajout de sons**, relancer la mesure :
+  `npm run build && npm run niveaux && npm run build` (rapport : `AUDIT-NIVEAUX.md`).
 
 | Dossier | Instrument | Robot |
 |---|---|---|

@@ -189,16 +189,18 @@ function PanneauStyle({ fermer }: { fermer: () => void }) {
             </div>
           </div>
         ))}
-        <div className="ligne-style bientot">
-          <h3>Bientôt</h3>
-          <div className="boucles">
-            {BIENTOT.map((nom) => (
-              <span key={nom} className="boucle">
-                {nom}
-              </span>
-            ))}
+        {BIENTOT.length > 0 && (
+          <div className="ligne-style bientot">
+            <h3>Bientôt</h3>
+            <div className="boucles">
+              {BIENTOT.map((nom) => (
+                <span key={nom} className="boucle">
+                  {nom}
+                </span>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   )

@@ -19,5 +19,6 @@ import * as echantillons from '../audio/echantillons'
 import * as materiel from '../director/materiel'
 import * as styles from '../audio/styles'
 import * as motifs from '../audio/motifs'
+import * as niveaux from '../audio/niveaux'
 
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons, styles, motifs, materiel }
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons, styles, motifs, materiel, niveaux }

@@ -11,7 +11,11 @@ import { ARRET, brancherLecteur, lireHorloge, type Horloge } from '../director/h
 import { brancherSourceParDefaut } from '../director/source'
 import { chargerBanque } from './echantillons'
 
-export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: -1, basse: -2, guitare: -1, piano: 0, chant: -6 }
+/**
+ * Volume de départ de chaque piste (dB). Le même pour tous : chaque boucle est déjà ramenée au même
+ * volume perçu par son gain (niveaux.ts), donc les instruments sonnent à égalité.
+ */
+export const VOLUMES_DEFAUT: Record<Instrument, number> = { batterie: 0, basse: 0, guitare: 0, piano: 0, chant: 0 }
 
 interface Piste {
   synth: SynthPiste

@@ -4,6 +4,7 @@ import { transposer } from './notes'
 import { MESURES, ambianceDe, type Accord, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
 import { sonParDefaut } from './styles'
 import { ADLIBS } from './voix'
+import { gainBoucle } from './niveaux'
 
 export const PAS_PAR_MESURE = 16
 
@@ -31,6 +32,8 @@ export interface Evenement {
   ouvert?: boolean
   /** Synthé : ouverture du filtre (0 fermé → 1 ouvert), quand la boucle a un balayage. */
   filtre?: number
+  /** Gain de la boucle (linéaire, voir niveaux.ts) : appliqué à la sortie de l'instrument, au moment de la note. */
+  niveau?: number
 }
 
 const transpose = transposer
@@ -147,14 +150,19 @@ function chant(m: MotifChant): Evenement[] {
   return ev.sort((a, b) => a.pas - b.pas)
 }
 
-/** Son d'une boucle : le sien s'il est précisé, sinon celui de son ambiance. */
 /** Son joué par une boucle : le sien, sinon celui de son ambiance. */
 export function sonDe(b: Boucle): string | undefined {
   const propre = b.instrument === 'guitare' || b.instrument === 'piano' ? (b.motif as MotifHarmonie).son : undefined
   return propre ?? sonParDefaut(ambianceDe(b), b.instrument)
 }
 
+/** Évènements d'une boucle, chacun portant le gain de la boucle (même volume perçu pour toutes). */
 export function evenements(b: Boucle): Evenement[] {
+  const niveau = gainBoucle(b)
+  return evenementsBruts(b).map((ev) => ({ ...ev, niveau }))
+}
+
+function evenementsBruts(b: Boucle): Evenement[] {
   const grille = ambianceDe(b).grille
   switch (b.instrument) {
     case 'batterie':
@@ -182,6 +190,11 @@ export function enTemps(pas: number) {
  * caisse et caisse claire ensemble. Le chant se tait. Sert au son et aux gestes.
  */
 export function evenementsFinal(b: Boucle): Evenement[] {
+  const niveau = gainBoucle(b)
+  return accordFinal(b).map((ev) => ({ ...ev, niveau }))
+}
+
+function accordFinal(b: Boucle): Evenement[] {
   const accord = ambianceDe(b).grille[0]
   const son = sonDe(b)
   switch (b.instrument) {

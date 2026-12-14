@@ -229,7 +229,29 @@ avec notes tirées (`A4~`). Pas de nouveaux enregistrements : aucun pack disponi
 Sur scène : Pogo retrouve sa batterie, Nébule pousse la corde et penche la tête sur chaque bend, Mellow chante
 au micro vintage ou passe à l'harmonica (sur un support autour du cou, mains en coupe devant la bouche, la main
 gauche qui s'ouvre et se ferme sur les notes longues).
-*Reste* : le R'n'B, dernier style annoncé « Bientôt ». Le disco ne sera pas fait.
+*Fin de la phase* : on s'arrête à ces huit ambiances (pop, hip-hop, lo-fi, funk, rap, soul, house, blues).
+Le R'n'B et le disco ne seront pas faits ; la ligne « Bientôt » du studio disparaît quand sa liste est vide.
+
+### Phase 10 — Un son plus humain (en cours)
+Objectif : des boucles plus lisses, plus naturelles, plus « humaines », et plus variées. Le moteur joue
+aujourd'hui des partitions exactes (au pas de double-croche près, mêmes nuances à chaque tour) : c'est ce qui
+sonne encore « robotique ».
+
+*Réalisé (étape 1, audit et égalisation des niveaux)* : chaque boucle des 8 ambiances est rendue avec les vrais
+sons et mesurée en volume perçu (sonie en LUFS, norme EBU R128 : silences exclus, graves extrêmes moins comptés).
+Constat : basse environ 9 dB au-dessus des autres instruments (sauf en house, 3 dB en dessous), boucles de chant
+écartées jusqu'à 17 dB dans un même style. Désormais, chaque boucle a son gain (`src/data/niveaux.json`), appliqué
+après l'instrument (le grain des saturations ne change pas), et toutes sonnent à −20 LUFS ; les volumes de départ
+des pistes sont tous à 0 dB. Rapport complet : `sons/AUDIT-NIVEAUX.md`. Après chaque ajout de sons ou de boucles :
+`npm run build && npm run niveaux && npm run build` (le test audio vérifie chaque boucle à ±1 dB).
+
+*À venir* :
+- **Humanisation** : petits décalages de temps (en avance, en retard, selon l'instrument et le style), nuances
+  qui varient d'un tour à l'autre, notes fantômes, accents sur les temps forts.
+- **Fluidité** : attaques et relâchés plus doux, legato des lignes de basse et de chant, enchaînement des notes
+  transposées (moins d'écart de timbre entre deux prises).
+- **Variété** : variations automatiques des boucles au fil des tours (fills de batterie, renversements d'accords,
+  réponses), plus de prises par note (round robin) à mesure que la bibliothèque s'enrichit.
 
 ---
 

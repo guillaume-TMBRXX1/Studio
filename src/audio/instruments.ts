@@ -671,7 +671,18 @@ export function creerSynth(instrument: Instrument): SynthPiste {
   // rattrape son retard, ou juste après une pause suivie d'une reprise. On décale d'une milliseconde.
   const derniers = new Map<string, number>()
   const jouer = synth.jouer.bind(synth)
+  // Gain de la boucle jouée (niveaux.ts), posé à chaque note : il suit la boucle sans toucher au grain
+  // du son (saturations, compresseurs internes), puisqu'il agit après l'instrument.
+  const niveau = new Tone.Gain(1)
+  synth.sortie.connect(niveau)
+  const liberer = synth.liberer.bind(synth)
+  synth.sortie = niveau
+  synth.liberer = () => {
+    liberer()
+    niveau.dispose()
+  }
   synth.jouer = (ev, t, duree) => {
+    if (ev.niveau !== undefined) niveau.gain.setValueAtTime(ev.niveau, t)
     const voix = instrument === 'batterie' ? ev.notes[0] : 'toutes'
     const avant = derniers.get(voix) ?? -1
     const temps = t > avant ? t : avant + 0.001
