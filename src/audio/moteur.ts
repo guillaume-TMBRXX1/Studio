@@ -44,7 +44,15 @@ export function creerPartie(id: string, synth: SynthPiste) {
  * limiteur. Construite dans le contexte audio courant (temps réel, ou hors ligne pour l'export).
  */
 export function creerMixage() {
-  const limiteur = new Tone.Limiter(-1).toDestination()
+  // Limiteur à genou franc : le Tone.Limiter par défaut a un genou de 30 dB et laisse passer les
+  // attaques de batterie au-dessus de 0 dB (écrêtage à l'écoute et dans l'export).
+  // Derrière lui, une sécurité douce : transparente sous 0,9, elle arrondit vers 1 les rares attaques
+  // plus rapides que le limiteur (jamais d'écrêtage net).
+  const securite = new Tone.WaveShaper((x) => {
+    const a = Math.abs(x)
+    return a <= 0.9 ? x : Math.sign(x) * (0.9 + 0.1 * Math.tanh((a - 0.9) / 0.1))
+  }, 4096).toDestination()
+  const limiteur = new Tone.Compressor({ threshold: -2, ratio: 20, knee: 0, attack: 0.001, release: 0.08 }).connect(securite)
   const couleur = creerCouleur(limiteur)
   const compresseur = new Tone.Compressor({ threshold: -18, ratio: 3, attack: 0.01, release: 0.2 }).connect(couleur.entree)
   const mix = {} as Record<Instrument, { synth: SynthPiste; canal: Tone.Channel }>

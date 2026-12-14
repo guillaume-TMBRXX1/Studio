@@ -2,7 +2,7 @@
 import { moteur } from '../audio/moteur'
 import { useAudio } from '../audio/etat'
 import * as catalogue from '../audio/catalogue'
-import { rendreBoucle } from '../audio/verif'
+import { rendreBoucle, rendreMelange } from '../audio/verif'
 import { imposerHorloge, lireHorloge } from '../director/horloge'
 import { partition, derniere } from '../director/partitions'
 import * as gestes from '../director/gestes'
@@ -21,4 +21,4 @@ import * as styles from '../audio/styles'
 import * as motifs from '../audio/motifs'
 import * as niveaux from '../audio/niveaux'
 
-;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons, styles, motifs, materiel, niveaux }
+;(window as unknown as Record<string, unknown>).__studio = { moteur, useAudio, catalogue, rendreBoucle, rendreMelange, lireHorloge, partition, derniere, gestes, surprendre, arrangeur, realisateur, cadrage, config, THREE, useExport, etatScene, imposerHorloge, melodie, echantillons, styles, motifs, materiel, niveaux }
