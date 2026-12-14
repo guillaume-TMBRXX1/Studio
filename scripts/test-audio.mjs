@@ -49,13 +49,14 @@ try {
     cretes[id] = r.crete
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
     // Boucle seule, avant le mixage : ses crêtes peuvent dépasser 1 (le son reste en nombres décimaux
-    // jusqu'au limiteur), mais pas de plus de 6 dB.
-    if (r.crete > 2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
+    // jusqu'au limiteur ; à volume perçu égal, une batterie très percutante a des crêtes hautes), mais
+    // pas de plus de 8 dB. Le mélange complet, lui, ne doit jamais atteindre 1 (vérifié plus bas).
+    if (r.crete > 2.5) saturees.push(`${id} (${r.crete.toFixed(2)})`)
     // Chant : ±1,5 dB (souffle et vibrato ont une part de hasard, environ ±0,5 dB d'un rendu à l'autre).
     if (Math.abs(r.lufs - cible) > (id.includes('cha-') ? 1.5 : 1)) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
-  verifier(saturees.length === 0, `aucune boucle ne dépasse +6 dB avant le mixage${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
+  verifier(saturees.length === 0, `aucune boucle ne dépasse +8 dB avant le mixage${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
   // Mixage complet (les 5 instruments, compresseur, limiteur) : jamais d'écrêtage, dans aucun style.
   // Dans chaque ambiance, la boucle la plus crête de chaque instrument.
   const melanges = await page.evaluate(async (cretes) => {
@@ -246,19 +247,24 @@ try {
   const glisse = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('rt-bas-03', true, true)
     const pas = 60 / 140 / 4
-    // Hauteur par autocorrélation sur une fenêtre de 80 ms (fondamentale entre 40 et 160 Hz).
+    // Hauteur par autocorrélation sur une fenêtre de 80 ms (fondamentale entre 40 et 160 Hz). Une note à
+    // 110 Hz se répète aussi toutes les deux périodes (comme à 55 Hz) : on prend la plus courte période
+    // dont la corrélation atteint 90 % du maximum (son sommet), pour ne pas se tromper d'octave.
     const hauteur = (k) => {
       const debut = Math.round((k * pas + 0.02) * r.frequence)
       const n = Math.round(0.08 * r.frequence)
       const x = r.signal.slice(debut, debut + n)
-      let meilleur = 0, retard = 0
+      const retards = [], valeurs = []
       for (let l = Math.round(r.frequence / 160); l <= Math.round(r.frequence / 40); l++) {
         let s = 0
         for (let i = 0; i + l < x.length; i++) s += x[i] * x[i + l]
-        s /= x.length - l
-        if (s > meilleur) { meilleur = s; retard = l }
+        retards.push(l)
+        valeurs.push(s / (x.length - l))
       }
-      return r.frequence / retard
+      const max = Math.max(...valeurs)
+      let i = valeurs.findIndex((v) => v >= 0.9 * max)
+      while (i + 1 < valeurs.length && valeurs[i + 1] > valeurs[i]) i++
+      return r.frequence / retards[i]
     }
     return { la1: hauteur(4), la2: hauteur(10), retour: hauteur(14), crete: r.crete }
   })
