@@ -1,10 +1,10 @@
 {
  "bat-01": {
-  "brut": -22.03,
+  "brut": -22.08,
   "corrige": -20
  },
  "bat-02": {
-  "brut": -24.42,
+  "brut": -24.43,
   "corrige": -20
  },
  "bat-03": {
@@ -36,7 +36,7 @@
   "corrige": -20
  },
  "bat-10": {
-  "brut": -20.84,
+  "brut": -20.87,
   "corrige": -20
  },
  "bas-01": {
@@ -80,7 +80,7 @@
   "corrige": -20
  },
  "gui-01": {
-  "brut": -23.45,
+  "brut": -23.48,
   "corrige": -20
  },
  "gui-02": {
@@ -88,7 +88,7 @@
   "corrige": -20
  },
  "gui-03": {
-  "brut": -21.39,
+  "brut": -21.41,
   "corrige": -20
  },
  "gui-04": {
@@ -100,7 +100,7 @@
   "corrige": -20
  },
  "gui-06": {
-  "brut": -25.25,
+  "brut": -25.3,
   "corrige": -20
  },
  "gui-07": {
@@ -108,15 +108,15 @@
   "corrige": -20
  },
  "gui-08": {
-  "brut": -24.41,
+  "brut": -24.42,
   "corrige": -20
  },
  "gui-09": {
-  "brut": -20.64,
+  "brut": -20.65,
   "corrige": -20
  },
  "gui-10": {
-  "brut": -21.62,
+  "brut": -21.64,
   "corrige": -20
  },
  "pia-01": {
@@ -128,11 +128,11 @@
   "corrige": -20
  },
  "pia-03": {
-  "brut": -25.05,
+  "brut": -25.06,
   "corrige": -20
  },
  "pia-04": {
-  "brut": -23.15,
+  "brut": -23.16,
   "corrige": -20
  },
  "pia-05": {
@@ -156,48 +156,48 @@
   "corrige": -20
  },
  "pia-10": {
-  "brut": -24.28,
+  "brut": -24.3,
   "corrige": -20
  },
  "cha-01": {
-  "brut": -11.1,
-  "corrige": -19.75
+  "brut": -11.4,
+  "corrige": -20
  },
  "cha-02": {
-  "brut": -16.91,
-  "corrige": -20.04
+  "brut": -16.94,
+  "corrige": -20
  },
  "cha-03": {
-  "brut": -15.08,
-  "corrige": -19.85
+  "brut": -14.81,
+  "corrige": -20
  },
  "cha-04": {
   "brut": -15.45,
-  "corrige": -20.11
+  "corrige": -20
  },
  "cha-05": {
-  "brut": -21.97,
-  "corrige": -20.23
+  "brut": -22.34,
+  "corrige": -20
  },
  "cha-06": {
-  "brut": -15.1,
-  "corrige": -19.85
+  "brut": -14.97,
+  "corrige": -20
  },
  "cha-07": {
-  "brut": -18.31,
-  "corrige": -19.63
+  "brut": -18.38,
+  "corrige": -20
  },
  "cha-08": {
   "brut": -14.26,
   "corrige": -20
  },
  "cha-09": {
-  "brut": -15.31,
-  "corrige": -19.99
+  "brut": -15.29,
+  "corrige": -20
  },
  "cha-10": {
-  "brut": -14.99,
-  "corrige": -20.02
+  "brut": -14.91,
+  "corrige": -20
  },
  "bb-bat-01": {
   "brut": -20.25,
@@ -208,11 +208,11 @@
   "corrige": -20
  },
  "bb-bat-03": {
-  "brut": -23.51,
+  "brut": -23.54,
   "corrige": -20
  },
  "bb-bat-04": {
-  "brut": -19.64,
+  "brut": -19.66,
   "corrige": -20
  },
  "bb-bat-05": {
@@ -284,15 +284,15 @@
   "corrige": -20
  },
  "bb-gui-02": {
-  "brut": -25.49,
+  "brut": -25.59,
   "corrige": -20
  },
  "bb-gui-03": {
-  "brut": -24.6,
+  "brut": -24.64,
   "corrige": -20
  },
  "bb-gui-04": {
-  "brut": -23.42,
+  "brut": -23.63,
   "corrige": -20
  },
  "bb-gui-05": {
@@ -300,7 +300,7 @@
   "corrige": -20
  },
  "bb-gui-06": {
-  "brut": -23.04,
+  "brut": -23.12,
   "corrige": -20
  },
  "bb-gui-07": {
@@ -316,7 +316,7 @@
   "corrige": -20
  },
  "bb-gui-10": {
-  "brut": -22.37,
+  "brut": -22.39,
   "corrige": -20
  },
  "bb-pia-01": {
@@ -324,7 +324,7 @@
   "corrige": -20
  },
  "bb-pia-02": {
-  "brut": -25.52,
+  "brut": -25.66,
   "corrige": -20
  },
  "bb-pia-03": {
@@ -336,7 +336,7 @@
   "corrige": -20
  },
  "bb-pia-05": {
-  "brut": -22.62,
+  "brut": -22.63,
   "corrige": -20
  },
  "bb-pia-06": {
@@ -360,44 +360,44 @@
   "corrige": -20
  },
  "bb-cha-01": {
-  "brut": -9.05,
-  "corrige": -20.2
+  "brut": -9.49,
+  "corrige": -20
  },
  "bb-cha-02": {
-  "brut": -15.82,
-  "corrige": -20.25
+  "brut": -15.99,
+  "corrige": -20
  },
  "bb-cha-03": {
-  "brut": -15.92,
-  "corrige": -20.15
+  "brut": -16.2,
+  "corrige": -20
  },
  "bb-cha-04": {
-  "brut": -15.76,
-  "corrige": -19.97
+  "brut": -15.84,
+  "corrige": -20
  },
  "bb-cha-05": {
-  "brut": -22.76,
-  "corrige": -20.28
+  "brut": -23.21,
+  "corrige": -20
  },
  "bb-cha-06": {
-  "brut": -16.21,
-  "corrige": -19.99
+  "brut": -16.42,
+  "corrige": -20
  },
  "bb-cha-07": {
-  "brut": -15.06,
-  "corrige": -19.99
+  "brut": -15.09,
+  "corrige": -20
  },
  "bb-cha-08": {
-  "brut": -15.09,
-  "corrige": -20.02
+  "brut": -15.28,
+  "corrige": -20
  },
  "bb-cha-09": {
-  "brut": -25.17,
-  "corrige": -20.25
+  "brut": -25.02,
+  "corrige": -20
  },
  "bb-cha-10": {
-  "brut": -13.56,
-  "corrige": -19.99
+  "brut": -13.59,
+  "corrige": -20
  },
  "fk-bat-01": {
   "brut": -22.82,
@@ -408,11 +408,11 @@
   "corrige": -20
  },
  "fk-bat-03": {
-  "brut": -22.51,
+  "brut": -22.53,
   "corrige": -20
  },
  "fk-bat-04": {
-  "brut": -20.66,
+  "brut": -20.74,
   "corrige": -20
  },
  "fk-bat-05": {
@@ -428,7 +428,7 @@
   "corrige": -20
  },
  "fk-bat-08": {
-  "brut": -22.81,
+  "brut": -22.93,
   "corrige": -20
  },
  "fk-bat-09": {
@@ -452,7 +452,7 @@
   "corrige": -20
  },
  "fk-bas-04": {
-  "brut": -11.98,
+  "brut": -11.99,
   "corrige": -20
  },
  "fk-bas-05": {
@@ -480,11 +480,11 @@
   "corrige": -20
  },
  "fk-gui-01": {
-  "brut": -25.45,
+  "brut": -25.46,
   "corrige": -20
  },
  "fk-gui-02": {
-  "brut": -29.62,
+  "brut": -29.66,
   "corrige": -20
  },
  "fk-gui-03": {
@@ -492,7 +492,7 @@
   "corrige": -20
  },
  "fk-gui-04": {
-  "brut": -24.22,
+  "brut": -24.23,
   "corrige": -20
  },
  "fk-gui-05": {
@@ -512,15 +512,15 @@
   "corrige": -20
  },
  "fk-gui-09": {
-  "brut": -20.56,
+  "brut": -20.57,
   "corrige": -20
  },
  "fk-gui-10": {
-  "brut": -23.8,
+  "brut": -23.82,
   "corrige": -20
  },
  "fk-pia-01": {
-  "brut": -24.53,
+  "brut": -24.58,
   "corrige": -20
  },
  "fk-pia-02": {
@@ -540,7 +540,7 @@
   "corrige": -20
  },
  "fk-pia-06": {
-  "brut": -23.74,
+  "brut": -23.81,
   "corrige": -20
  },
  "fk-pia-07": {
@@ -552,7 +552,7 @@
   "corrige": -20
  },
  "fk-pia-09": {
-  "brut": -23.64,
+  "brut": -23.66,
   "corrige": -20
  },
  "fk-pia-10": {
@@ -560,44 +560,44 @@
   "corrige": -20
  },
  "fk-cha-01": {
-  "brut": -16.08,
+  "brut": -16.19,
   "corrige": -20
  },
  "fk-cha-02": {
-  "brut": -15.29,
-  "corrige": -19.91
+  "brut": -15.2,
+  "corrige": -20
  },
  "fk-cha-03": {
-  "brut": -9.82,
-  "corrige": -20.37
+  "brut": -9.67,
+  "corrige": -20
  },
  "fk-cha-04": {
-  "brut": -15.84,
-  "corrige": -20.05
+  "brut": -15.77,
+  "corrige": -20
  },
  "fk-cha-05": {
-  "brut": -15.36,
-  "corrige": -19.94
+  "brut": -15.35,
+  "corrige": -20
  },
  "fk-cha-06": {
-  "brut": -15.13,
-  "corrige": -19.82
+  "brut": -15.21,
+  "corrige": -20
  },
  "fk-cha-07": {
-  "brut": -11.76,
-  "corrige": -19.75
+  "brut": -11.87,
+  "corrige": -20
  },
  "fk-cha-08": {
-  "brut": -16.42,
-  "corrige": -19.98
+  "brut": -16.57,
+  "corrige": -20
  },
  "fk-cha-09": {
-  "brut": -17.34,
-  "corrige": -19.92
+  "brut": -17.19,
+  "corrige": -20
  },
  "fk-cha-10": {
-  "brut": -14.79,
-  "corrige": -19.97
+  "brut": -14.73,
+  "corrige": -20
  },
  "lf-bat-01": {
   "brut": -21.66,
@@ -608,7 +608,7 @@
   "corrige": -20
  },
  "lf-bat-03": {
-  "brut": -20.53,
+  "brut": -20.55,
   "corrige": -20
  },
  "lf-bat-04": {
@@ -620,7 +620,7 @@
   "corrige": -20
  },
  "lf-bat-06": {
-  "brut": -22.48,
+  "brut": -22.5,
   "corrige": -20
  },
  "lf-bat-07": {
@@ -632,7 +632,7 @@
   "corrige": -20
  },
  "lf-bat-09": {
-  "brut": -20.33,
+  "brut": -20.46,
   "corrige": -20
  },
  "lf-bat-10": {
@@ -664,15 +664,15 @@
   "corrige": -20
  },
  "lf-bas-07": {
-  "brut": -12.52,
+  "brut": -12.55,
   "corrige": -20
  },
  "lf-bas-08": {
-  "brut": -10.94,
+  "brut": -10.95,
   "corrige": -20
  },
  "lf-bas-09": {
-  "brut": -13.56,
+  "brut": -13.59,
   "corrige": -20
  },
  "lf-bas-10": {
@@ -688,7 +688,7 @@
   "corrige": -20
  },
  "lf-gui-03": {
-  "brut": -24.45,
+  "brut": -24.51,
   "corrige": -20
  },
  "lf-gui-04": {
@@ -696,7 +696,7 @@
   "corrige": -20
  },
  "lf-gui-05": {
-  "brut": -24.18,
+  "brut": -24.23,
   "corrige": -20
  },
  "lf-gui-06": {
@@ -704,11 +704,11 @@
   "corrige": -20
  },
  "lf-gui-07": {
-  "brut": -25.37,
+  "brut": -25.4,
   "corrige": -20
  },
  "lf-gui-08": {
-  "brut": -22.33,
+  "brut": -22.39,
   "corrige": -20
  },
  "lf-gui-09": {
@@ -732,7 +732,7 @@
   "corrige": -20
  },
  "lf-pia-04": {
-  "brut": -24.36,
+  "brut": -24.37,
   "corrige": -20
  },
  "lf-pia-05": {
@@ -744,7 +744,7 @@
   "corrige": -20
  },
  "lf-pia-07": {
-  "brut": -24.18,
+  "brut": -24.22,
   "corrige": -20
  },
  "lf-pia-08": {
@@ -752,7 +752,7 @@
   "corrige": -20
  },
  "lf-pia-09": {
-  "brut": -24.56,
+  "brut": -24.57,
   "corrige": -20
  },
  "lf-pia-10": {
@@ -760,44 +760,44 @@
   "corrige": -20
  },
  "lf-cha-01": {
-  "brut": -10.19,
-  "corrige": -19.71
+  "brut": -9.86,
+  "corrige": -20
  },
  "lf-cha-02": {
-  "brut": -15.48,
-  "corrige": -20.28
+  "brut": -15.46,
+  "corrige": -20
  },
  "lf-cha-03": {
-  "brut": -14.68,
-  "corrige": -20.15
+  "brut": -14.73,
+  "corrige": -20
  },
  "lf-cha-04": {
-  "brut": -16.16,
+  "brut": -16.22,
   "corrige": -20
  },
  "lf-cha-05": {
-  "brut": -15.53,
-  "corrige": -19.91
+  "brut": -15.68,
+  "corrige": -20
  },
  "lf-cha-06": {
-  "brut": -14.7,
-  "corrige": -19.87
+  "brut": -14.76,
+  "corrige": -20
  },
  "lf-cha-07": {
-  "brut": -13.84,
-  "corrige": -19.94
+  "brut": -13.74,
+  "corrige": -20
  },
  "lf-cha-08": {
-  "brut": -15.13,
-  "corrige": -19.96
+  "brut": -15.29,
+  "corrige": -20
  },
  "lf-cha-09": {
-  "brut": -24.72,
-  "corrige": -20.35
+  "brut": -24.81,
+  "corrige": -20
  },
  "lf-cha-10": {
-  "brut": -13.62,
-  "corrige": -20.05
+  "brut": -13.72,
+  "corrige": -20
  },
  "rt-bat-01": {
   "brut": -24.07,
@@ -960,55 +960,55 @@
   "corrige": -20
  },
  "rt-cha-01": {
-  "brut": -15.88,
-  "corrige": -19.95
+  "brut": -15.97,
+  "corrige": -20
  },
  "rt-cha-02": {
-  "brut": -20.46,
-  "corrige": -20.01
+  "brut": -20.45,
+  "corrige": -20
  },
  "rt-cha-03": {
-  "brut": -16.56,
+  "brut": -16.52,
   "corrige": -20
  },
  "rt-cha-04": {
-  "brut": -14.47,
-  "corrige": -20.08
+  "brut": -14.54,
+  "corrige": -20
  },
  "rt-cha-05": {
-  "brut": -17.77,
-  "corrige": -19.85
+  "brut": -17.91,
+  "corrige": -20
  },
  "rt-cha-06": {
-  "brut": -16.34,
-  "corrige": -20.04
+  "brut": -16.39,
+  "corrige": -20
  },
  "rt-cha-07": {
-  "brut": -16.97,
-  "corrige": -20.03
+  "brut": -17.01,
+  "corrige": -20
  },
  "rt-cha-08": {
-  "brut": -17.6,
-  "corrige": -19.98
+  "brut": -17.63,
+  "corrige": -20
  },
  "rt-cha-09": {
-  "brut": -16.34,
+  "brut": -16.42,
   "corrige": -20
  },
  "rt-cha-10": {
-  "brut": -15.22,
-  "corrige": -19.98
+  "brut": -15.15,
+  "corrige": -20
  },
  "so-bat-01": {
   "brut": -23.28,
   "corrige": -20
  },
  "so-bat-02": {
-  "brut": -23.02,
+  "brut": -23.06,
   "corrige": -20
  },
  "so-bat-03": {
-  "brut": -22.64,
+  "brut": -22.68,
   "corrige": -20
  },
  "so-bat-04": {
@@ -1020,7 +1020,7 @@
   "corrige": -20
  },
  "so-bat-06": {
-  "brut": -29.1,
+  "brut": -29.13,
   "corrige": -20
  },
  "so-bat-07": {
@@ -1036,7 +1036,7 @@
   "corrige": -20
  },
  "so-bat-10": {
-  "brut": -21.05,
+  "brut": -21.07,
   "corrige": -20
  },
  "so-bas-01": {
@@ -1092,11 +1092,11 @@
   "corrige": -20
  },
  "so-gui-04": {
-  "brut": -19.11,
+  "brut": -19.12,
   "corrige": -20
  },
  "so-gui-05": {
-  "brut": -18.14,
+  "brut": -18.41,
   "corrige": -20
  },
  "so-gui-06": {
@@ -1104,11 +1104,11 @@
   "corrige": -20
  },
  "so-gui-07": {
-  "brut": -24.95,
+  "brut": -25.02,
   "corrige": -20
  },
  "so-gui-08": {
-  "brut": -29,
+  "brut": -29.06,
   "corrige": -20
  },
  "so-gui-09": {
@@ -1128,11 +1128,11 @@
   "corrige": -20
  },
  "so-pia-03": {
-  "brut": -20.06,
+  "brut": -20.17,
   "corrige": -20
  },
  "so-pia-04": {
-  "brut": -24.92,
+  "brut": -24.97,
   "corrige": -20
  },
  "so-pia-05": {
@@ -1148,7 +1148,7 @@
   "corrige": -20
  },
  "so-pia-08": {
-  "brut": -21.73,
+  "brut": -21.76,
   "corrige": -20
  },
  "so-pia-09": {
@@ -1156,48 +1156,48 @@
   "corrige": -20
  },
  "so-pia-10": {
-  "brut": -26.02,
+  "brut": -26.03,
   "corrige": -20
  },
  "so-cha-01": {
-  "brut": -11.54,
-  "corrige": -19.41
+  "brut": -11.26,
+  "corrige": -20
  },
  "so-cha-02": {
-  "brut": -15.94,
-  "corrige": -19.8
+  "brut": -16.01,
+  "corrige": -20
  },
  "so-cha-03": {
-  "brut": -15.75,
-  "corrige": -20.06
+  "brut": -15.86,
+  "corrige": -20
  },
  "so-cha-04": {
-  "brut": -14.71,
-  "corrige": -19.99
+  "brut": -14.8,
+  "corrige": -20
  },
  "so-cha-05": {
-  "brut": -8.18,
-  "corrige": -19.53
+  "brut": -8.38,
+  "corrige": -20
  },
  "so-cha-06": {
-  "brut": -16.21,
-  "corrige": -20.04
+  "brut": -16.34,
+  "corrige": -20
  },
  "so-cha-07": {
-  "brut": -15.47,
-  "corrige": -19.87
+  "brut": -15.54,
+  "corrige": -20
  },
  "so-cha-08": {
-  "brut": -16.25,
-  "corrige": -19.98
+  "brut": -16.28,
+  "corrige": -20
  },
  "so-cha-09": {
-  "brut": -17.97,
-  "corrige": -19.94
+  "brut": -18.1,
+  "corrige": -20
  },
  "so-cha-10": {
-  "brut": -13.59,
-  "corrige": -20.05
+  "brut": -13.61,
+  "corrige": -20
  },
  "ho-bat-01": {
   "brut": -22.47,
@@ -1360,51 +1360,51 @@
   "corrige": -20
  },
  "ho-cha-01": {
-  "brut": -14.81,
-  "corrige": -19.78
+  "brut": -14.98,
+  "corrige": -20
  },
  "ho-cha-02": {
-  "brut": -21.51,
-  "corrige": -20.34
+  "brut": -21.81,
+  "corrige": -20
  },
  "ho-cha-03": {
-  "brut": -16.37,
-  "corrige": -20.1
+  "brut": -16.4,
+  "corrige": -20
  },
  "ho-cha-04": {
-  "brut": -15.56,
-  "corrige": -19.97
+  "brut": -15.5,
+  "corrige": -20
  },
  "ho-cha-05": {
-  "brut": -17.13,
-  "corrige": -19.98
+  "brut": -17.21,
+  "corrige": -20
  },
  "ho-cha-06": {
-  "brut": -13.5,
-  "corrige": -20.01
+  "brut": -13.47,
+  "corrige": -20
  },
  "ho-cha-07": {
-  "brut": -8.4,
-  "corrige": -20.03
+  "brut": -8.75,
+  "corrige": -20
  },
  "ho-cha-08": {
-  "brut": -12.81,
+  "brut": -12.87,
   "corrige": -20
  },
  "ho-cha-09": {
-  "brut": -17.71,
-  "corrige": -20.23
+  "brut": -17.8,
+  "corrige": -20
  },
  "ho-cha-10": {
-  "brut": -16.64,
-  "corrige": -20.1
+  "brut": -16.66,
+  "corrige": -20
  },
  "bl-bat-01": {
-  "brut": -23.15,
+  "brut": -23.17,
   "corrige": -20
  },
  "bl-bat-02": {
-  "brut": -23.44,
+  "brut": -23.48,
   "corrige": -20
  },
  "bl-bat-03": {
@@ -1420,11 +1420,11 @@
   "corrige": -20
  },
  "bl-bat-06": {
-  "brut": -22.32,
+  "brut": -22.4,
   "corrige": -20
  },
  "bl-bat-07": {
-  "brut": -22.79,
+  "brut": -22.8,
   "corrige": -20
  },
  "bl-bat-08": {
@@ -1480,7 +1480,7 @@
   "corrige": -20
  },
  "bl-gui-01": {
-  "brut": -20.81,
+  "brut": -20.82,
   "corrige": -20
  },
  "bl-gui-02": {
@@ -1508,15 +1508,15 @@
   "corrige": -20
  },
  "bl-gui-08": {
-  "brut": -24.06,
+  "brut": -24.08,
   "corrige": -20
  },
  "bl-gui-09": {
-  "brut": -25.47,
+  "brut": -25.48,
   "corrige": -20
  },
  "bl-gui-10": {
-  "brut": -25.37,
+  "brut": -25.38,
   "corrige": -20
  },
  "bl-pia-01": {
@@ -1560,43 +1560,43 @@
   "corrige": -20
  },
  "bl-cha-01": {
-  "brut": -11.72,
-  "corrige": -19.4
+  "brut": -11.9,
+  "corrige": -20
  },
  "bl-cha-02": {
-  "brut": -15.03,
-  "corrige": -19.74
+  "brut": -14.94,
+  "corrige": -20
  },
  "bl-cha-03": {
-  "brut": -12.64,
-  "corrige": -19.99
+  "brut": -12.48,
+  "corrige": -20
  },
  "bl-cha-04": {
-  "brut": -11.79,
-  "corrige": -20.08
+  "brut": -11.65,
+  "corrige": -20
  },
  "bl-cha-05": {
-  "brut": -12.7,
-  "corrige": -19.97
+  "brut": -13.08,
+  "corrige": -20
  },
  "bl-cha-06": {
-  "brut": -12.54,
+  "brut": -12.47,
   "corrige": -20
  },
  "bl-cha-07": {
-  "brut": -15.88,
-  "corrige": -20.04
+  "brut": -16.01,
+  "corrige": -20
  },
  "bl-cha-08": {
-  "brut": -14.19,
-  "corrige": -19.81
+  "brut": -14.27,
+  "corrige": -20
  },
  "bl-cha-09": {
-  "brut": -12.45,
-  "corrige": -19.58
+  "brut": -12.02,
+  "corrige": -20
  },
  "bl-cha-10": {
-  "brut": -14.91,
-  "corrige": -20.04
+  "brut": -14.95,
+  "corrige": -20
  }
 }
