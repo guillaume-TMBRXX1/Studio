@@ -136,7 +136,7 @@ function guitare(): SynthPiste {
       const s = ev.son === 'crunch' ? crunch : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)))
+      parNote(ev, t, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, duree, tn, v), 0.012)
     },
     liberer: () => [clair, crunch, tireeClair, tireeCrunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
   }
@@ -255,11 +255,11 @@ function piano(): SynthPiste {
     sortie,
     jouer: (ev, t, d) => {
       const v = ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1)
-      if (ev.son === 'rhodes') ep.synth.triggerAttackRelease(ev.notes, d, t, v)
+      if (ev.son === 'rhodes') parNote(ev, t, v, (n, tn, vn) => ep.synth.triggerAttackRelease(n, d, tn, vn))
       else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
       else if (ev.son === 'orgue') org.synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
       else if (ev.son === 'synthe') syn.jouer(ev, t, d, v)
-      else ev.notes.forEach((n) => synth.triggerAttackRelease(n, d, t, v))
+      else parNote(ev, t, v, (n, tn, vn) => synth.triggerAttackRelease(n, d, tn, vn))
     },
     liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
   }
@@ -454,6 +454,14 @@ const NIVEAU_CONTREBASSE = 3.2
 const NIVEAU_TRAP = 0.5
 const NIVEAU_808 = 0.92
 /** Durée d'une note tirée (bend) : le temps de monter jusqu'à la note (secondes). */
+/**
+ * Joue les notes d'un accord une à une, avec le décalage et la force de chaque note donnés par
+ * l'humanisation (cordes grattées, accord roulé) ; sinon `ecart` secondes entre deux notes.
+ */
+function parNote(ev: Evenement, t: number, v: number, jouer: (note: string, t: number, v: number) => void, ecart = 0) {
+  ev.notes.forEach((n, i) => jouer(n, t + (ev.decalages?.[i] ?? i * ecart), v * (ev.poids?.[i] ?? 1)))
+}
+
 const TIRE = 0.18
 /** Harmonica (volume en dB, au niveau de la voix chantée). */
 const NIVEAU_HARMONICA = 2
@@ -597,7 +605,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
-      ev.notes.forEach((n, i) => s.triggerAttackRelease(n, duree, t + i * 0.012, v))
+      parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, duree, tn, vn), 0.012)
     },
     liberer: () => [clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
@@ -611,7 +619,7 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
     jouer: (ev, t, d) => {
       // Pas d'échantillons de Rhodes, de clavinet, d'orgue ni de synthé : le synthé (de secours) les joue.
       if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
-      else s.triggerAttackRelease(ev.notes, d, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1))
+      else parNote(ev, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, d, tn, v))
     },
     liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
   }

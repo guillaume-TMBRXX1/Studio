@@ -34,6 +34,11 @@ export interface Evenement {
   filtre?: number
   /** Gain de la boucle (linéaire, voir niveaux.ts) : appliqué à la sortie de l'instrument, au moment de la note. */
   niveau?: number
+  /** Accord joué humainement (humain.ts) : décalage (s) et force relative de chaque note (cordes grattées, accord roulé). */
+  decalages?: number[]
+  poids?: number[]
+  /** Note fantôme de caisse claire (humain.ts) : jouée ou non selon le tour de boucle. */
+  fantome?: boolean
 }
 
 const transpose = transposer
