@@ -39,9 +39,20 @@ export interface Evenement {
   poids?: number[]
   /** Note fantôme de caisse claire (humain.ts) : jouée ou non selon le tour de boucle. */
   fantome?: boolean
+  /**
+   * Fluidité (lignes d'une note à la fois : basse, chant, arpèges) : `lie` = la note suivante part dès la fin
+   * de celle-ci (elles s'enchaînent sans silence) ; `enchaine` = cette note prolonge la précédente.
+   */
+  lie?: boolean
+  enchaine?: boolean
+  /** Durée du son en pas, quand il sonne plus longtemps que la note écrite (arpège laissé résonner). */
+  sonne?: number
 }
 
 const transpose = transposer
+
+/** Sons qui ne résonnent pas (notes étouffées, cuivres, synthé, orgue) : leurs arpèges restent tels quels. */
+const SONS_COURTS = ['muet', 'funk', 'cuivres', 'synthe', 'orgue', 'clavinet']
 
 /** Longueur d'une note : 1 pas + les « - » qui la suivent. */
 function tenue(rythme: string, i: number) {
@@ -120,7 +131,11 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
         ev.push({ pas, duree: tenue(m.rythme, i), notes: [tierce], velocite: 0.9, son, tire: 1 })
       } else if (m.jeu === 'arpege' && '12345'.includes(c)) {
         const note = c === '4' ? aigu : c === '5' ? voicing[3] ?? voicing[2] : voicing[Number(c) - 1]
-        ev.push({ pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son })
+        const e: Evenement = { pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son }
+        // Arpège : les notes résonnent jusqu'au changement d'accord (cordes à vide, pédale du piano),
+        // sauf sons étouffés ou courts par nature.
+        if (!SONS_COURTS.includes(son ?? '')) e.sonne = Math.max(e.duree, PAS_PAR_MESURE - i)
+        ev.push(e)
       }
     })
   })
@@ -164,7 +179,27 @@ export function sonDe(b: Boucle): string | undefined {
 /** Évènements d'une boucle, chacun portant le gain de la boucle (même volume perçu pour toutes). */
 export function evenements(b: Boucle): Evenement[] {
   const niveau = gainBoucle(b)
-  return evenementsBruts(b).map((ev) => ({ ...ev, niveau }))
+  const evs = evenementsBruts(b).map((ev) => ({ ...ev, niveau }))
+  return b.instrument === 'batterie' ? evs : lier(evs)
+}
+
+/**
+ * Notes liées : dans une ligne d'une note à la fois (basse, mélodie, arpège), une note suivie
+ * immédiatement d'une autre s'y enchaîne (la fin de la boucle s'enchaîne avec son début). Une note
+ * répétée (même hauteur) n'est pas liée : elle doit être rejouée (coup de langue, coup de souffle).
+ */
+function lier(evs: Evenement[]): Evenement[] {
+  const ligne = evs.filter((e) => e.notes.length === 1 && e.notes[0] !== 'adlib').sort((a, c) => a.pas - c.pas)
+  const longueur = MESURES * PAS_PAR_MESURE
+  ligne.forEach((e, i) => {
+    const suivante = ligne[(i + 1) % ligne.length]
+    const debut = i + 1 < ligne.length ? suivante.pas : suivante.pas + longueur
+    if (suivante !== e && debut === e.pas + e.duree && suivante.notes[0] !== e.notes[0]) {
+      e.lie = true
+      suivante.enchaine = true
+    }
+  })
+  return evs
 }
 
 function evenementsBruts(b: Boucle): Evenement[] {
