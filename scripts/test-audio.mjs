@@ -343,6 +343,42 @@ try {
   })
   verifier(deuxTours.difference > 0.2 && Math.abs(deuxTours.ecartDb) < 1.5, `deux tours de batterie funk diffèrent (écart ${Math.round(100 * deuxTours.difference)} % du signal) au même volume (${deuxTours.ecartDb.toFixed(1)} dB)`)
 
+  console.log('Fluidité')
+  const fluide = await page.evaluate(async () => {
+    const { catalogue, motifs } = window.__studio
+    const ligne = (id) => motifs.evenements(catalogue.boucle(id)).filter((e) => e.notes.length === 1 && e.notes[0] !== 'adlib').sort((a, b) => a.pas - b.pas)
+    // Jonctions entre deux notes enchaînées : niveau juste avant la note suivante / niveau au milieu de la note.
+    const creux = async (id) => {
+      const b = catalogue.boucle(id)
+      const pas = 60 / catalogue.ambianceDe(b).tempo / 4
+      const evs = ligne(id)
+      const r = await window.__studio.rendreBoucle(id, true, true)
+      const rms = (t0, t1) => { let s = 0; const i0 = Math.round(t0 * r.frequence), i1 = Math.round(t1 * r.frequence); for (let i = i0; i < i1; i++) s += r.signal[i] ** 2; return Math.sqrt(s / (i1 - i0)) }
+      // (la dernière note, liée au début du tour suivant, n'est pas mesurée)
+      const ratios = evs.filter((e) => e.lie && evs.some((x) => x.pas === e.pas + e.duree)).map((e) => {
+        const n = evs.find((x) => x.pas === e.pas + e.duree)
+        const fin = n.pas * pas + 0.016, milieu = (e.pas + e.duree / 2) * pas + 0.016
+        return rms(fin - 0.025, fin + 0.005) / rms(milieu - 0.02, milieu + 0.02)
+      }).sort((a, b) => a - b)
+      return ratios[Math.floor(ratios.length / 2)]
+    }
+    const toutes = catalogue.BOUCLES
+    const evsDe = (instr) => toutes.filter((b) => b.instrument === instr).flatMap((b) => motifs.evenements(b))
+    const train = ligne('bl-cha-06')
+    return {
+      basse: ligne('bas-04').filter((e) => e.lie).length, batterie: evsDe('batterie').filter((e) => e.lie || e.enchaine).length,
+      repetees: train.filter((e, i) => e.lie && train[i + 1]?.notes[0] === e.notes[0]).length,
+      sonnent: evsDe('piano').filter((e) => e.sonne > e.duree).length,
+      etouffees: toutes.filter((b) => b.instrument === 'guitare').flatMap((b) => motifs.evenements(b).filter((e) => e.son === 'muet' && e.sonne)).length,
+      creuxBasse: await creux('bas-04'), creuxVoix: await creux('cha-01'), creuxHarmonica: await creux('bl-cha-03'),
+    }
+  })
+  verifier(fluide.basse > 0 && fluide.batterie === 0, `notes liées dans la ligne de basse (${fluide.basse}), jamais dans la batterie`)
+  verifier(fluide.repetees === 0, 'une note répétée est rejouée, pas liée (train d\'harmonica)')
+  verifier(fluide.sonnent > 0 && fluide.etouffees === 0, `arpèges laissés résonner au piano (${fluide.sonnent} notes), pas sur les sons étouffés`)
+  verifier(fluide.creuxBasse > 0.85 && fluide.creuxVoix > 0.85 && fluide.creuxHarmonica > 0.85,
+    `notes enchaînées sans trou : basse ${fluide.creuxBasse.toFixed(2)}, voix ${fluide.creuxVoix.toFixed(2)}, harmonica ${fluide.creuxHarmonica.toFixed(2)} (1 = aucun creux)`)
+
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
   for (const nom of ['Groove du dimanche', 'Fil rouge', 'Lumière d\'été', 'Nappe douce', 'Mélopée']) {

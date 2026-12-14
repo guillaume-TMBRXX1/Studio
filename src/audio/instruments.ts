@@ -95,7 +95,7 @@ function basse(): SynthPiste {
     sortie,
     jouer: (ev, t, d) => {
       if (ev.son === 'synthe') return synthe.triggerAttackRelease(ev.notes[0], d * 0.85, t, ev.velocite)
-      if (ev.son !== '808') return synth.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
+      if (ev.son !== '808') return synth.triggerAttackRelease(ev.notes[0], ev.lie ? d + LIAISON : d * 0.92, t, ev.velocite)
       // Glissé : la nouvelle note part de la hauteur de la précédente (portamento).
       s808.portamento = ev.glisse ? GLISSE_808 : 0
       s808.triggerAttack(ev.notes[0], t, ev.velocite)
@@ -356,6 +356,8 @@ function chant(): SynthPiste {
     volume: NIVEAU_HARMONICA,
   }).connect(mains)
   const souffle = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.1 }, volume: NIVEAU_HARMONICA - 22 }).connect(coupe)
+  const chanter = jeuLie(voix)
+  const souffler = jeuLie(harmonica)
 
   return {
     sortie,
@@ -367,12 +369,22 @@ function chant(): SynthPiste {
         harmonica.detune.cancelScheduledValues(t)
         harmonica.detune.setValueAtTime(ev.tire ? -100 * ev.tire : 0, t)
         if (ev.tire) harmonica.detune.linearRampToValueAtTime(0, t + TIRE * 1.6)
-        harmonica.triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
-        souffle.triggerAttackRelease(d * 0.92, t, ev.velocite)
+        // Notes liées : le souffle continue, seule l'anche change de note.
+        if (souffler(ev, t, d, () => {})) souffle.envelope.cancel(t)
+        else souffle.triggerAttack(t, ev.velocite)
+        souffle.triggerRelease(ev.lie ? t + d + LIAISON * 2.5 : t + d * 0.92)
         return
       }
-      // Syllabe de la note : départ sur la consonne, puis glissement vers la voyelle.
+      // Syllabe de la note : départ sur la consonne, puis glissement vers la voyelle. Une note liée à la
+      // précédente garde le souffle (le son ne s'interrompt pas) : sur une voyelle seule (« ah »), la voix
+      // glisse d'une note à l'autre ; sur une syllabe (« la »), la consonne est rejouée à chaque note.
       const s = SYLLABES_VOIX[(ev.son as Syllabe) ?? 'ah'] ?? SYLLABES_VOIX.ah
+      const liee = chanter(ev, t, d, () => {
+        voix.envelope.attack = s.attaque
+        // Nuance : une note chantée doucement est aussi plus sombre.
+        voix.filterEnvelope.baseFrequency = timbre(ev.velocite, 1800, 4200)
+      })
+      if (liee && !s.consonne) return
       filtres.forEach(([filtre, gain], k) => {
         const [f, g] = VOYELLES[s.voyelle][k]
         filtre.frequency.cancelScheduledValues(t)
@@ -382,8 +394,6 @@ function chant(): SynthPiste {
         } else filtre.frequency.setValueAtTime(f, t)
         gain.gain.setValueAtTime(g * 3, t)
       })
-      voix.envelope.attack = s.attaque
-      voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite)
     },
     pret: Promise.resolve(),
     effet(e) {
@@ -496,6 +506,41 @@ function parNote(ev: Evenement, t: number, v: number, jouer: (note: string, t: n
   ev.notes.forEach((n, i) => jouer(n, t + (ev.decalages?.[i] ?? i * ecart), v * (ev.poids?.[i] ?? 1)))
 }
 
+/** Chevauchement d'une note liée sur la suivante (s) : la ligne s'enchaîne sans trou. */
+const LIAISON = 0.04
+
+/**
+ * Jeu lié d'un synthé à une voix (chant, harmonica) : une note qui prolonge la précédente (évènement
+ * `enchaine`) ne relance pas l'enveloppe, la hauteur glisse simplement vers elle (portamento), comme une
+ * voix qui enchaîne deux notes sur le même souffle. `attaque` prépare une note attaquée (consonne…).
+ * Renvoie vrai si la note a été liée.
+ */
+function jeuLie(synth: Tone.MonoSynth) {
+  let fin = -1
+  return (ev: Evenement, t: number, d: number, attaque: () => void) => {
+    const legato = !!ev.enchaine && fin >= t - 0.02
+    if (legato) {
+      // La fin prévue de la note précédente est annulée : l'enveloppe reste tenue.
+      synth.envelope.cancel(t)
+      synth.filterEnvelope.cancel(t)
+      // Ce relâché avait aussi programmé l'arrêt de l'oscillateur : on le relance (sans remise à zéro de
+      // phase), sinon la voix se tait au milieu de la phrase liée.
+      synth.oscillator.start(t)
+      synth.setNote(ev.notes[0], t)
+    } else {
+      attaque()
+      synth.triggerAttack(ev.notes[0], t, ev.velocite)
+    }
+    // Une note liée déborde un peu sur la suivante (qui annulera ce relâché) ; sinon, petite respiration.
+    fin = ev.lie ? t + d + LIAISON * 2.5 : t + d * 0.95
+    synth.triggerRelease(fin)
+    return legato
+  }
+}
+
+/** Fréquence de coupure selon la force de la note : douce = sombre, forte = brillante (entre bas et haut). */
+const timbre = (velocite: number, bas: number, haut: number) => bas * (haut / bas) ** Math.min(1, Math.max(0, velocite))
+
 const TIRE = 0.18
 /** Harmonica (volume en dB, au niveau de la voix chantée). */
 const NIVEAU_HARMONICA = 2
@@ -519,7 +564,9 @@ function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   // Compresseur : l'attaque du médiator est très forte, on la tasse comme en studio.
   const compresseur = new Tone.Compressor({ threshold: -22, ratio: 6, attack: 0.002, release: 0.12 }).connect(sortie)
   const gain = new Tone.Gain(3.2).connect(compresseur)
-  const s = echantillonneur(b.basse, 0.08).connect(gain)
+  // Nuance : une note jouée doucement est aussi plus ronde (moins d'aigus), comme sur une vraie basse.
+  const nuance = new Tone.Filter({ frequency: 8000, type: 'lowpass', rolloff: -12 }).connect(gain)
+  const s = echantillonneur(b.basse, 0.12).connect(nuance)
   // Son « rond » (boom bap, lo-fi) : une vraie contrebasse, à peine adoucie.
   const filtreRond = new Tone.Filter({ frequency: 2200, type: 'lowpass', rolloff: -12 }).connect(compresseur)
   const gainRond = new Tone.Gain(NIVEAU_CONTREBASSE).connect(filtreRond)
@@ -530,13 +577,21 @@ function basseEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const synthe = echantillonneur(b.basseSynthe, 0.06).connect(gainSynthe)
   return {
     jouer: (ev, t, d) => {
-      if (ev.son === '808') b808.jouer(ev, t, d)
-      else if (ev.son === 'synthe') synthe.triggerAttackRelease(ev.notes[0], d * 0.85, t, ev.velocite)
-      else (ev.son === 'ronde' ? rond : s).triggerAttackRelease(ev.notes[0], d * 0.92, t, ev.velocite)
+      if (ev.son === '808') return b808.jouer(ev, t, d)
+      // Notes liées : elles tiennent jusqu'à la suivante et la chevauchent à peine (legato) ; les autres
+      // sont légèrement détachées.
+      if (ev.son === 'synthe') return synthe.triggerAttackRelease(ev.notes[0], ev.lie ? d + LIAISON / 2 : d * 0.85, t, ev.velocite)
+      const duree = ev.lie ? d + LIAISON : d * 0.92
+      if (ev.son === 'ronde') {
+        filtreRond.frequency.setValueAtTime(timbre(ev.velocite, 1200, 2600), t)
+        return rond.triggerAttackRelease(ev.notes[0], duree, t, ev.velocite)
+      }
+      nuance.frequency.setValueAtTime(timbre(ev.velocite, 1500, 9000), t)
+      s.triggerAttackRelease(ev.notes[0], duree, t, ev.velocite)
     },
     liberer: () => {
       b808.liberer()
-      ;[s, gain, rond, gainRond, filtreRond, compresseur, synthe, gainSynthe].forEach((n) => n.dispose())
+      ;[s, nuance, gain, rond, gainRond, filtreRond, compresseur, synthe, gainSynthe].forEach((n) => n.dispose())
     },
   }
 }

@@ -31,7 +31,7 @@ interface Piste {
 /** Joue un évènement de la boucle `b` comme un musicien (humain.ts) : placement, force, accords. */
 function jouerHumain(synth: SynthPiste, b: Boucle, ev: Evenement, rang: number, tour: number, t: number, pas: number) {
   const h = humaniser(b, ev, rang, tour)
-  if (h) synth.jouer(h.ev, t + h.decalage, ev.duree * pas)
+  if (h) synth.jouer(h.ev, t + h.decalage, (ev.sonne ?? ev.duree) * pas)
 }
 
 /**
