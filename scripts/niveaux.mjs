@@ -13,11 +13,6 @@ const FICHIER = new URL('../src/data/niveaux.json', import.meta.url)
 const RAPPORT = new URL('../sons/AUDIT-NIVEAUX.md', import.meta.url)
 const MESURES = new URL('../sons/niveaux-mesures.json', import.meta.url)
 const PASSES = 3
-/**
- * Rendus moyennés par boucle de chant : souffle et vibrato ont une part de hasard (la voix ne
- * sonne jamais deux fois pareil), qui fait varier la mesure d'environ ±0,5 dB d'un rendu à l'autre.
- */
-const RENDUS_CHANT = 3
 /** Pages rendues en parallèle (chacune garde ses rendus en mémoire : pas plus de 2). */
 const PAGES = 2
 /** Rendus par page avant de la recharger. */
@@ -62,10 +57,7 @@ async function mesurer(table, titre) {
           await p.evaluate((t) => window.__studio.niveaux.imposerNiveaux(t), table)
           rendus = 1
         }
-        const n = b.instrument === 'chant' ? RENDUS_CHANT : 1
-        let somme = 0
-        for (let k = 0; k < n; k++) somme += await p.evaluate((id) => window.__studio.rendreBoucle(id, true).then((r) => r.lufs), b.id)
-        res[b.id] = somme / n
+        res[b.id] = await p.evaluate((id) => window.__studio.rendreBoucle(id, true).then((r) => r.lufs), b.id)
         if (++fait % 100 === 0) console.log(`  ${titre} : ${fait} / ${boucles.length}`)
       }
     }),
@@ -121,8 +113,7 @@ graves extrêmes, et les silences ne comptent pas), rendue avec les vrais sons. 
 la **médiane** des 10 boucles, puis entre parenthèses l'**écart** entre la plus faible et la plus forte (dB).
 
 Fichier produit par \`npm run niveaux\`, qui écrit aussi les gains dans \`src/data/niveaux.json\` (et le détail
-boucle par boucle dans \`sons/niveaux-mesures.json\`). Les boucles de chant sont mesurées sur ${RENDUS_CHANT} rendus
-(la voix a une part de hasard : souffle, vibrato).
+boucle par boucle dans \`sons/niveaux-mesures.json\`).
 À relancer après chaque ajout de sons ou de boucles.
 
 ## Boucles brutes (sans gain)

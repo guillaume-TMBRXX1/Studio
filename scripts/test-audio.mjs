@@ -52,8 +52,7 @@ try {
     // jusqu'au limiteur ; à volume perçu égal, une batterie très percutante a des crêtes hautes), mais
     // pas de plus de 8 dB. Le mélange complet, lui, ne doit jamais atteindre 1 (vérifié plus bas).
     if (r.crete > 2.5) saturees.push(`${id} (${r.crete.toFixed(2)})`)
-    // Chant : ±1,5 dB (souffle et vibrato ont une part de hasard, environ ±0,5 dB d'un rendu à l'autre).
-    if (Math.abs(r.lufs - cible) > (id.includes('cha-') ? 1.5 : 1)) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
+    if (Math.abs(r.lufs - cible) > 1) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
   verifier(saturees.length === 0, `aucune boucle ne dépasse +8 dB avant le mixage${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
@@ -70,7 +69,7 @@ try {
   }, cretes)
   const ecretes = melanges.filter((m) => m.crete >= 1)
   verifier(ecretes.length === 0, `mixage complet sans écrêtage dans chaque style (crête max ${Math.max(...melanges.map((m) => m.crete)).toFixed(2)})${ecretes.length ? ' — ' + ecretes.map((m) => `${m.ambiance} ${m.crete.toFixed(2)}`).join(', ') : ''}`)
-  verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, chant ±1,5 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
+  verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
   const duree = (await page.evaluate(() => window.__studio.rendreBoucle('bat-01'))).secondes
   verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle pop : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
   const dureeLofi = (await page.evaluate(() => window.__studio.rendreBoucle('lf-bat-01'))).secondes
