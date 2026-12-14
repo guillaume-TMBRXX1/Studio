@@ -47,11 +47,12 @@ try {
     const r = await page.evaluate((id) => window.__studio.rendreBoucle(id), id)
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
     if (r.crete > 1.2) saturees.push(`${id} (${r.crete.toFixed(2)})`)
-    if (Math.abs(r.lufs - cible) > 1) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
+    // Chant : ±1,5 dB (souffle et vibrato ont une part de hasard, environ ±0,5 dB d'un rendu à l'autre).
+    if (Math.abs(r.lufs - cible) > (id.includes('cha-') ? 1.5 : 1)) horsCible.push(`${id} (${r.lufs.toFixed(1)})`)
   }
   verifier(muettes.length === 0, `toutes les boucles produisent du son${muettes.length ? ' — muettes : ' + muettes.join(', ') : ''}`)
   verifier(saturees.length === 0, `aucune boucle ne sature${saturees.length ? ' — ' + saturees.join(', ') : ''}`)
-  verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
+  verifier(horsCible.length === 0, `toutes les boucles au même volume perçu (${cible} LUFS ±1 dB, chant ±1,5 dB, tous instruments et styles)${horsCible.length ? ' — hors cible : ' + horsCible.join(', ') : ''}`)
   const duree = (await page.evaluate(() => window.__studio.rendreBoucle('bat-01'))).secondes
   verifier(Math.abs(duree - 10.1) < 0.05, `durée d'une boucle pop : 4 mesures à 100 BPM = 9,6 s (+0,5 s de queue) → ${duree.toFixed(2)} s`)
   const dureeLofi = (await page.evaluate(() => window.__studio.rendreBoucle('lf-bat-01'))).secondes

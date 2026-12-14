@@ -11,7 +11,13 @@ const PORT = 4186
 const BASE = `http://localhost:${PORT}`
 const FICHIER = new URL('../src/data/niveaux.json', import.meta.url)
 const RAPPORT = new URL('../sons/AUDIT-NIVEAUX.md', import.meta.url)
+const MESURES = new URL('../sons/niveaux-mesures.json', import.meta.url)
 const PASSES = 3
+/**
+ * Rendus moyennés par boucle de chant : souffle et vibrato ont une part de hasard (la voix ne
+ * sonne jamais deux fois pareil), qui fait varier la mesure d'environ ±0,5 dB d'un rendu à l'autre.
+ */
+const RENDUS_CHANT = 3
 /** Pages rendues en parallèle (chacune garde ses rendus en mémoire : pas plus de 2). */
 const PAGES = 2
 /** Rendus par page avant de la recharger. */
@@ -56,7 +62,10 @@ async function mesurer(table, titre) {
           await p.evaluate((t) => window.__studio.niveaux.imposerNiveaux(t), table)
           rendus = 1
         }
-        res[b.id] = await p.evaluate((id) => window.__studio.rendreBoucle(id, true).then((r) => r.lufs), b.id)
+        const n = b.instrument === 'chant' ? RENDUS_CHANT : 1
+        let somme = 0
+        for (let k = 0; k < n; k++) somme += await p.evaluate((id) => window.__studio.rendreBoucle(id, true).then((r) => r.lufs), b.id)
+        res[b.id] = somme / n
         if (++fait % 100 === 0) console.log(`  ${titre} : ${fait} / ${boucles.length}`)
       }
     }),
@@ -79,6 +88,9 @@ serveur.kill()
 
 const arrondi = Object.fromEntries(boucles.map((b) => [b.id, Math.round(table[b.id] * 10) / 10]))
 writeFileSync(FICHIER, JSON.stringify({ cible, boucles: arrondi }, null, 1) + '\n')
+// Mesures détaillées (LUFS de chaque boucle, brute puis corrigée), gardées hors du site.
+const detail = Object.fromEntries(boucles.map((b) => [b.id, { brut: Math.round(brut[b.id] * 100) / 100, corrige: Math.round(mesure[b.id] * 100) / 100 }]))
+writeFileSync(MESURES, JSON.stringify(detail, null, 1) + '\n')
 
 // Rapport : médiane et écart (min → max) par style et par instrument, avant et après.
 const INSTRUMENTS = ['batterie', 'basse', 'guitare', 'piano', 'chant']
@@ -97,8 +109,6 @@ function tableau(valeurs, decalage) {
   }
   return lignes.join('\n')
 }
-// Avant : volumes de départ des pistes d'alors (batterie −1, basse −2, guitare −1, claviers 0, chant −6 dB).
-const ANCIENS = { batterie: -1, basse: -2, guitare: -1, piano: 0, chant: -6 }
 const ecarts = boucles.map((b) => Math.abs(mesure[b.id] - cible))
 const pire = boucles[ecarts.indexOf(Math.max(...ecarts))]
 const gains = boucles.map((b) => arrondi[b.id])
@@ -110,12 +120,14 @@ Volume perçu de chaque boucle (sonie intégrée en LUFS, norme EBU R128 : l'ore
 graves extrêmes, et les silences ne comptent pas), rendue avec les vrais sons. Dans chaque case :
 la **médiane** des 10 boucles, puis entre parenthèses l'**écart** entre la plus faible et la plus forte (dB).
 
-Fichier produit par \`npm run niveaux\`, qui écrit aussi les gains dans \`src/data/niveaux.json\`.
+Fichier produit par \`npm run niveaux\`, qui écrit aussi les gains dans \`src/data/niveaux.json\` (et le détail
+boucle par boucle dans \`sons/niveaux-mesures.json\`). Les boucles de chant sont mesurées sur ${RENDUS_CHANT} rendus
+(la voix a une part de hasard : souffle, vibrato).
 À relancer après chaque ajout de sons ou de boucles.
 
-## Avant correction (volumes de départ des pistes compris)
+## Boucles brutes (sans gain)
 
-${tableau(brut, (i) => ANCIENS[i])}
+${tableau(brut, () => 0)}
 
 ## Après correction
 
