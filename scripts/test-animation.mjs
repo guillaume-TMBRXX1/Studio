@@ -186,10 +186,15 @@ try {
     const ctxH = (pas) => ({ instrument: 'chant', partition: ph, pas, temps: pas / 4, niveau: 0.6, materiel: 'harmonica' })
     const note = gestes.poseJoue(ctxH(1))
     const silence = gestes.poseJoue(ctxH(26))
-    return { materiels, pousse: pousse - avant, mainsNote: note.mainD[1], mainsSilence: silence.mainD[1], gauche: note.mainG[1] }
+    // Bottleneck (blues roots) : la main gauche glisse le long du manche, sans pousser la corde.
+    const ps = partition('ro-gui-04')
+    const ctxS = (pas) => ({ instrument: 'guitare', partition: ps, pas, temps: pas / 4, niveau: 0.6, materiel: 'guitare' })
+    const [s0, s1] = [gestes.poseJoue(ctxS(0.01)).mainG, gestes.poseJoue(ctxS(2)).mainG]
+    return { materiels, pousse: pousse - avant, mainsNote: note.mainD[1], mainsSilence: silence.mainD[1], gauche: note.mainG[1], glisse: s0[0] - s1[0], slidePousse: Math.abs(s1[1] - s0[1]) }
   })
   verifier(blues.materiels.join(' ') === 'micro-vintage harmonica guitare kit', `blues : Mellow au micro vintage, à l'harmonica sur les boucles d'harmonica ; Nébule à la guitare, Pogo à la batterie (${blues.materiels.join(', ')})`)
   verifier(blues.pousse > 0.015, `bend : le doigt pousse la corde pendant la note tirée (${(blues.pousse * 1000).toFixed(0)} mm)`)
+  verifier(blues.glisse > 0.01 && blues.slidePousse < 0.005, `bottleneck : la main glisse le long du manche (${(blues.glisse * 1000).toFixed(0)} mm) sans pousser la corde`)
   verifier(blues.mainsNote > 1.05 && blues.gauche > 1.03 && blues.mainsNote > blues.mainsSilence + 0.15, `harmonica : les deux mains en coupe sous la bouche sur la note (${blues.mainsNote.toFixed(2)} m), plus bas dans le silence (${blues.mainsSilence.toFixed(2)} m)`)
 
   console.log('Entrée en scène')

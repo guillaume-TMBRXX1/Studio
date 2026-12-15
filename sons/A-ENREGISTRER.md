@@ -54,7 +54,7 @@ Le jeu humain (forces et placements variés) est d'autant plus crédible qu'il y
 | Sous-catégorie | Ce qui la rendrait plus vraie |
 |---|---|
 | Blues-rock (fait) | **guitare saturée** enregistrée à travers un ampli (accords de puissance à 2 notes et notes isolées, avec et sans étouffé de la paume), aujourd'hui simulée par une distorsion sur la guitare claire |
-| Roots (à venir) | **guitare acoustique** (accords grattés, notes isolées), **guitare slide** (glissés), contrebasse |
+| Roots (fait) | **guitare acoustique** (accords grattés, notes isolées) et **guitare slide** (glissés au bottleneck d'1 à 3 demi-tons) : aujourd'hui imitées à partir de la guitare électrique claire. La contrebasse est déjà enregistrée |
 | Nu-blues (à venir) | batterie électronique, basse ronde de synthé : les kits actuels peuvent suffire au début |
 | Modern blues (à venir) | guitare claire très propre, piano électrique, chœurs |
 

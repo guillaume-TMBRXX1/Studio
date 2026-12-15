@@ -133,7 +133,7 @@ function guitare(): SynthPiste {
       if (ev.tire) {
         const voix = ev.son === 'crunch' || ev.son === 'sature' ? tireeCrunch : tireeClair
         voix.detune.setValueAtTime(-100 * ev.tire, t)
-        voix.detune.linearRampToValueAtTime(0, t + TIRE)
+        voix.detune.linearRampToValueAtTime(0, t + (ev.glissando ? GLISSANDO : TIRE))
         return voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite * ARPEGE)
       }
       const s = ev.son === 'crunch' || ev.son === 'sature' ? crunch : clair
@@ -542,6 +542,8 @@ function jeuLie(synth: Tone.MonoSynth) {
 const timbre = (velocite: number, bas: number, haut: number) => bas * (haut / bas) ** Math.min(1, Math.max(0, velocite))
 
 const TIRE = 0.18
+/** Glissé au bottleneck (slide, blues roots) : la note monte plus lentement qu'un bend (secondes). */
+const GLISSANDO = 0.28
 /** Harmonica (volume en dB, au niveau de la voix chantée). */
 const NIVEAU_HARMONICA = 2
 /** House : kit TR-909, basse synthé (enregistrée ; volume en dB de celle de secours), synthé de Pixel. */
@@ -664,6 +666,13 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const nettoyage = new Tone.Filter(110, 'highpass').connect(distorsion)
   const gainSature = new Tone.Gain(1.5).connect(nettoyage)
   const sature = echantillonneur(b.guitare, 0.2).connect(gainSature)
+  // Son « acoustique » (blues roots) : les mêmes cordes sans chorus, débarrassées du grave électrique,
+  // avec le « mordant » des cordes métal (aigus relevés) et la petite pièce où l'on joue. Elles résonnent plus longtemps.
+  const piece = new Tone.Freeverb({ roomSize: 0.35, dampening: 6000, wet: 0.14 }).connect(sortie)
+  const mordant = new Tone.Filter({ frequency: 3000, type: 'peaking', Q: 0.7, gain: 5 }).connect(piece)
+  const caisse = new Tone.Filter(160, 'highpass').connect(mordant)
+  const gainAcoustique = new Tone.Gain(0.85).connect(caisse)
+  const acoustique = echantillonneur(b.guitare, 0.6).connect(gainAcoustique)
   // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
   const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
   const gainMuet = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
@@ -683,10 +692,10 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         // Note tirée (blues) : la prise la plus proche, lue plus lentement puis à sa vraie vitesse (bend).
         const h = midi(ev.notes[0])
         const c = cordes.reduce((a, x) => (Math.abs(x.hauteur - h) < Math.abs(a.hauteur - h) ? x : a))
-        const vers = ev.son === 'crunch' ? gainCrunch : ev.son === 'sature' ? gainSature : gainClair
+        const vers = ev.son === 'crunch' ? gainCrunch : ev.son === 'sature' ? gainSature : ev.son === 'acoustique' ? gainAcoustique : gainClair
         const source = new Tone.ToneBufferSource({ url: c.prise, context: vers.context, fadeOut: 0.08, curve: 'linear' }).connect(vers)
         source.playbackRate.setValueAtTime(2 ** ((h - ev.tire - c.hauteur) / 12), t)
-        source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + TIRE)
+        source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + (ev.glissando ? GLISSANDO : TIRE))
         source.start(t, 0, undefined, ev.velocite * ARPEGE)
         source.stop(t + d * 0.95)
         return
@@ -697,14 +706,14 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         ;(d > TENUE_TROMPETTE ? tenue : coupee).triggerAttackRelease(ev.notes, d * 0.92, t, v)
         return
       }
-      const s = ev.son === 'crunch' ? crunch : ev.son === 'sature' ? sature : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
+      const s = ev.son === 'crunch' ? crunch : ev.son === 'sature' ? sature : ev.son === 'acoustique' ? acoustique : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, duree, tn, vn), 0.012)
     },
-    liberer: () => [clair, crunch, sature, gainSature, nettoyage, distorsion, creux, baffle, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, sature, acoustique, gainAcoustique, caisse, mordant, piece, gainSature, nettoyage, distorsion, creux, baffle, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
 }
 

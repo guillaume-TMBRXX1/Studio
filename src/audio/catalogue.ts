@@ -9,6 +9,7 @@ import soul60 from '../data/ambiances/soul-60.json'
 import house from '../data/ambiances/house-club.json'
 import blues from '../data/ambiances/blues-chicago.json'
 import bluesRock from '../data/ambiances/blues-rock.json'
+import bluesRoots from '../data/ambiances/blues-roots.json'
 import type { Syllabe } from './voix'
 import { AMBIANCE_DEFAUT, ambiance, ambianceCourante, type Ambiance } from './styles'
 
@@ -40,10 +41,10 @@ export interface MotifBasse { rythme: string }
  * Basse 808 (rap) : ^ monte à l'octave en glissant, _ revient sur la fondamentale en glissant.
  */
 /**
- * Guitare et claviers. `son` : guitare clair / crunch / sature (distorsion, blues-rock) / muet (accords étouffés, funk) / funk (Stratocaster claire) /
+ * Guitare et claviers. `son` : guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) / muet (accords étouffés, funk) / funk (Stratocaster claire) /
  * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue / synthe. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
  * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième, b note bleue (tierce mineure
- * tirée jusqu'à la tierce majeure : blues).
+ * tirée jusqu'à la tierce majeure : blues), g glissé au bottleneck jusqu'à la fondamentale aiguë (slide : blues roots).
  */
 export interface MotifHarmonie {
   jeu: 'accord' | 'arpege'
@@ -90,6 +91,7 @@ export const BOUCLES: Boucle[] = [
   ...avecAmbiance(house, house.ambiance),
   ...avecAmbiance(blues, blues.ambiance),
   ...avecAmbiance(bluesRock, bluesRock.ambiance),
+  ...avecAmbiance(bluesRoots, bluesRoots.ambiance),
 ]
 
 /** Boucles créées par le visiteur (sa mélodie de chant), ajoutées pendant la session. */

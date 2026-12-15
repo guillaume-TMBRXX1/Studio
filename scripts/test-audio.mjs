@@ -212,12 +212,62 @@ try {
       clair: await timbre('clair'),
     }
   })
-  verifier(rock.style === 'blues-chicago blues-rock', `le Blues a deux sous-catégories (${rock.style})`)
+  verifier(rock.style === 'blues-chicago blues-rock blues-roots', `le Blues a trois sous-catégories (${rock.style})`)
   verifier(rock.tempo === '116 BPM, swing 0', `blues-rock : rythme droit, plus rapide (${rock.tempo})`)
   verifier(rock.son === 'sature' && rock.accord === 'A3 E4 A4', `guitare saturée par défaut, accords de puissance sans tierce (${rock.son} : ${rock.accord})`)
   verifier(rock.basse === 'A1 A1 A2 A1 G2 A1 E2 B1', `riff de basse : fondamentale, octave, septième, quinte, approche (${rock.basse})`)
   verifier(rock.sature.crete < rock.clair.crete * 0.6, `la distorsion écrase les crêtes (crête/moyenne ${rock.sature.crete}, guitare claire ${rock.clair.crete})`)
   verifier(rock.sature.brillance > rock.crunch.brillance * 1.5, `plus d'harmoniques que le crunch du Chicago (brillance ${rock.sature.brillance} contre ${rock.crunch.brillance})`)
+  console.log('Blues roots : acoustique, bottleneck, contrebasse')
+  const roots = await page.evaluate(async () => {
+    const { motifs, catalogue, styles, rendreBoucle } = window.__studio
+    const a = styles.ambiance('blues-roots')
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    const slide = ev('ro-gui-04')[0]
+    // Hauteur (Hz) d'une fenêtre du signal, par autocorrélation, entre 300 et 520 Hz.
+    const hauteur = (s, f, debut) => {
+      const n = 2048
+      const i0 = Math.round(debut * f)
+      let meilleur = 0
+      let retard = 0
+      for (let l = Math.floor(f / 520); l <= Math.ceil(f / 300); l++) {
+        let c = 0
+        for (let i = i0; i < i0 + n; i++) c += s[i] * s[i + l]
+        if (c > meilleur) [meilleur, retard] = [c, l]
+      }
+      return Math.round(f / retard)
+    }
+    const r = await rendreBoucle('ro-gui-04', true, true)
+    // Brillance (énergie des variations rapides) de la même boucle en guitare claire et acoustique.
+    const brillance = async (son) => {
+      const b = catalogue.boucle('ro-gui-03')
+      const avant = b.motif.son
+      b.motif.son = son
+      const x = (await rendreBoucle('ro-gui-03', true, true)).signal
+      b.motif.son = avant
+      let e = 0
+      let d = 0
+      for (let i = 1; i < x.length; i++) {
+        e += x[i] * x[i]
+        d += (x[i] - x[i - 1]) ** 2
+      }
+      return +((d / e) * 1000).toFixed(1)
+    }
+    return {
+      tempo: `${a.tempo} BPM, swing ${a.swing} ${styles.subdivisionSwing(a)}`,
+      sons: `${motifs.sonDe(catalogue.boucle('ro-gui-01'))} ${motifs.sonDe(catalogue.boucle('ro-bas-01'))} ${motifs.sonDe(catalogue.boucle('ro-bat-01'))}`,
+      slide: `${slide.notes[0]} depuis ${slide.tire} demi-tons${slide.glissando ? ', glissé' : ''}`,
+      debut: hauteur(r.signal, r.frequence, 0.03),
+      arrivee: hauteur(r.signal, r.frequence, 0.45),
+      acoustique: await brillance('acoustique'),
+      clair: await brillance('clair'),
+    }
+  })
+  verifier(roots.tempo === '78 BPM, swing 0.5 8n', `roots : lent, en shuffle (${roots.tempo})`)
+  verifier(roots.sons === 'acoustique ronde feutre', `guitare acoustique, contrebasse, batterie feutrée (${roots.sons})`)
+  verifier(roots.slide === 'A4 depuis 3 demi-tons, glissé', `bottleneck : la note arrive en glissant (${roots.slide})`)
+  verifier(roots.debut < 410 && Math.abs(roots.arrivee - 440) < 12, `le glissé s'entend : ${roots.debut} Hz au départ, ${roots.arrivee} Hz à l'arrivée (la4 = 440 Hz)`)
+  verifier(roots.acoustique > roots.clair * 1.2, `cordes métal : plus de mordant que la guitare claire (brillance ${roots.acoustique} contre ${roots.clair})`)
   // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
   const shuffle = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
@@ -565,6 +615,16 @@ try {
   verifier(rockLecture.tempo === 116 && rockLecture.pistes.every((id) => id && id.startsWith('br-')), `blues-rock : 116 BPM, chaque musicien prend une boucle blues-rock (${rockLecture.pistes.join(', ')})`)
   const n10 = await niveauxMax(2500)
   verifier(Object.values(n10).every((v) => v > 0.02), `les 5 pistes sonnent en blues-rock ${JSON.stringify(Object.fromEntries(Object.entries(n10).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-roots'))
+  await attendre(1500)
+  const rootsLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(rootsLecture.tempo === 78 && rootsLecture.pistes.every((id) => id && id.startsWith('ro-')), `roots : 78 BPM, chaque musicien prend une boucle roots (${rootsLecture.pistes.join(', ')})`)
+  const n11 = await niveauxMax(2500)
+  verifier(Object.values(n11).every((v) => v > 0.02), `les 5 pistes sonnent en roots ${JSON.stringify(Object.fromEntries(Object.entries(n11).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })
