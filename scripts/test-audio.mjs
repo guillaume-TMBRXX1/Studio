@@ -483,11 +483,14 @@ try {
     await page.getByRole('button', { name: new RegExp('^' + nom) }).click()
   }
   await page.getByRole('button', { name: 'Lecture' }).click()
+  // Mesure à partir du démarrage effectif (le premier démarrage initialise le moteur audio).
+  await page.waitForFunction(() => window.__studio.moteur.position().secondes > 0)
   const t0 = Date.now()
+  const debut = await page.evaluate(() => window.__studio.moteur.position().secondes)
   await attendre(3000)
   const pos = await page.evaluate(() => window.__studio.moteur.position())
   const reel = (Date.now() - t0) / 1000
-  verifier(Math.abs(pos.secondes - reel) < 0.25, `l'horloge suit le temps réel (${pos.secondes.toFixed(2)} s pour ${reel.toFixed(2)} s)`)
+  verifier(Math.abs(pos.secondes - debut - reel) < 0.25, `l'horloge suit le temps réel (${(pos.secondes - debut).toFixed(2)} s pour ${reel.toFixed(2)} s)`)
   verifier(pos.mesure === Math.floor(pos.secondes / 2.4), `position en mesures cohérente avec 100 BPM (mesure ${pos.mesure})`)
 
   const niveauxMax = async (ms) =>
