@@ -23,7 +23,7 @@ du rap sont de vrais enregistrements.
 | Son | Style où il est par défaut | Boucles | Ce qu'il faut |
 |---|---|---|---|
 | Rhodes (piano électrique) | lo-fi, et quelques boucles ailleurs | 19 | notes isolées, 2 intensités, de do2 à do6 |
-| Orgue (type Hammond) | soul, blues | 8 | notes tenues 2–3 s, avec et sans Leslie (rotation) |
+| Orgue (type Hammond) | soul, blues-rock, quelques boucles du blues Chicago | 15 | notes tenues 2–3 s, avec et sans Leslie (rotation) |
 | Clavinet | funk | 5 | notes courtes et percussives, 2 intensités |
 | Synthé (pads, accords) | house | 7 | accords tenus ou notes isolées d'un synthé analogique |
 
@@ -48,6 +48,15 @@ Le jeu humain (forces et placements variés) est d'autant plus crédible qu'il y
   et des glissés.
 - **Bruits de jeu** (optionnel, très « humain ») : frottements de cordes, glissés de doigts sur la basse,
   respirations du chanteur, baguettes qui se touchent.
+
+## 5. Sous-catégories du Blues
+
+| Sous-catégorie | Ce qui la rendrait plus vraie |
+|---|---|
+| Blues-rock (fait) | **guitare saturée** enregistrée à travers un ampli (accords de puissance à 2 notes et notes isolées, avec et sans étouffé de la paume), aujourd'hui simulée par une distorsion sur la guitare claire |
+| Roots (à venir) | **guitare acoustique** (accords grattés, notes isolées), **guitare slide** (glissés), contrebasse |
+| Nu-blues (à venir) | batterie électronique, basse ronde de synthé : les kits actuels peuvent suffire au début |
+| Modern blues (à venir) | guitare claire très propre, piano électrique, chœurs |
 
 ## Après chaque ajout
 

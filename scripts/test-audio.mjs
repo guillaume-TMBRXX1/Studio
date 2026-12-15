@@ -44,7 +44,12 @@ try {
   const cible = await page.evaluate(() => window.__studio.niveaux.CIBLE_LUFS)
   const horsCible = []
   const cretes = {}
-  for (const id of ids) {
+  for (const [n, id] of ids.entries()) {
+    // Page rechargée toutes les 40 boucles : la mémoire des rendus hors ligne précédents est libérée.
+    if (n && n % 40 === 0) {
+      await page.reload()
+      await page.waitForFunction(() => window.__studio)
+    }
     const r = await page.evaluate((id) => window.__studio.rendreBoucle(id), id)
     cretes[id] = r.crete
     if (r.rms < 0.003) muettes.push(`${id} (${r.rms.toFixed(4)})`)
@@ -174,6 +179,45 @@ try {
   verifier(blues.swing === '0.5 8n', `blues : shuffle, le swing porte sur les croches (${blues.swing})`)
   verifier(blues.boogie.join(' ') === 'A1 C#2 E2 F#2 G2 F#2 E2 C#2', `basse boogie : fondamentale, tierce, quinte, sixte, septième (${blues.boogie.join(' ')})`)
   verifier(blues.bend === 'C#4 tirée de 1' && blues.harmonica === 'harmonica C5 tirée de 1' && blues.voix === 'ou', `note bleue tirée à la guitare (${blues.bend}), harmonica (${blues.harmonica}), voix chantée sur les autres boucles`)
+  console.log('Blues-rock : rythme droit, guitare saturée, accords de puissance')
+  const rock = await page.evaluate(async () => {
+    const { motifs, catalogue, styles, rendreBoucle } = window.__studio
+    const a = styles.ambiance('blues-rock')
+    const ev = (id) => motifs.evenements(catalogue.boucle(id))
+    // La même boucle jouée en guitare claire, crunch (Chicago) et saturée : la distorsion écrase les crêtes
+    // (facteur de crête = crête / moyenne) et ajoute des harmoniques (brillance = énergie des variations rapides).
+    const timbre = async (son) => {
+      const b = catalogue.boucle('br-gui-03')
+      const avant = b.motif.son
+      b.motif.son = son
+      const r = await rendreBoucle('br-gui-03', true, true)
+      b.motif.son = avant
+      const s = r.signal
+      let e = 0
+      let d = 0
+      for (let i = 1; i < s.length; i++) {
+        e += s[i] * s[i]
+        d += (s[i] - s[i - 1]) ** 2
+      }
+      return { crete: +(r.crete / Math.sqrt(e / s.length)).toFixed(2), brillance: +((d / e) * 1000).toFixed(1) }
+    }
+    return {
+      style: styles.styleDe(a).ambiances.join(' '),
+      tempo: `${a.tempo} BPM, swing ${a.swing}`,
+      son: ev('br-gui-01')[0].son,
+      accord: ev('br-gui-01')[0].notes.join(' '),
+      basse: ev('br-bas-02').filter((e) => e.pas < 16).map((e) => e.notes[0]).join(' '),
+      sature: await timbre('sature'),
+      crunch: await timbre('crunch'),
+      clair: await timbre('clair'),
+    }
+  })
+  verifier(rock.style === 'blues-chicago blues-rock', `le Blues a deux sous-catégories (${rock.style})`)
+  verifier(rock.tempo === '116 BPM, swing 0', `blues-rock : rythme droit, plus rapide (${rock.tempo})`)
+  verifier(rock.son === 'sature' && rock.accord === 'A3 E4 A4', `guitare saturée par défaut, accords de puissance sans tierce (${rock.son} : ${rock.accord})`)
+  verifier(rock.basse === 'A1 A1 A2 A1 G2 A1 E2 B1', `riff de basse : fondamentale, octave, septième, quinte, approche (${rock.basse})`)
+  verifier(rock.sature.crete < rock.clair.crete * 0.6, `la distorsion écrase les crêtes (crête/moyenne ${rock.sature.crete}, guitare claire ${rock.clair.crete})`)
+  verifier(rock.sature.brillance > rock.crunch.brillance * 1.5, `plus d'harmoniques que le crunch du Chicago (brillance ${rock.sature.brillance} contre ${rock.crunch.brillance})`)
   // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
   const shuffle = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
@@ -385,12 +429,16 @@ try {
     await page.getByRole('button', { name: new RegExp('^' + nom) }).click()
   }
   await page.getByRole('button', { name: 'Lecture' }).click()
+  // Mesuré à partir du démarrage effectif de la lecture (le chargement des sons peut le retarder).
+  await page.waitForFunction(() => window.__studio.moteur.position().secondes > 0.2)
+  const depart = await page.evaluate(() => window.__studio.moteur.position().secondes)
   const t0 = Date.now()
   await attendre(3000)
-  const pos = await page.evaluate(() => window.__studio.moteur.position())
+  const fin = await page.evaluate(() => window.__studio.moteur.position())
+  const pos = { ...fin, secondes: fin.secondes - depart }
   const reel = (Date.now() - t0) / 1000
   verifier(Math.abs(pos.secondes - reel) < 0.25, `l'horloge suit le temps réel (${pos.secondes.toFixed(2)} s pour ${reel.toFixed(2)} s)`)
-  verifier(pos.mesure === Math.floor(pos.secondes / 2.4), `position en mesures cohérente avec 100 BPM (mesure ${pos.mesure})`)
+  verifier(fin.mesure === Math.floor(fin.secondes / 2.4), `position en mesures cohérente avec 100 BPM (mesure ${fin.mesure})`)
 
   const niveauxMax = async (ms) =>
     page.evaluate(async (ms) => {
@@ -507,6 +555,16 @@ try {
   verifier(bluesLecture.tempo === 88 && bluesLecture.pistes.every((id) => id && id.startsWith('bl-')), `blues : 88 BPM, chaque musicien prend une boucle blues (${bluesLecture.pistes.join(', ')})`)
   const n9 = await niveauxMax(2500)
   verifier(Object.values(n9).every((v) => v > 0.02), `les 5 pistes sonnent en blues ${JSON.stringify(Object.fromEntries(Object.entries(n9).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-rock'))
+  await attendre(1500)
+  const rockLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(rockLecture.tempo === 116 && rockLecture.pistes.every((id) => id && id.startsWith('br-')), `blues-rock : 116 BPM, chaque musicien prend une boucle blues-rock (${rockLecture.pistes.join(', ')})`)
+  const n10 = await niveauxMax(2500)
+  verifier(Object.values(n10).every((v) => v > 0.02), `les 5 pistes sonnent en blues-rock ${JSON.stringify(Object.fromEntries(Object.entries(n10).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

@@ -273,10 +273,23 @@ l'écoute, l'export et les tests entendent la même chose. Les robots restent ca
 - timbre selon la nuance : une note douce est plus sombre, une forte plus brillante (basse, voix).
 Liste des sons à enregistrer pour remplacer les derniers sons de synthèse : `sons/A-ENREGISTRER.md`.
 
+*Abandonné* : les « humeurs » (une même ambiance jouée plus joyeuse, plus sombre…) changeaient trop peu le
+son. La variété viendra de nouvelles boucles, rangées en sous-catégories de chaque style.
+
 *À venir* :
 - **Chant enregistré** : la mélodie chantée est encore une voix de synthèse (voir `sons/A-ENREGISTRER.md`).
-- **Variété et liberté** : variations des mélodies au fil des tours, et des boucles que l'utilisateur peut
-  modifier (proposition à valider).
+
+### Phase 11 — Sous-catégories de styles (en cours)
+Objectif : plus de variété par de **nouvelles boucles**. Chaque style se décline en sous-catégories (ambiances),
+chacune avec ses 50 boucles, sa grille, son tempo, ses sons et son toucher. On choisit le style, puis la
+sous-catégorie. Pilote : le Blues (Chicago, blues-rock, roots, nu-blues, modern blues), une sous-catégorie à la fois.
+
+*Réalisé (étape 1, Blues · Blues-rock)* : 116 BPM, rythme droit (pas de shuffle), grille d'accords de puissance
+A5 – C5 – D5 – E5 (fondamentale et quinte, sans tierce : le son du rock), 50 boucles `br-` (fichier
+`src/data/ambiances/blues-rock.json`). Nouveau son de guitare **« sature »** : les mêmes cordes enregistrées
+poussées dans une forte distorsion, graves nettoyés avant, « baffle » d'ampli après. Orgue par défaut aux claviers,
+basse au médiator en croches, galops et riffs, batterie rock (quatre temps, galop, demi-tempo, arrêts),
+chant et harmonica en gamme blues. Gains mesurés pour ces seules boucles : `npm run niveaux -- --ambiance=blues-rock`.
 
 ---
 

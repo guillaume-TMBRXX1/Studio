@@ -131,12 +131,12 @@ function guitare(): SynthPiste {
     jouer(ev, t, d) {
       if (ev.son === 'cuivres') return souffle.jouer(ev, t, d)
       if (ev.tire) {
-        const voix = ev.son === 'crunch' ? tireeCrunch : tireeClair
+        const voix = ev.son === 'crunch' || ev.son === 'sature' ? tireeCrunch : tireeClair
         voix.detune.setValueAtTime(-100 * ev.tire, t)
         voix.detune.linearRampToValueAtTime(0, t + TIRE)
         return voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite * ARPEGE)
       }
-      const s = ev.son === 'crunch' ? crunch : clair
+      const s = ev.son === 'crunch' || ev.son === 'sature' ? crunch : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       parNote(ev, t, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, duree, tn, v), 0.012)
@@ -656,6 +656,14 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
   const gainCrunch = new Tone.Gain(0.55).connect(saturation)
   const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
+  // Son « saturé » (blues-rock) : les mêmes cordes poussées dans une forte distorsion. Les graves sont
+  // nettoyés avant (accords nets), puis un « baffle » d'ampli : coupe-haut et léger creux dans les médiums.
+  const baffle = new Tone.Filter({ frequency: 3600, type: 'lowpass', rolloff: -24 }).connect(sortie)
+  const creux = new Tone.Filter({ frequency: 750, type: 'peaking', Q: 0.8, gain: -3 }).connect(baffle)
+  const distorsion = new Tone.Distortion({ distortion: 0.9, wet: 1, oversample: '2x' }).connect(creux)
+  const nettoyage = new Tone.Filter(110, 'highpass').connect(distorsion)
+  const gainSature = new Tone.Gain(1.5).connect(nettoyage)
+  const sature = echantillonneur(b.guitare, 0.2).connect(gainSature)
   // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
   const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
   const gainMuet = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
@@ -675,7 +683,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         // Note tirée (blues) : la prise la plus proche, lue plus lentement puis à sa vraie vitesse (bend).
         const h = midi(ev.notes[0])
         const c = cordes.reduce((a, x) => (Math.abs(x.hauteur - h) < Math.abs(a.hauteur - h) ? x : a))
-        const vers = ev.son === 'crunch' ? gainCrunch : gainClair
+        const vers = ev.son === 'crunch' ? gainCrunch : ev.son === 'sature' ? gainSature : gainClair
         const source = new Tone.ToneBufferSource({ url: c.prise, context: vers.context, fadeOut: 0.08, curve: 'linear' }).connect(vers)
         source.playbackRate.setValueAtTime(2 ** ((h - ev.tire - c.hauteur) / 12), t)
         source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + TIRE)
@@ -689,14 +697,14 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         ;(d > TENUE_TROMPETTE ? tenue : coupee).triggerAttackRelease(ev.notes, d * 0.92, t, v)
         return
       }
-      const s = ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
+      const s = ev.son === 'crunch' ? crunch : ev.son === 'sature' ? sature : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, duree, tn, vn), 0.012)
     },
-    liberer: () => [clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
+    liberer: () => [clair, crunch, sature, gainSature, nettoyage, distorsion, creux, baffle, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
   }
 }
 
