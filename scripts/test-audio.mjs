@@ -449,21 +449,29 @@ try {
   // Même volume perçu dans toutes les humeurs. Les gains par boucle sont mesurés sur le style d'origine (±1 dB) ;
   // une humeur change les notes, le tempo et le jeu : sa correction par boucle (niveaux.json) garde chaque
   // boucle à ±1 dB de son volume d'origine.
-  const volumesHumeurs = await page.evaluate(async () => {
-    const { styles, catalogue, rendreBoucle } = window.__studio
-    const ecarts = []
-    for (const a of styles.AMBIANCES) for (const inst of catalogue.INSTRUMENTS) {
-      const id = catalogue.bouclesDe(inst, a.id)[0].id
-      styles.changerHumeur(null)
-      const ref = (await rendreBoucle(id)).lufs
-      for (const h of styles.HUMEURS) {
-        styles.changerHumeur(h.id)
-        ecarts.push({ id, h: h.id, db: (await rendreBoucle(id)).lufs - ref })
+  // (dans une page à part, rechargée à chaque style : les rendus hors ligne précédents saturent la mémoire)
+  const volumesHumeurs = []
+  const pageNiveaux = await navigateur.newPage()
+  for (const amb of await page.evaluate(() => window.__studio.styles.AMBIANCES.map((a) => a.id))) {
+    await pageNiveaux.goto(BASE + '/#audio')
+    await pageNiveaux.waitForFunction(() => window.__studio)
+    volumesHumeurs.push(...(await pageNiveaux.evaluate(async (amb) => {
+      const { styles, catalogue, rendreBoucle } = window.__studio
+      const ecarts = []
+      for (const inst of catalogue.INSTRUMENTS) {
+        const id = catalogue.bouclesDe(inst, amb)[0].id
+        styles.changerHumeur(null)
+        const ref = (await rendreBoucle(id)).lufs
+        for (const h of styles.HUMEURS) {
+          styles.changerHumeur(h.id)
+          ecarts.push({ id, h: h.id, db: (await rendreBoucle(id)).lufs - ref })
+        }
       }
-    }
-    styles.changerHumeur(null)
-    return ecarts
-  })
+      styles.changerHumeur(null)
+      return ecarts
+    }, amb)))
+  }
+  await pageNiveaux.close()
   const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
   verifier(Math.abs(pire.db) <= 1, `même volume perçu dans toutes les humeurs (±1 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
 

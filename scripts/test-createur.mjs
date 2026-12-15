@@ -228,7 +228,7 @@ try {
   })
   verifier(joyeuse.humeur === 'joyeuse' && joyeuse.basse === 'lf-bas-01' && joyeuse.notes !== avantHumeur, `humeur « Joyeuse » : la basse garde sa boucle mais joue d'autres notes (${joyeuse.notes.split(' ').slice(0, 4).join(' ')}…)`)
   verifier(joyeuse.enLecture, 'la musique continue pendant le changement d\'humeur')
-  verifier(/84 BPM/.test(await page.getByRole('heading', { name: /Style/ }).locator('..').innerText()), 'le tempo affiché suit l\'humeur (lo-fi joyeux : 84 BPM)')
+  verifier(/84 BPM/.test(await page.getByRole('heading', { name: /Style/ }).locator('..').textContent()), 'le tempo affiché suit l\'humeur (lo-fi joyeux : 84 BPM)')
   verifier(/lumineuse/.test(await page.locator('#humeur-description').textContent()), 'l\'humeur choisie est décrite en mots simples')
   const textePanneau = await page.locator('.liste-styles').innerText()
   const jargonStyles = textePanneau.match(/accord|mineur|majeur|gamme|tonalit/gi)
