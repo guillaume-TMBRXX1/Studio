@@ -142,6 +142,11 @@ try {
   })
   verifier(reglesMelodie.fautes === 0 && reglesMelodie.horsGamme === 0, `« Proposer » : 300 mélodies, temps forts sur les notes de l'accord, rien hors de la gamme`)
   verifier(reglesMelodie.finsCourtes === 0 && reglesMelodie.differentes > 250, `elles finissent sur une note tenue et sont variées (${reglesMelodie.differentes} différentes)`)
+  // Pour tous publics : ni accord, ni nom de note, ni solfège dans l'éditeur (textes visibles et lus à voix haute).
+  const texteEditeur = await page.getByRole('dialog', { name: 'Ma mélodie' }).evaluate((d) => d.innerText + ' ' + [...d.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).join(' '))
+  const jargonEditeur = texteEditeur.match(/accord|mineur|majeur|gamme|croche|mesure|\b(do|ré|mi|fa|sol|si)\b/gi)
+  verifier(!jargonEditeur, `éditeur de mélodie sans vocabulaire musical${jargonEditeur ? ' — trouvé : ' + jargonEditeur.join(', ') : ''}`)
+  verifier(/aigu/.test(texteEditeur) && /grave/.test(texteEditeur), 'la hauteur des notes est indiquée par « aigu » et « grave »')
   await page.screenshot({ path: 'scripts/captures/createur-melodie.png' })
   await bouton('Terminé').tap()
   verifier(!(await page.getByRole('dialog', { name: 'Ma mélodie' }).isVisible()), '« Terminé » referme l\'éditeur')
