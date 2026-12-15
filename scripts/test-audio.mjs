@@ -472,6 +472,8 @@ try {
   }
   await page.reload()
   await page.waitForFunction(() => window.__studio)
+  // Sons enregistrés rechargés d'avance (comme avant le rechargement) : la lecture démarre sans attente.
+  await page.evaluate(() => window.__studio.echantillons.chargerBanque())
   const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
   verifier(Math.abs(pire.db) <= 1, `même volume perçu dans toutes les humeurs (±1 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
 
