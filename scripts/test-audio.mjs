@@ -449,13 +449,12 @@ try {
   // Même volume perçu dans toutes les humeurs. Les gains par boucle sont mesurés sur le style d'origine (±1 dB) ;
   // une humeur change les notes, le tempo et le jeu : sa correction par boucle (niveaux.json) garde chaque
   // boucle à ±1 dB de son volume d'origine.
-  // (dans une page à part, rechargée à chaque style : les rendus hors ligne précédents saturent la mémoire)
+  // (page rechargée avant chaque style : les centaines de rendus hors ligne précédents saturent sa mémoire)
   const volumesHumeurs = []
-  const pageNiveaux = await navigateur.newPage()
   for (const amb of await page.evaluate(() => window.__studio.styles.AMBIANCES.map((a) => a.id))) {
-    await pageNiveaux.goto(BASE + '/#audio')
-    await pageNiveaux.waitForFunction(() => window.__studio)
-    volumesHumeurs.push(...(await pageNiveaux.evaluate(async (amb) => {
+    await page.reload()
+    await page.waitForFunction(() => window.__studio)
+    volumesHumeurs.push(...(await page.evaluate(async (amb) => {
       const { styles, catalogue, rendreBoucle } = window.__studio
       const ecarts = []
       for (const inst of catalogue.INSTRUMENTS) {
@@ -471,8 +470,6 @@ try {
       return ecarts
     }, amb)))
   }
-  await pageNiveaux.close()
-  // Page principale rechargée : les centaines de rendus hors ligne précédents occupent sa mémoire.
   await page.reload()
   await page.waitForFunction(() => window.__studio)
   const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
