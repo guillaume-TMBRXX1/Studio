@@ -472,6 +472,9 @@ try {
     }, amb)))
   }
   await pageNiveaux.close()
+  // Page principale rechargée : les centaines de rendus hors ligne précédents occupent sa mémoire.
+  await page.reload()
+  await page.waitForFunction(() => window.__studio)
   const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
   verifier(Math.abs(pire.db) <= 1, `même volume perçu dans toutes les humeurs (±1 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
 
