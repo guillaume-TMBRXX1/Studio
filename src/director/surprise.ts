@@ -4,8 +4,9 @@
 // - batterie et basse toujours présentes (la fondation), puis guitare, piano et chant au hasard,
 //   avec au moins trois musiciens ;
 // - guitare et piano ne jouent pas tous deux en arpège (ils se marcheraient dessus) ;
-// - pas de guitare saturée (« crunch ») dans un mélange calme ;
+// - pas de guitare saturée (« crunch », « sature ») dans un mélange calme ;
 // - jamais deux fois de suite le même mélange.
+import { sonDe } from '../audio/motifs'
 import { INSTRUMENTS, bouclesDe, type Boucle, type Instrument, type MotifHarmonie } from '../audio/catalogue'
 
 export type Melange = Record<Instrument, string | null>
@@ -43,7 +44,7 @@ function unMelange(alea: () => number): Melange {
       (b) => {
         const ecart = Math.abs(b.intensite - energie)
         let p = ecart === 0 ? 3 : ecart === 1 ? 1 : 0
-        if (inst === 'guitare' && son(b) === 'crunch' && energie === 1) p = 0
+        if (inst === 'guitare' && (son(b) === 'crunch' || sonDe(b) === 'sature') && energie === 1) p = 0
         if (inst === 'piano' && guitare && jeu(guitare) === 'arpege' && jeu(b) === 'arpege') p = 0
         return p
       },

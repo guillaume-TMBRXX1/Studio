@@ -2,7 +2,7 @@
   "legende": {
     "tempo": "battements par minute",
     "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées) ; swingCroches : le swing porte sur les croches (shuffle du blues, en triolets)",
-    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
+    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / sature (forte distorsion, blues-rock) / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
     "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
   },
@@ -39,7 +39,8 @@
       "id": "blues",
       "nom": "Blues",
       "ambiances": [
-        "blues-chicago"
+        "blues-chicago",
+        "blues-rock"
       ]
     },
     {
@@ -612,6 +613,69 @@
         "nuance": 1.1,
         "retardCaisse": 0.008,
         "fantomes": 0.25
+      }
+    },
+    {
+      "id": "blues-rock",
+      "style": "blues",
+      "nom": "Blues-rock",
+      "description": "Guitare saturée, rythme droit et orgue",
+      "tempo": 116,
+      "swing": 0,
+      "grille": [
+        {
+          "nom": "A5",
+          "fondamentale": "A1",
+          "notes": [
+            "A3",
+            "E4",
+            "A4"
+          ]
+        },
+        {
+          "nom": "C5",
+          "fondamentale": "C2",
+          "notes": [
+            "G3",
+            "C4",
+            "G4"
+          ]
+        },
+        {
+          "nom": "D5",
+          "fondamentale": "D2",
+          "notes": [
+            "A3",
+            "D4",
+            "A4"
+          ]
+        },
+        {
+          "nom": "E5",
+          "fondamentale": "E2",
+          "notes": [
+            "B3",
+            "E4",
+            "B4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "sature",
+        "piano": "orgue"
+      },
+      "couleur": {
+        "filtre": 16000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "toucher": {
+        "flou": 0.9,
+        "nuance": 1.15,
+        "retardCaisse": 0.004,
+        "fantomes": 0.15
       }
     }
   ]

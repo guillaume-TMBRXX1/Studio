@@ -2,6 +2,8 @@
 // calcule le gain qui la ramène à la cible (src/data/niveaux.json). Écrit aussi le rapport d'audit
 // (sons/AUDIT-NIVEAUX.md). À relancer après chaque ajout de sons ou de boucles :
 //   npm run build && npm run niveaux && npm run build
+// Pour ne mesurer que les boucles d'une nouvelle ambiance (les autres gardent leurs gains) :
+//   npm run niveaux -- --ambiance=blues-rock
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -37,9 +39,13 @@ for (let i = 0; i < PAGES; i++) {
   pages.push(page)
 }
 const cible = JSON.parse(readFileSync(FICHIER, 'utf8')).cible
-const boucles = await pages[0].evaluate(() =>
+const toutes = await pages[0].evaluate(() =>
   window.__studio.catalogue.BOUCLES.map((b) => ({ id: b.id, nom: b.nom, instrument: b.instrument, ambiance: b.ambiance })),
 )
+/** Ambiances à mesurer (--ambiance=…) ; aucune = toutes. Les autres boucles gardent leurs gains et leurs mesures. */
+const seules = process.argv.filter((a) => a.startsWith('--ambiance=')).map((a) => a.slice('--ambiance='.length))
+const boucles = seules.length ? toutes.filter((b) => seules.includes(b.ambiance)) : toutes
+if (!boucles.length) throw new Error(`Aucune boucle pour ${seules.join(', ')}`)
 
 /** Volume perçu de chaque boucle avec le tableau de gains donné (null = boucles brutes). */
 async function mesurer(table, titre) {
@@ -78,32 +84,43 @@ mesure = await mesurer(table, 'contrôle')
 await nav.close()
 serveur.kill()
 
-const arrondi = Object.fromEntries(boucles.map((b) => [b.id, Math.round(table[b.id] * 10) / 10]))
+const ancien = seules.length ? JSON.parse(readFileSync(FICHIER, 'utf8')).boucles : {}
+const ancienDetail = seules.length ? JSON.parse(readFileSync(MESURES, 'utf8')) : {}
+const nouveaux = Object.fromEntries(boucles.map((b) => [b.id, Math.round(table[b.id] * 10) / 10]))
+// Ordre du catalogue ; une boucle non mesurée cette fois garde son gain.
+const arrondi = Object.fromEntries(toutes.map((b) => [b.id, nouveaux[b.id] ?? ancien[b.id]]).filter(([, v]) => v !== undefined))
 writeFileSync(FICHIER, JSON.stringify({ cible, boucles: arrondi }, null, 1) + '\n')
 // Mesures détaillées (LUFS de chaque boucle, brute puis corrigée), gardées hors du site.
-const detail = Object.fromEntries(boucles.map((b) => [b.id, { brut: Math.round(brut[b.id] * 100) / 100, corrige: Math.round(mesure[b.id] * 100) / 100 }]))
+const nouveauDetail = Object.fromEntries(boucles.map((b) => [b.id, { brut: Math.round(brut[b.id] * 100) / 100, corrige: Math.round(mesure[b.id] * 100) / 100 }]))
+const detail = Object.fromEntries(toutes.map((b) => [b.id, nouveauDetail[b.id] ?? ancienDetail[b.id]]).filter(([, v]) => v))
 writeFileSync(MESURES, JSON.stringify(detail, null, 1) + '\n')
+// Le rapport couvre tout le catalogue : mesures de cette fois, et les précédentes pour les autres boucles.
+const audit = toutes.filter((b) => detail[b.id])
+for (const b of audit) {
+  brut[b.id] ??= detail[b.id].brut
+  mesure[b.id] ??= detail[b.id].corrige
+}
 
 // Rapport : médiane et écart (min → max) par style et par instrument, avant et après.
 const INSTRUMENTS = ['batterie', 'basse', 'guitare', 'piano', 'chant']
 const NOMS = { batterie: 'Batterie', basse: 'Basse', guitare: 'Guitare', piano: 'Claviers', chant: 'Chant' }
-const ambiances = [...new Set(boucles.map((b) => b.ambiance))]
+const ambiances = [...new Set(audit.map((b) => b.ambiance))]
 const mediane = (t) => [...t].sort((a, b) => a - b)[Math.floor(t.length / 2)]
 const f = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(1)
 function tableau(valeurs, decalage) {
   const lignes = [`| Style | ${INSTRUMENTS.map((i) => NOMS[i]).join(' | ')} |`, `|---|${INSTRUMENTS.map(() => '---').join('|')}|`]
   for (const a of ambiances) {
     const cases = INSTRUMENTS.map((i) => {
-      const v = boucles.filter((b) => b.ambiance === a && b.instrument === i).map((b) => valeurs[b.id] + decalage(i))
+      const v = audit.filter((b) => b.ambiance === a && b.instrument === i).map((b) => valeurs[b.id] + decalage(i))
       return `${mediane(v).toFixed(1)} (${(Math.max(...v) - Math.min(...v)).toFixed(1)})`
     })
     lignes.push(`| ${a} | ${cases.join(' | ')} |`)
   }
   return lignes.join('\n')
 }
-const ecarts = boucles.map((b) => Math.abs(mesure[b.id] - cible))
-const pire = boucles[ecarts.indexOf(Math.max(...ecarts))]
-const gains = boucles.map((b) => arrondi[b.id])
+const ecarts = audit.map((b) => Math.abs(mesure[b.id] - cible))
+const pire = audit[ecarts.indexOf(Math.max(...ecarts))]
+const gains = audit.map((b) => arrondi[b.id])
 writeFileSync(
   RAPPORT,
   `# Audit des niveaux sonores
