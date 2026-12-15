@@ -714,6 +714,19 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
       const entree = new Tone.Gain(0.8).connect(vibreur)
       return { entree, cordes: echantillonneur(b.guitare, 0.5).connect(entree), noeuds: [...ressort.noeuds, vibreur] }
     },
+    // Son « brillant » (modern blues) : guitare claire moderne, compressée et à peine poussée (au bord de la
+    // saturation), aigus « Stratocaster » relevés, un écho discret puis un peu de salle.
+    brillant: () => {
+      const salle = reverbe(sortie, 1.2, 0.12)
+      const echo = new Tone.FeedbackDelay({ delayTime: 0.32, feedback: 0.18, wet: 0.16 }).connect(salle.entree)
+      const brillance = new Tone.Filter({ frequency: 4500, type: 'highshelf', gain: 5 }).connect(echo)
+      const eclat = new Tone.Filter({ frequency: 2500, type: 'peaking', Q: 0.8, gain: 5 }).connect(brillance)
+      const pousse = new Tone.Distortion({ distortion: 0.15, wet: 0.35 }).connect(eclat)
+      const compresseur = new Tone.Compressor({ threshold: -20, ratio: 4, attack: 0.005, release: 0.15 }).connect(pousse)
+      const grave = new Tone.Filter(90, 'highpass').connect(compresseur)
+      const entree = new Tone.Gain(0.9).connect(grave)
+      return { entree, cordes: echantillonneur(b.guitare, 0.45).connect(entree), noeuds: [...salle.noeuds, echo, brillance, eclat, pousse, compresseur, grave] }
+    },
   }
   /** Chaîne d'un son à la demande, créée dans le contexte audio de l'instrument (même pendant un export). */
   const chaine = (son: string | undefined): Chaine | null => {

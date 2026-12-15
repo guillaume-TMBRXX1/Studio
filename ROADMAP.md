@@ -310,6 +310,15 @@ construits que la première fois qu'une boucle les joue, et leurs réverbératio
 (au repos pendant les silences) au lieu de Freeverb, dont les filtres tournent sans arrêt : chaque Freeverb de
 plus ralentissait l'horloge audio, ce qui ferait craquer le son sur un téléphone.
 
+*Réalisé (étape 4, Blues · Modern blues)* : le blues d'aujourd'hui, propre et soul. 96 BPM, à peine balancé,
+grille soul A9 – D9 – F#m7 – E9, 50 boucles `mb-` (`src/data/ambiances/blues-moderne.json`). Nouveau son de
+guitare **« brillant »** : guitare claire compressée, à peine poussée, aigus de Stratocaster relevés, écho discret
+et un peu de salle. Kit acoustique avec notes fantômes, basse au médiator, piano électrique et orgue, chant
+soul et harmonica. Note bleue corrigée sur les accords mineurs : la tierce mineure est tirée d'un ton (la tierce
+majeure sonnerait faux).
+
+*Le Blues compte désormais cinq sous-catégories* (Chicago, Blues-rock, Roots, Nu-blues, Modern blues : 250 boucles).
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)

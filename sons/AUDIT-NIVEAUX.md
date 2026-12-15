@@ -23,6 +23,7 @@ boucle par boucle dans `sons/niveaux-mesures.json`).
 | blues-rock | -22.1 (6.1) | -13.6 (5.9) | -18.6 (8.0) | -23.3 (7.2) | -13.1 (4.8) |
 | blues-roots | -21.6 (6.5) | -14.1 (2.5) | -19.8 (4.4) | -23.5 (4.1) | -14.1 (5.4) |
 | blues-nu | -22.7 (2.8) | -9.4 (4.6) | -26.5 (7.8) | -23.3 (4.9) | -15.4 (5.9) |
+| blues-moderne | -23.3 (7.2) | -14.7 (4.7) | -17.7 (9.3) | -23.9 (5.1) | -14.0 (6.6) |
 
 ## Après correction
 
@@ -41,6 +42,7 @@ Cible : **-20 LUFS** pour chaque boucle, quel que soit l'instrument ou le style.
 | blues-rock | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 | blues-roots | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 | blues-nu | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
+| blues-moderne | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 
-- Plus grand écart à la cible : 0.00 dB (ro-cha-05, « Train du soir »).
+- Plus grand écart à la cible : 0.00 dB (mb-cha-06, « Harmonica tenu »).
 - Gains appliqués : de −12.1 à +9.9 dB.

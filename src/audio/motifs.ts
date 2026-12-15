@@ -17,7 +17,7 @@ export interface Evenement {
   notes: string[]
   velocite: number
   /**
-   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) / tremolo (nu-blues) /
+   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) / tremolo (nu-blues) / brillant (modern blues) /
    * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue / synthe ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
    * Batterie, voix « scratch » : platines.
    */
@@ -129,8 +129,10 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
         ev.push({ pas, duree: tenue(m.rythme, i), notes, velocite: i % 4 === 0 ? 0.9 : 0.7, son })
       } else if (m.jeu === 'arpege' && c === 'b') {
         // Note bleue (blues) : la tierce mineure, tirée d'un demi-ton jusqu'à la tierce majeure de l'accord.
-        const tierce = transpose(accord.fondamentale, 28 + decalage)
-        ev.push({ pas, duree: tenue(m.rythme, i), notes: [tierce], velocite: 0.9, son, tire: 1 })
+        // Sur un accord mineur, la tierce majeure sonnerait faux : on tire d'un ton jusqu'à la tierce mineure.
+        const mineur = estMineur(accord)
+        const tierce = transpose(accord.fondamentale, (mineur ? 27 : 28) + decalage)
+        ev.push({ pas, duree: tenue(m.rythme, i), notes: [tierce], velocite: 0.9, son, tire: mineur ? 2 : 1 })
       } else if (m.jeu === 'arpege' && c === 'g') {
         // Glissé au bottleneck (blues roots) : la fondamentale aiguë, atteinte en glissant depuis 3 demi-tons plus bas.
         ev.push({ pas, duree: tenue(m.rythme, i), notes: [aigu], velocite: 0.9, son, tire: 3, glissando: true })

@@ -212,7 +212,7 @@ try {
       clair: await timbre('clair'),
     }
   })
-  verifier(rock.style === 'blues-chicago blues-rock blues-roots blues-nu', `le Blues a quatre sous-catégories (${rock.style})`)
+  verifier(rock.style === 'blues-chicago blues-rock blues-roots blues-nu blues-moderne', `le Blues a cinq sous-catégories (${rock.style})`)
   verifier(rock.tempo === '116 BPM, swing 0', `blues-rock : rythme droit, plus rapide (${rock.tempo})`)
   verifier(rock.son === 'sature' && rock.accord === 'A3 E4 A4', `guitare saturée par défaut, accords de puissance sans tierce (${rock.son} : ${rock.accord})`)
   verifier(rock.basse === 'A1 A1 A2 A1 G2 A1 E2 B1', `riff de basse : fondamentale, octave, septième, quinte, approche (${rock.basse})`)
@@ -309,6 +309,42 @@ try {
   verifier(nu.sons === 'tremolo 808 poussiere rhodes', `guitare en trémolo, basse 808, batterie boom bap, piano électrique (${nu.sons})`)
   verifier(nu.materiels === 'pads boite-808', `Pogo au pad de samples, Brutus à la boîte à rythmes 808 (${nu.materiels})`)
   verifier(nu.tremolo > 0.25 && nu.tremolo > nu.clair * 3, `le trémolo fait onduler le volume (${nu.tremolo}, guitare claire ${nu.clair})`)
+  console.log('Modern blues : guitare claire moderne, grille soul')
+  const moderne = await page.evaluate(async () => {
+    const { motifs, catalogue, styles, rendreBoucle } = window.__studio
+    const a = styles.ambiance('blues-moderne')
+    // La même boucle (accords tenus) en guitare claire et en guitare « brillante » : facteur de crête
+    // (compression) et brillance (énergie des variations rapides).
+    const timbre = async (son) => {
+      const b = catalogue.boucle('mb-gui-09')
+      const avant = b.motif.son
+      b.motif.son = son
+      const r = await rendreBoucle('mb-gui-09', true, true)
+      b.motif.son = avant
+      const x = r.signal
+      let e = 0
+      let d = 0
+      for (let i = 1; i < x.length; i++) {
+        e += x[i] * x[i]
+        d += (x[i] - x[i - 1]) ** 2
+      }
+      return { crete: +(r.crete / Math.sqrt(e / x.length)).toFixed(2), brillance: +((d / e) * 1000).toFixed(1) }
+    }
+    // Note bleue de chaque mesure : tierce majeure tirée d'un demi-ton, sauf sur l'accord mineur (F#m7).
+    const bleues = motifs.evenements(catalogue.boucle('mb-gui-08')).filter((e) => e.pas % 16 === 0)
+    return {
+      tempo: `${a.tempo} BPM, swing ${a.swing} ${styles.subdivisionSwing(a)}`,
+      sons: ['mb-gui-01', 'mb-bas-01', 'mb-bat-01', 'mb-pia-01'].map((id) => motifs.sonDe(catalogue.boucle(id))).join(' '),
+      bleues: bleues.map((e) => `${e.notes[0]}~${e.tire}`).join(' '),
+      brillant: await timbre('brillant'),
+      clair: await timbre('clair'),
+    }
+  })
+  verifier(moderne.tempo === '96 BPM, swing 0.15 16n', `modern blues : groove moderne, à peine balancé (${moderne.tempo})`)
+  verifier(moderne.sons === 'brillant mediator naturel rhodes', `guitare brillante, basse au médiator, kit acoustique, piano électrique (${moderne.sons})`)
+  verifier(moderne.bleues === 'C#4~1 F#4~1 A3~2 G#3~1', `notes bleues : tierce majeure tirée d'un demi-ton, tierce mineure tirée d'un ton sur l'accord mineur (${moderne.bleues})`)
+  verifier(moderne.brillant.crete < moderne.clair.crete * 0.85 && moderne.brillant.brillance > moderne.clair.brillance * 1.2,
+    `guitare brillante : compressée et plus claire que la guitare claire (crête/moyenne ${moderne.brillant.crete} contre ${moderne.clair.crete}, brillance ${moderne.brillant.brillance} contre ${moderne.clair.brillance})`)
   // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
   const shuffle = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
@@ -676,6 +712,16 @@ try {
   verifier(nuLecture.tempo === 92 && nuLecture.pistes.every((id) => id && id.startsWith('nb-')), `nu-blues : 92 BPM, chaque musicien prend une boucle nu-blues (${nuLecture.pistes.join(', ')})`)
   const n12 = await niveauxMax(2500)
   verifier(Object.values(n12).every((v) => v > 0.02), `les 5 pistes sonnent en nu-blues ${JSON.stringify(Object.fromEntries(Object.entries(n12).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-moderne'))
+  await attendre(1500)
+  const moderneLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(moderneLecture.tempo === 96 && moderneLecture.pistes.every((id) => id && id.startsWith('mb-')), `modern blues : 96 BPM, chaque musicien prend une boucle modern blues (${moderneLecture.pistes.join(', ')})`)
+  const n13 = await niveauxMax(2500)
+  verifier(Object.values(n13).every((v) => v > 0.02), `les 5 pistes sonnent en modern blues ${JSON.stringify(Object.fromEntries(Object.entries(n13).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })
