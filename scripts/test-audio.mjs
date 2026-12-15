@@ -447,7 +447,8 @@ try {
   verifier(humeur.surligne, 'l\'éditeur de mélodie éclaire les lignes qui sonnent bien dans l\'humeur')
   verifier(humeur.frottements.length === 0, `chant : aucune des ${humeur.notes} notes longues ou sur le temps ne frotte contre l'accord${humeur.frottements.length ? ' — ' + humeur.frottements.slice(0, 5).join(', ') : ''}`)
   // Même volume perçu dans toutes les humeurs. Les gains par boucle sont mesurés sur le style d'origine (±1 dB) ;
-  // une humeur change les notes, le tempo et le jeu : chaque boucle reste à ±2 dB de son volume d'origine.
+  // une humeur change les notes, le tempo et le jeu : sa correction par boucle (niveaux.json) garde chaque
+  // boucle à ±1 dB de son volume d'origine.
   const volumesHumeurs = await page.evaluate(async () => {
     const { styles, catalogue, rendreBoucle } = window.__studio
     const ecarts = []
@@ -464,7 +465,7 @@ try {
     return ecarts
   })
   const pire = volumesHumeurs.reduce((x, y) => (Math.abs(y.db) > Math.abs(x.db) ? y : x))
-  verifier(Math.abs(pire.db) <= 2, `même volume perçu dans toutes les humeurs (±2 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
+  verifier(Math.abs(pire.db) <= 1, `même volume perçu dans toutes les humeurs (±1 dB ; plus grand écart ${pire.db.toFixed(2)} dB, ${pire.id} ${pire.h})`)
 
   console.log('Lecture synchronisée')
   // Une boucle par piste, choisie dans l'interface, puis lecture.
