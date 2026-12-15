@@ -3,6 +3,7 @@
 // Fonction pure : aucune dépendance au moteur audio.
 import donnees from '../data/arrangement.json'
 import { INSTRUMENTS, ambianceDe, type Instrument } from '../audio/catalogue'
+import { tempoDe } from '../audio/styles'
 
 export type Role =
   | 'solo-harmonie'
@@ -133,9 +134,9 @@ export function arranger(boucles: Partial<Record<Instrument, string | null>>, al
     pistes,
     accordFinal,
     mesures: mesure,
-    secondes: mesure * secondesParMesure(amb.tempo) + donnees.resonanceFinale,
+    secondes: mesure * secondesParMesure(tempoDe(amb)) + donnees.resonanceFinale,
     ambiance: amb.id,
-    tempo: amb.tempo,
+    tempo: tempoDe(amb),
   }
 }
 

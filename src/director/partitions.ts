@@ -1,8 +1,8 @@
 // « Partitions » pour l'animation : les instants où chaque instrument joue, tirés des mêmes motifs
 // que le son (src/audio/motifs.ts). Les gestes sont ainsi calés exactement sur les notes.
 // (Quand les boucles viendront de fichiers WAV, on retombera sur le niveau sonore et les temps.)
-import { ambianceDe, boucle, MESURES } from '../audio/catalogue'
-import { humeurDe } from '../audio/styles'
+import { boucle, MESURES } from '../audio/catalogue'
+import { cleHumeur } from '../audio/styles'
 import { midi } from '../audio/notes'
 import { evenements, evenementsFinal, PAS_PAR_MESURE, type Evenement } from '../audio/motifs'
 
@@ -51,7 +51,7 @@ export function partition(id: string): Partition {
   const final = id.startsWith('final:')
   const b = boucle(final ? id.slice(6) : id)
   // Les notes dépendent de l'humeur choisie : une partition par boucle et par humeur.
-  const cle = humeurDe(ambianceDe(b)) + '|' + id
+  const cle = cleHumeur() + '|' + id
   let p = cache.get(cle)
   if (p) return p
   const liste: Evenement[] = final ? evenementsFinal(b) : evenements(b)

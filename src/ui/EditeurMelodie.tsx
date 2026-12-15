@@ -9,7 +9,7 @@ import { midi } from '../audio/notes'
 import { SYLLABES } from '../audio/voix'
 import { useAudio } from '../audio/etat'
 import { lireHorloge } from '../director/horloge'
-import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, melodieVide, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
+import { CROCHES, NOTES, debutNote, estDansAccord, estMaMelodie, melodieVide, noteChantee, proposerMelodie, tenir, toucher, type Jeton, type Melodie } from '../director/melodie'
 import { useMelodie } from './etatMelodie'
 import { apercuNote } from './clic'
 import { IconeDes, IconeGomme } from './Icones'
@@ -48,7 +48,7 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
     const r = toucher(ligne, col, NOTES[rang])
     changer(r.ligne)
     if (r.action === 'pose') {
-      apercuNote(midi(NOTES[rang]))
+      apercuNote(midi(noteChantee(NOTES[rang])))
       geste.current = { debut: col, ligne: r.ligne }
       zone.current!.setPointerCapture(e.pointerId)
     } else valider()

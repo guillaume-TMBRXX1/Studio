@@ -1,8 +1,9 @@
 // Styles musicaux et ambiances (sous-catégories) : lecture typée de src/data/styles.json.
 // Une ambiance fixe le tempo, le swing, la grille d'accords, les sons par défaut et la couleur du
 // mixage. Toutes ses boucles (src/data/ambiances/*.json) sont écrites sur sa grille.
-// Humeur : le visiteur choisit une humeur (mélancolique, joyeuse…) sans jamais voir d'accords ; chaque
-// ambiance a une suite d'accords par humeur, et toutes ses boucles la suivent.
+// Humeur : le visiteur choisit une humeur (mélancolique, joyeuse…) sans jamais voir de vocabulaire musical.
+// Une humeur transforme n'importe quel style sur plusieurs plans à la fois : accords (vraie tonalité majeure
+// ou mineure), tempo, jeu de batterie et de basse, grain du son (filtre, salle, saturation).
 // Module pur : aucune dépendance au moteur audio.
 import donnees from '../data/styles.json'
 import type { Accord, Instrument } from './catalogue'
@@ -24,16 +25,17 @@ export interface Ambiance {
   swing: number
   /** Blues : le swing porte sur les croches (shuffle en triolets) et non sur les doubles-croches. */
   swingCroches?: boolean
-  /** Grille de l'humeur d'origine (voix d'accords écrites à la main). */
+  /** Grille d'origine (voix d'accords écrites à la main), jouée sans humeur. */
   grille: Accord[]
-  /** Humeur d'origine de l'ambiance, celle de `grille`. */
-  humeur: string
-  /** Suite d'accords de chaque autre humeur (« C G Am F »). */
-  humeurs: Record<string, string>
+  /** Sorte d'accords de l'ambiance : choisit la suite de chaque humeur. */
+  saveur: Saveur
   /** Son par défaut de chaque instrument (une boucle peut le changer). */
   sons: { batterie: SonBatterie; basse: SonBasse; guitare: SonGuitare; piano: SonClavier }
-  /** Couleur du mixage : filtre (Hz), craquements de vinyle et pleurage de cassette (0 → 1). */
-  couleur: { filtre: number; vinyle: number; bande: number }
+  /**
+   * Couleur du mixage : filtre (Hz), craquements de vinyle et pleurage de cassette (0 → 1) ; salle
+   * (réverbération) et grain (saturation), de 0 à 1, viennent de l'humeur.
+   */
+  couleur: { filtre: number; vinyle: number; bande: number; salle?: number; grain?: number }
   /** Instrument tenu sur scène quand il change avec le style (platines, pad de samples, micro vintage…). */
   materiel?: Partial<Record<Instrument, string>>
   /**
@@ -50,11 +52,25 @@ export interface Style {
   ambiances: string[]
 }
 
-/** Humeur proposée au visiteur : un mot simple, sans vocabulaire musical. */
+export type Saveur = 'triades' | 'septiemes' | 'neuviemes' | 'blues'
+
+/** Humeur proposée au visiteur : un mot simple, et tout ce qu'elle change dans la musique. */
 export interface Humeur {
   id: string
   nom: string
   description: string
+  /** Tempo : facteur appliqué à celui du style. */
+  tempo: number
+  /** Grain du son : filtre (coupure des aigus, Hz), salle (réverbération, 0 → 1), grain (saturation, 0 → 1). */
+  son: { filtre: number; salle: number; grain: number }
+  /** Jeu de batterie : douce, bondissante, flottante (demi-tempo), puissante. */
+  batterie: 'douce' | 'bondissante' | 'flottante' | 'puissante'
+  /** Jeu de basse : une note tenue par mesure, ou des croches qui poussent (sinon, la boucle telle quelle). */
+  basse?: 'tenue' | 'pulsee'
+  /** Les mélodies passent en majeur (do, fa et sol deviennent dièses : la majeur au lieu de la mineur). */
+  gamme?: 'majeure'
+  /** Suite d'accords selon la saveur de l'ambiance (« A E F#m D »). */
+  suites: Record<Saveur, string>
 }
 
 export const AMBIANCES = donnees.ambiances as unknown as Ambiance[]
@@ -158,21 +174,30 @@ let humeurChoisie: string | null = null
 const abonnesHumeur = new Set<(h: string | null) => void>()
 const grilles = new Map<string, Accord[]>()
 
-/** Humeur jouée dans une ambiance : celle choisie par le visiteur, sinon l'humeur d'origine de l'ambiance. */
-export const humeurDe = (a: Ambiance) => (humeurChoisie && humeurChoisie in a.humeurs ? humeurChoisie : a.humeur)
+/** Humeur jouée (null = chaque style tel qu'il est écrit). */
+export const humeurCourante = (): Humeur | null => HUMEURS.find((h) => h.id === humeurChoisie) ?? null
+/** Identifiant de l'humeur jouée, pour les caches (« origine » sans humeur). */
+export const cleHumeur = () => humeurChoisie ?? 'origine'
 
 /** Grille d'accords jouée dans une ambiance, selon l'humeur. */
 export function grilleDe(a: Ambiance): Accord[] {
-  const h = humeurDe(a)
-  if (h === a.humeur) return a.grille
-  const cle = a.id + '|' + h
+  const h = humeurCourante()
+  if (!h) return a.grille
+  const cle = a.saveur + '|' + h.id
   let g = grilles.get(cle)
-  if (!g) grilles.set(cle, (g = accords(a.humeurs[h])))
+  if (!g) grilles.set(cle, (g = accords(h.suites[a.saveur])))
   return g
 }
 
-/** Humeur choisie (null = celle d'origine de chaque ambiance). */
-export const humeurChoisieParVisiteur = () => humeurChoisie
+/** Tempo joué dans une ambiance (celui du style, accéléré ou ralenti par l'humeur). */
+export const tempoDe = (a: Ambiance) => Math.round(a.tempo * (humeurCourante()?.tempo ?? 1))
+
+/** L'ambiance telle qu'elle sonne avec l'humeur : tempo et couleur du mixage. */
+export function ambianceJouee(a: Ambiance): Ambiance {
+  const h = humeurCourante()
+  if (!h) return a
+  return { ...a, tempo: tempoDe(a), couleur: { ...a.couleur, filtre: Math.min(a.couleur.filtre, h.son.filtre), salle: h.son.salle, grain: h.son.grain } }
+}
 
 export function changerHumeur(id: string | null) {
   if (id === humeurChoisie) return

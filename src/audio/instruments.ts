@@ -290,9 +290,10 @@ const SYLLABES_VOIX: Record<Syllabe, { voyelle: 'a' | 'u'; consonne?: Formants; 
  * visite, à l'écoute comme dans l'export (Tone.Reverb en tire une nouvelle à chaque fois, et son
  * volume variait d'environ ±1 dB d'une voix à l'autre).
  */
-const salles = new Map<number, AudioBuffer>()
-function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
-  if (salles.has(frequence)) return salles.get(frequence)!
+const salles = new Map<string, AudioBuffer>()
+export function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
+  const cle = `${frequence}|${duree}|${predelai}`
+  if (salles.has(cle)) return salles.get(cle)!
   const n = Math.round((duree + predelai) * frequence)
   const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
   // Même enveloppe que Tone.Reverb : silence, puis décroissance exponentielle, et fin linéaire vers 0.
@@ -309,7 +310,7 @@ function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
       d[i] = ((graine / 0x7fffffff) * 2 - 1) * env
     }
   }
-  salles.set(frequence, tampon)
+  salles.set(cle, tampon)
   return tampon
 }
 

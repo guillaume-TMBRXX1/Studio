@@ -2,7 +2,7 @@
 // Fonctions pures : aucune dépendance au moteur audio, faciles à tester.
 import { transposer } from './notes'
 import { MESURES, ambianceDe, type Accord, type Boucle, type MotifBasse, type MotifBatterie, type MotifChant, type MotifHarmonie } from './catalogue'
-import { grilleDe, humeurDe, sonParDefaut } from './styles'
+import { grilleDe, humeurCourante, sonParDefaut, type Humeur } from './styles'
 import { midi } from './notes'
 import { ADLIBS } from './voix'
 import { gainBoucle } from './niveaux'
@@ -89,7 +89,61 @@ function batterie(m: MotifBatterie, son?: string): Evenement[] {
   return ev
 }
 
+/**
+ * Jeu de batterie de l'humeur, appliqué à n'importe quelle boucle (pas = position dans la mesure) :
+ * - douce : plus légère, charleston en croches seulement, sans roulements ;
+ * - bondissante : charleston sur chaque croche, grosse caisse qui rebondit avant le 3e temps ;
+ * - flottante : demi-tempo (caisse claire sur le 3e temps seulement, grosse caisse au début de la mesure,
+ *   charleston sur les temps, tout en douceur) ;
+ * - puissante : grosse caisse sur chaque temps, charleston sur chaque double-croche, frappes plus fortes.
+ */
+export function jeuBatterie(evs: Evenement[], jeu: Humeur['batterie']): Evenement[] {
+  const dans = (e: Evenement) => e.pas % PAS_PAR_MESURE
+  const mesures = [...new Set(evs.map((e) => Math.floor(e.pas / PAS_PAR_MESURE)))]
+  const a = (voix: string, mesure: number, p: number) => evs.some((e) => e.notes[0] === voix && e.pas === mesure * PAS_PAR_MESURE + p)
+  const son = evs[0]?.son
+  const ajouts: Evenement[] = []
+  const ajouter = (voix: string, mesure: number, p: number, velocite: number) => {
+    if (!a(voix, mesure, p)) ajouts.push({ pas: mesure * PAS_PAR_MESURE + p, duree: 1, notes: [voix], velocite, son })
+  }
+  let r = evs.map((e) => ({ ...e }))
+  switch (jeu) {
+    case 'douce':
+      r = r.filter((e) => e.notes[0] !== 'hihat' || dans(e) % 2 === 0)
+      r.forEach((e) => { e.velocite *= 0.7; delete e.repete; delete e.ouvert })
+      break
+    case 'bondissante':
+      for (const m of mesures) {
+        for (let p = 0; p < PAS_PAR_MESURE; p += 2) ajouter('hihat', m, p, p % 4 === 0 ? 0.9 : 0.6)
+        ajouter('kick', m, 7, 0.8)
+      }
+      break
+    case 'flottante': {
+      const caisse = new Set(r.filter((e) => e.notes[0] === 'snare').map((e) => Math.floor(e.pas / PAS_PAR_MESURE)))
+      r = r.filter((e) => (e.notes[0] === 'kick' && dans(e) === 0) || (e.notes[0] === 'hihat' && dans(e) % 4 === 0))
+      for (const m of caisse) ajouts.push({ pas: m * PAS_PAR_MESURE + 8, duree: 1, notes: ['snare'], velocite: 0.8, son })
+      for (const m of mesures) ajouter('kick', m, 0, 1)
+      r.forEach((e) => { e.velocite *= 0.75; delete e.repete; delete e.ouvert })
+      break
+    }
+    case 'puissante':
+      r.forEach((e) => (e.velocite = Math.min(1, e.velocite * 1.15)))
+      for (const m of mesures) {
+        for (let p = 0; p < PAS_PAR_MESURE; p += 4) ajouter('kick', m, p, 1)
+        for (let p = 0; p < PAS_PAR_MESURE; p++) ajouter('hihat', m, p, p % 2 === 0 ? 0.85 : 0.55)
+      }
+      break
+  }
+  ajouts.forEach((e) => (e.velocite *= jeu === 'flottante' ? 0.75 : 1))
+  return [...r, ...ajouts].sort((x, y) => x.pas - y.pas)
+}
+
+/** Jeu de basse de l'humeur : une note tenue par mesure, ou des croches régulières sur la fondamentale. */
+const RYTHMES_BASSE = { tenue: 'R---------------', pulsee: 'R-R-R-R-R-R-R-R-' }
+
 function basse(m: MotifBasse, grille: Accord[], son?: string): Evenement[] {
+  const jeu = humeurCourante()?.basse
+  if (jeu) m = { ...m, rythme: RYTHMES_BASSE[jeu] }
   const ev: Evenement[] = []
   grille.forEach((accord, mesure) => {
     const majSept = /maj/.test(accord.nom)
@@ -151,6 +205,11 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
  * (une note juste au-dessus d'une note de l'accord ; une tierce mineure sur un accord majeur, sauf en blues
  * où c'est la note bleue). Les notes de passage restent : la mélodie garde son dessin.
  */
+/** Gamme majeure (humeur joyeuse) : do, fa et sol montent d'un demi-ton (la mineur → la majeur). */
+export function enMajeur(note: string): string {
+  return [0, 5, 7].includes(midi(note) % 12) ? transpose(note, 1) : note
+}
+
 export function ajusterNote(note: string, accord: Accord, blues = false): string {
   const h = midi(note)
   const racine = midi(accord.fondamentale) % 12
@@ -223,8 +282,6 @@ function lier(evs: Evenement[]): Evenement[] {
 function evenementsBruts(b: Boucle): Evenement[] {
   const grille = grilleDe(ambianceDe(b))
   switch (b.instrument) {
-    case 'batterie':
-      return batterie(b.motif as MotifBatterie, sonDe(b))
     case 'basse':
       return basse(b.motif as MotifBasse, grille, sonDe(b))
     case 'guitare':
@@ -232,14 +289,26 @@ function evenementsBruts(b: Boucle): Evenement[] {
       return harmonie(b.motif as MotifHarmonie, b.instrument, grille, sonDe(b))
     case 'chant': {
       const evs = chant(b.motif as MotifChant)
+      const h = humeurCourante()
+      if (!h) return evs
       const a = ambianceDe(b)
-      // Les mélodies du catalogue sont écrites pour l'humeur d'origine ; celle du visiteur est chantée telle quelle.
-      if (humeurDe(a) === a.humeur || b.id.startsWith('ma-melodie-')) return evs
+      const blues = a.saveur === 'blues'
+      const visiteur = b.id.startsWith('ma-melodie-')
       for (const e of evs) {
-        if (e.notes[0] === 'adlib' || (e.pas % 4 !== 0 && e.duree < 4)) continue
-        e.notes = [ajusterNote(e.notes[0], grille[Math.floor(e.pas / PAS_PAR_MESURE) % grille.length], a.id === 'blues-chicago')]
+        if (e.notes[0] === 'adlib') continue
+        let n = h.gamme === 'majeure' && !blues ? enMajeur(e.notes[0]) : e.notes[0]
+        // Les mélodies du catalogue sont écrites pour la grille d'origine : les notes longues ou sur le temps
+        // qui frotteraient contre le nouvel accord glissent d'un demi-ton. Celle du visiteur est écrite
+        // en voyant les notes qui sonnent bien dans l'humeur : elle reste telle quelle.
+        if (!visiteur && (e.pas % 4 === 0 || e.duree >= 4)) n = ajusterNote(n, grille[Math.floor(e.pas / PAS_PAR_MESURE) % grille.length], blues)
+        e.notes = [n]
       }
       return evs
+    }
+    case 'batterie': {
+      const evs = batterie(b.motif as MotifBatterie, sonDe(b))
+      const h = humeurCourante()
+      return h ? jeuBatterie(evs, h.batterie) : evs
     }
   }
 }

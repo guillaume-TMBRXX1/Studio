@@ -1,7 +1,9 @@
 // Couleur du mixage selon l'ambiance : filtre (aigus rabotés), craquements de vinyle et léger
-// pleurage de cassette (lo-fi). Placée entre le compresseur et le limiteur du mixage.
+// pleurage de cassette (lo-fi) ; selon l'humeur : salle (réverbération du mélange) et grain (saturation).
+// Placée entre le compresseur et le limiteur du mixage.
 import * as Tone from 'tone'
 import type { Ambiance } from './styles'
+import { reponseSalle } from './instruments'
 
 /** Craquements de vinyle : 6 s de petits clics aléatoires et de souffle, générés une seule fois. */
 let craquements: AudioBuffer | null = null
@@ -38,19 +40,29 @@ export interface Couleur {
 /** Crée la chaîne de couleur, branchée sur `sortie`. */
 export function creerCouleur(sortie: Tone.ToneAudioNode): Couleur {
   const filtre = new Tone.Filter({ frequency: 20000, type: 'lowpass', rolloff: -12 }).connect(sortie)
+  // Salle (humeur) : un envoi vers une réverbération de 3 s, sans les graves (le mélange reste net).
+  const envoi = new Tone.Gain(0)
+  const salle = new Tone.Convolver(new Tone.ToneAudioBuffer(reponseSalle(Tone.getContext().sampleRate, 3))).connect(sortie)
+  const sansGraves = new Tone.Filter({ frequency: 280, type: 'highpass' }).connect(salle)
+  filtre.connect(envoi)
+  envoi.connect(sansGraves)
   // Pleurage de cassette : la hauteur ondule très légèrement et lentement.
   const bande = new Tone.Vibrato({ frequency: 0.7, depth: 0.12, wet: 0 }).connect(filtre)
+  // Grain (humeur) : saturation du mélange, mêlée au son propre.
+  const grain = new Tone.Distortion({ distortion: 0.5, oversample: '2x', wet: 0 }).connect(bande)
   // Le vinyle suit la lecture (il s'arrête avec la musique) et passe aussi par le filtre.
   const volumeVinyle = new Tone.Gain(0).connect(filtre)
   const vinyle = new Tone.Player({ url: new Tone.ToneAudioBuffer(tamponVinyle()), loop: true }).connect(volumeVinyle)
   vinyle.sync().start(0)
   return {
-    entree: bande,
+    entree: grain,
     appliquer(a) {
       filtre.frequency.value = a.couleur.filtre
+      envoi.gain.value = (a.couleur.salle ?? 0) * 1.6
+      grain.wet.value = a.couleur.grain ?? 0
       bande.wet.value = a.couleur.bande
       volumeVinyle.gain.value = a.couleur.vinyle * 0.5
     },
-    liberer: () => [filtre, bande, volumeVinyle, vinyle].forEach((n) => n.dispose()),
+    liberer: () => [filtre, envoi, salle, sansGraves, bande, grain, volumeVinyle, vinyle].forEach((n) => n.dispose()),
   }
 }

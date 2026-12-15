@@ -3,7 +3,7 @@
 import * as Tone from 'tone'
 import { INSTRUMENTS, MESURES, boucle, type Boucle, type Instrument } from './catalogue'
 import { fantomesPossibles, humaniser } from './humain'
-import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'
+import { ambiance, ambianceCourante, ambianceJouee, subdivisionSwing, surAmbiance, surHumeur, type Ambiance } from './styles'
 import { creerCouleur, type Couleur } from './couleur'
 import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
@@ -83,12 +83,16 @@ export function creerMixage() {
   return { pistes: mix, couleur }
 }
 
-/** Règle le transport et la couleur du mixage sur une ambiance : tempo, swing, filtre, vinyle. */
+/**
+ * Règle le transport et la couleur du mixage sur une ambiance, telle que l'humeur la transforme :
+ * tempo, swing, filtre, vinyle, salle et grain.
+ */
 export function reglerAmbiance(transport: ReturnType<typeof Tone.getTransport>, couleur: Couleur, a: Ambiance) {
-  transport.bpm.value = a.tempo
-  transport.swing = a.swing
-  transport.swingSubdivision = subdivisionSwing(a)
-  couleur.appliquer(a)
+  const j = ambianceJouee(a)
+  transport.bpm.value = j.tempo
+  transport.swing = j.swing
+  transport.swingSubdivision = subdivisionSwing(j)
+  couleur.appliquer(j)
 }
 
 /**
@@ -146,6 +150,15 @@ class MoteurAudio {
     this.appliquerAmbiance(ambianceCourante())
     // L'ambiance choisie dans le studio règle le tempo, le swing et la couleur du son.
     surAmbiance((a) => this.appliquerAmbiance(a))
+    // L'humeur change le tempo et le grain du son : en lecture, au début de la mesure suivante (avec les
+    // nouvelles notes des boucles) ; à l'arrêt, tout de suite.
+    surHumeur(() => {
+      const t = Tone.getTransport()
+      if (!this.enLecture) return this.appliquerAmbiance(this.ambiance)
+      const marge = Tone.Time(Tone.getContext().lookAhead + 0.05).toTicks()
+      const mesure = Math.ceil((t.ticks + marge) / (t.PPQ * 4))
+      t.scheduleOnce(() => this.appliquerAmbiance(this.ambiance), `${mesure}m`)
+    })
     for (const inst of INSTRUMENTS) {
       const { synth, canal } = mix[inst]
       const analyseur = new Tone.Meter({ normalRange: true, smoothing: 0.7 })

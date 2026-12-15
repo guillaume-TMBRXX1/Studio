@@ -5,7 +5,8 @@
     "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
     "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres ».",
-    "humeurs": "humeur proposée au visiteur (sans vocabulaire musical) : chaque ambiance a une humeur d'origine (humeur, sa grille écrite à la main) et une suite d'accords pour chaque autre humeur (noms d'accords séparés par des espaces : la basse, les accords et le chant s'y adaptent)"
+    "humeurs": "humeurs proposées au visiteur (sans vocabulaire musical), appliquées à n'importe quel style : tempo (facteur), son (filtre = coupure des aigus en Hz, salle = réverbération 0 → 1, grain = saturation 0 → 1), jeu de batterie (douce / bondissante / flottante / puissante), jeu de basse (tenue = une note par mesure, pulsee = croches), gamme majeure (les mélodies passent en majeur), et une suite d'accords par saveur d'ambiance (triades, septiemes, neuviemes, blues). Sans humeur, chaque style joue sa grille d'origine.",
+    "saveur": "sorte d'accords de l'ambiance, pour les humeurs : triades (pop, rap), septiemes (funk, soul), neuviemes (boom bap, lo-fi, house), blues"
   },
   "styles": [
     {
@@ -112,12 +113,7 @@
           ]
         }
       ],
-      "humeur": "melancolique",
-      "humeurs": {
-        "joyeuse": "C G Am F",
-        "reveuse": "F G Em Am",
-        "intense": "Am G F E"
-      },
+      "saveur": "triades",
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -185,12 +181,7 @@
           ]
         }
       ],
-      "humeur": "melancolique",
-      "humeurs": {
-        "joyeuse": "Cmaj9 Am9 Dm9 G6",
-        "reveuse": "Fmaj9 Em7 Dm9 Cmaj9",
-        "intense": "Am9 Em7 Fmaj9 E7"
-      },
+      "saveur": "neuviemes",
       "sons": {
         "batterie": "poussiere",
         "basse": "ronde",
@@ -257,12 +248,7 @@
           ]
         }
       ],
-      "humeur": "intense",
-      "humeurs": {
-        "melancolique": "Am7 Fmaj7 Dm7 Em7",
-        "joyeuse": "Cmaj7 Am7 Dm7 G7",
-        "reveuse": "Fmaj7 Em7 Dm7 Cmaj7"
-      },
+      "saveur": "septiemes",
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -333,12 +319,7 @@
           ]
         }
       ],
-      "humeur": "reveuse",
-      "humeurs": {
-        "melancolique": "Am9 Fmaj9 Dm9 Em7",
-        "joyeuse": "Cmaj9 Am9 Dm9 G6",
-        "intense": "Am9 Em7 Fmaj9 E7"
-      },
+      "saveur": "neuviemes",
       "sons": {
         "batterie": "feutre",
         "basse": "ronde",
@@ -405,12 +386,7 @@
           ]
         }
       ],
-      "humeur": "intense",
-      "humeurs": {
-        "melancolique": "Am Em F Dm",
-        "joyeuse": "C G Am F",
-        "reveuse": "Fmaj7 G Em Am"
-      },
+      "saveur": "triades",
       "sons": {
         "batterie": "trap",
         "basse": "808",
@@ -483,12 +459,7 @@
           ]
         }
       ],
-      "humeur": "joyeuse",
-      "humeurs": {
-        "melancolique": "Am7 Fmaj7 Dm7 Em7",
-        "reveuse": "Fmaj7 Em7 Dm7 Cmaj7",
-        "intense": "Am7 G7 Fmaj7 E7"
-      },
+      "saveur": "septiemes",
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -559,12 +530,7 @@
           ]
         }
       ],
-      "humeur": "reveuse",
-      "humeurs": {
-        "melancolique": "Am9 Fmaj9 Dm9 Em7",
-        "joyeuse": "Cmaj9 G6 Am9 Fmaj9",
-        "intense": "Am9 G6 Fmaj9 E7"
-      },
+      "saveur": "neuviemes",
       "sons": {
         "batterie": "house",
         "basse": "synthe",
@@ -636,12 +602,7 @@
           ]
         }
       ],
-      "humeur": "joyeuse",
-      "humeurs": {
-        "melancolique": "Am7 Dm7 Am7 E7",
-        "reveuse": "A9 D9 A9 D9",
-        "intense": "E7 D7 A7 E7"
-      },
+      "saveur": "blues",
       "sons": {
         "batterie": "naturel",
         "basse": "mediator",
@@ -668,22 +629,77 @@
     {
       "id": "melancolique",
       "nom": "Mélancolique",
-      "description": "Un peu triste, qui touche"
+      "description": "Plus lente, sombre et voilée",
+      "tempo": 0.88,
+      "son": {
+        "filtre": 4500,
+        "salle": 0.22,
+        "grain": 0
+      },
+      "batterie": "douce",
+      "suites": {
+        "triades": "Am Dm Em Am",
+        "septiemes": "Am7 Dm7 Em7 Am7",
+        "neuviemes": "Am9 Dm9 Em7 Am9",
+        "blues": "Am7 Dm7 Am7 E7"
+      }
     },
     {
       "id": "joyeuse",
       "nom": "Joyeuse",
-      "description": "Qui donne le sourire"
+      "description": "Plus rapide, lumineuse, qui donne le sourire",
+      "tempo": 1.1,
+      "son": {
+        "filtre": 20000,
+        "salle": 0.06,
+        "grain": 0
+      },
+      "batterie": "bondissante",
+      "gamme": "majeure",
+      "suites": {
+        "triades": "A E F#m D",
+        "septiemes": "Amaj7 F#m7 Bm7 E7",
+        "neuviemes": "Amaj9 F#m9 Bm9 E9",
+        "blues": "A6 D9 A6 E9"
+      }
     },
     {
       "id": "reveuse",
       "nom": "Rêveuse",
-      "description": "Douce, qui flotte"
+      "description": "Très lente, douce, qui flotte",
+      "tempo": 0.8,
+      "son": {
+        "filtre": 3000,
+        "salle": 0.38,
+        "grain": 0
+      },
+      "batterie": "flottante",
+      "basse": "tenue",
+      "suites": {
+        "triades": "Fmaj7 Cmaj7 Fmaj7 Cmaj7",
+        "septiemes": "Fmaj7 Cmaj7 Fmaj7 Cmaj7",
+        "neuviemes": "Fmaj9 Cmaj9 Fmaj9 Cmaj9",
+        "blues": "A9 D9 A9 D9"
+      }
     },
     {
       "id": "intense",
       "nom": "Intense",
-      "description": "Sombre, qui monte"
+      "description": "Plus rapide, sombre, qui cogne",
+      "tempo": 1.12,
+      "son": {
+        "filtre": 20000,
+        "salle": 0.04,
+        "grain": 0.35
+      },
+      "batterie": "puissante",
+      "basse": "pulsee",
+      "suites": {
+        "triades": "Am F Dm E",
+        "septiemes": "Am7 Fmaj7 Dm7 E7",
+        "neuviemes": "Am9 Fmaj9 Dm9 E7",
+        "blues": "E7 D7 A7 E7"
+      }
     }
   ]
 }

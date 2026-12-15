@@ -211,8 +211,8 @@ try {
   console.log('Humeur')
   const humeurs = page.getByRole('radiogroup', { name: 'Humeur de la musique' })
   const nomsHumeurs = (await humeurs.getByRole('radio').allTextContents()).map((t) => t.trim())
-  verifier(nomsHumeurs.join(',') === 'Mélancolique,Joyeuse,Rêveuse,Intense', `quatre humeurs proposées (${nomsHumeurs.join(', ')})`)
-  verifier((await humeurs.getByRole('radio', { checked: true }).textContent()).trim() === 'Rêveuse', 'le lo-fi part de son humeur d\'origine : rêveuse')
+  verifier(nomsHumeurs.join(',') === "D'origine,Mélancolique,Joyeuse,Rêveuse,Intense", `le style d'origine et quatre humeurs (${nomsHumeurs.join(', ')})`)
+  verifier((await humeurs.getByRole('radio', { checked: true }).textContent()).trim() === "D'origine", 'au départ, le style joue tel qu\'il est écrit')
   const avantHumeur = await page.evaluate(() => {
     const { useAudio } = window.__studio
     useAudio.getState().choisirBoucle('basse', 'lf-bas-01')
@@ -220,7 +220,7 @@ try {
     return window.__studio.motifs.evenements(window.__studio.catalogue.boucle('lf-bas-01')).map((e) => e.notes[0]).join(' ')
   })
   await humeurs.getByRole('radio', { name: 'Joyeuse' }).tap()
-  await attendre(600)
+  await attendre(2500)
   const joyeuse = await page.evaluate(() => {
     const { useAudio, motifs, catalogue } = window.__studio
     const e = useAudio.getState()
@@ -228,7 +228,8 @@ try {
   })
   verifier(joyeuse.humeur === 'joyeuse' && joyeuse.basse === 'lf-bas-01' && joyeuse.notes !== avantHumeur, `humeur « Joyeuse » : la basse garde sa boucle mais joue d'autres notes (${joyeuse.notes.split(' ').slice(0, 4).join(' ')}…)`)
   verifier(joyeuse.enLecture, 'la musique continue pendant le changement d\'humeur')
-  verifier(/Qui donne le sourire/.test(await page.locator('#humeur-description').textContent()), 'l\'humeur choisie est décrite en mots simples')
+  verifier(/84 BPM/.test(await page.getByRole('heading', { name: /Style/ }).locator('..').innerText()), 'le tempo affiché suit l\'humeur (lo-fi joyeux : 84 BPM)')
+  verifier(/lumineuse/.test(await page.locator('#humeur-description').textContent()), 'l\'humeur choisie est décrite en mots simples')
   const textePanneau = await page.locator('.liste-styles').innerText()
   const jargonStyles = textePanneau.match(/accord|mineur|majeur|gamme|tonalit/gi)
   verifier(!jargonStyles, `panneau des styles sans vocabulaire musical${jargonStyles ? ' — trouvé : ' + jargonStyles.join(', ') : ''}`)
@@ -238,10 +239,10 @@ try {
   await attendre(800)
   verifier((await humeurs.getByRole('radio', { checked: true }).textContent()).trim() === 'Joyeuse', 'l\'humeur choisie est gardée en changeant de style')
   await page.getByRole('radiogroup', { name: 'Ambiances Lo-fi' }).getByRole('radio').first().tap()
-  await humeurs.getByRole('radio', { name: 'Rêveuse' }).tap()
+  await humeurs.getByRole('radio', { name: "D'origine" }).tap()
   await attendre(400)
   await bouton('Terminé').tap()
-  verifier(await bouton(/^Style : Lo-fi.*humeur rêveuse/).isVisible(), 'la pastille affiche « Lo-fi » et l\'humeur une fois le panneau refermé')
+  verifier(await bouton(/^Style : Lo-fi.*humeur d'origine/).isVisible(), 'la pastille affiche « Lo-fi » et l\'humeur une fois le panneau refermé')
 
   console.log('Ergonomie au doigt')
   await toucher(bouton(/^Chant/))

@@ -2,8 +2,9 @@
 // de l'ambiance choisie (toutes les grilles restent dans la gamme de la mineur / do majeur). Elle devient une boucle de chant comme les autres (même son, mêmes gestes, même export).
 // « Proposer une mélodie » en compose une selon des règles simples de mélodie (fonctions pures).
 import { MESURES, enregistrerBoucle, type Boucle } from '../audio/catalogue'
-import { ambianceCourante, grilleDe } from '../audio/styles'
+import { ambianceCourante, grilleDe, humeurCourante } from '../audio/styles'
 import { midi } from '../audio/notes'
+import { enMajeur } from '../audio/motifs'
 import type { Syllabe } from '../audio/voix'
 
 /** Une croche : nom de note (attaque), « - » (la note précédente continue) ou « . » (silence). */
@@ -27,7 +28,12 @@ const classes = (mesure: number) => {
   const a = g[mesure % g.length]
   return new Set([a.fondamentale, ...a.notes].map((n) => midi(n) % 12))
 }
-export const estDansAccord = (note: string, mesure: number) => classes(mesure).has(midi(note) % 12)
+/**
+ * Note réellement chantée pour une ligne de la grille : en humeur joyeuse, la mélodie passe en majeur
+ * (les lignes restent les mêmes à l'écran ; seul le son change).
+ */
+export const noteChantee = (note: string) => (humeurCourante()?.gamme === 'majeure' && ambianceCourante().saveur !== 'blues' ? enMajeur(note) : note)
+export const estDansAccord = (note: string, mesure: number) => classes(mesure).has(midi(noteChantee(note)) % 12)
 
 export const melodieVide = (syllabe: Syllabe = 'la'): Melodie => ({ mesures: Array.from({ length: MESURES }, () => Array(CROCHES).fill('.')), syllabe })
 export const estVide = (m: Melodie) => m.mesures.every((l) => l.every((j) => j === '.'))
