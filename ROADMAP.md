@@ -299,6 +299,17 @@ longue) et **glissé au bottleneck** (symbole `g` des arpèges : la fondamentale
 batterie feutrée (pied qui tape, balais, « valise »), piano bastringue, harmonica et chant ; son de vieux disque
 (vinyle, aigus adoucis).
 
+*Réalisé (étape 3, Blues · Nu-blues)* : le blues sur un beat hip-hop. 92 BPM, swing sur les doubles-croches,
+grille de blues mineur Am7 – Dm7 – Am7 – E7, 50 boucles `nb-` (`src/data/ambiances/blues-nu.json`). Batterie du
+kit boom bap (Pogo au pad de samples), basse 808 qui glisse (Brutus à la boîte à rythmes), piano électrique,
+nappe de synthé. Nouveau son de guitare **« tremolo »** : guitare claire dans le trémolo d'un ampli vintage (le
+volume ondule 5,5 fois par seconde) et une réverbération à ressort ; glissés au bottleneck. Grain de vinyle et
+de cassette léger, comme un vieux disque de blues échantillonné.
+Économie de calcul : les sons de guitare propres à une sous-catégorie (saturé, acoustique, trémolo) ne sont
+construits que la première fois qu'une boucle les joue, et leurs réverbérations sont des convolutions natives
+(au repos pendant les silences) au lieu de Freeverb, dont les filtres tournent sans arrêt : chaque Freeverb de
+plus ralentissait l'horloge audio, ce qui ferait craquer le son sur un téléphone.
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)

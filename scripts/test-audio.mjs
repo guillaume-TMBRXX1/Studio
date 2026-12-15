@@ -212,7 +212,7 @@ try {
       clair: await timbre('clair'),
     }
   })
-  verifier(rock.style === 'blues-chicago blues-rock blues-roots', `le Blues a trois sous-catégories (${rock.style})`)
+  verifier(rock.style === 'blues-chicago blues-rock blues-roots blues-nu', `le Blues a quatre sous-catégories (${rock.style})`)
   verifier(rock.tempo === '116 BPM, swing 0', `blues-rock : rythme droit, plus rapide (${rock.tempo})`)
   verifier(rock.son === 'sature' && rock.accord === 'A3 E4 A4', `guitare saturée par défaut, accords de puissance sans tierce (${rock.son} : ${rock.accord})`)
   verifier(rock.basse === 'A1 A1 A2 A1 G2 A1 E2 B1', `riff de basse : fondamentale, octave, septième, quinte, approche (${rock.basse})`)
@@ -268,6 +268,47 @@ try {
   verifier(roots.slide === 'A4 depuis 3 demi-tons, glissé', `bottleneck : la note arrive en glissant (${roots.slide})`)
   verifier(roots.debut < 410 && Math.abs(roots.arrivee - 440) < 12, `le glissé s'entend : ${roots.debut} Hz au départ, ${roots.arrivee} Hz à l'arrivée (la4 = 440 Hz)`)
   verifier(roots.acoustique > roots.clair * 1.2, `cordes métal : plus de mordant que la guitare claire (brillance ${roots.acoustique} contre ${roots.clair})`)
+  console.log('Nu-blues : beat hip-hop, 808, guitare en trémolo')
+  const nu = await page.evaluate(async () => {
+    const { motifs, catalogue, styles, materiel, rendreBoucle } = window.__studio
+    const a = styles.ambiance('blues-nu')
+    // Ondulation du volume à 5,5 Hz sur un accord tenu : enveloppe par fenêtres de 10 ms, puis sa composante à 5,5 Hz
+    // rapportée à son niveau moyen (0 = volume stable).
+    const ondulation = async (son) => {
+      const b = catalogue.boucle('nb-gui-01')
+      const avant = b.motif.son
+      b.motif.son = son
+      const r = await rendreBoucle('nb-gui-01', true, true)
+      b.motif.son = avant
+      const f = r.frequence
+      const pas = Math.round(f / 100)
+      const env = []
+      for (let i = Math.round(0.3 * f); i + pas < 1.8 * f; i += pas) {
+        let e = 0
+        for (let k = i; k < i + pas; k++) e += r.signal[k] ** 2
+        env.push(Math.sqrt(e / pas))
+      }
+      const moyenne = env.reduce((x, y) => x + y, 0) / env.length
+      let re = 0
+      let im = 0
+      env.forEach((v, k) => {
+        re += (v - moyenne) * Math.cos((2 * Math.PI * 5.5 * k) / 100)
+        im += (v - moyenne) * Math.sin((2 * Math.PI * 5.5 * k) / 100)
+      })
+      return +((2 * Math.hypot(re, im)) / env.length / moyenne).toFixed(2)
+    }
+    return {
+      tempo: `${a.tempo} BPM, swing ${a.swing} ${styles.subdivisionSwing(a)}`,
+      sons: ['nb-gui-02', 'nb-bas-01', 'nb-bat-01', 'nb-pia-01'].map((id) => motifs.sonDe(catalogue.boucle(id))).join(' '),
+      materiels: [['batterie', 'nb-bat-01'], ['basse', 'nb-bas-01']].map(([i, b]) => materiel.materielDe(i, b)).join(' '),
+      tremolo: await ondulation('tremolo'),
+      clair: await ondulation('clair'),
+    }
+  })
+  verifier(nu.tempo === '92 BPM, swing 0.3 16n', `nu-blues : groove hip-hop, swing sur les doubles-croches (${nu.tempo})`)
+  verifier(nu.sons === 'tremolo 808 poussiere rhodes', `guitare en trémolo, basse 808, batterie boom bap, piano électrique (${nu.sons})`)
+  verifier(nu.materiels === 'pads boite-808', `Pogo au pad de samples, Brutus à la boîte à rythmes 808 (${nu.materiels})`)
+  verifier(nu.tremolo > 0.25 && nu.tremolo > nu.clair * 3, `le trémolo fait onduler le volume (${nu.tremolo}, guitare claire ${nu.clair})`)
   // Shuffle entendu : le charleston du contretemps tombe aux deux tiers du temps (triolet), pas à la moitié.
   const shuffle = await page.evaluate(async () => {
     const r = await window.__studio.rendreBoucle('bl-bat-09', true, true)
@@ -625,6 +666,16 @@ try {
   verifier(rootsLecture.tempo === 78 && rootsLecture.pistes.every((id) => id && id.startsWith('ro-')), `roots : 78 BPM, chaque musicien prend une boucle roots (${rootsLecture.pistes.join(', ')})`)
   const n11 = await niveauxMax(2500)
   verifier(Object.values(n11).every((v) => v > 0.02), `les 5 pistes sonnent en roots ${JSON.stringify(Object.fromEntries(Object.entries(n11).map(([k, v]) => [k, +v.toFixed(2)])))}`)
+  await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-nu'))
+  await attendre(1500)
+  const nuLecture = await page.evaluate(() => {
+    const { useAudio, moteur, catalogue } = window.__studio
+    const e = useAudio.getState()
+    return { tempo: Math.round(moteur.ambiance.tempo), pistes: catalogue.INSTRUMENTS.map((i) => e.pistes[i].boucle) }
+  })
+  verifier(nuLecture.tempo === 92 && nuLecture.pistes.every((id) => id && id.startsWith('nb-')), `nu-blues : 92 BPM, chaque musicien prend une boucle nu-blues (${nuLecture.pistes.join(', ')})`)
+  const n12 = await niveauxMax(2500)
+  verifier(Object.values(n12).every((v) => v > 0.02), `les 5 pistes sonnent en nu-blues ${JSON.stringify(Object.fromEntries(Object.entries(n12).map(([k, v]) => [k, +v.toFixed(2)])))}`)
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
 
   await page.screenshot({ path: 'scripts/banc-audio.png', fullPage: true })

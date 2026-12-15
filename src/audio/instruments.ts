@@ -649,6 +649,30 @@ function chantEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
   }
 }
 
+/** Chaîne d'effets d'un son de guitare : son entrée (pour les notes tirées) et l'échantillonneur qui y joue. */
+interface Chaine {
+  entree: Tone.Gain
+  cordes: Tone.Sampler
+  noeuds: Tone.ToneAudioNode[]
+}
+
+/**
+ * Petite réverbération à convolution, prête tout de suite : sa réponse est un bruit qui s'éteint, toujours
+ * le même (hasard à graine fixe). Native, elle ne coûte rien pendant les silences, contrairement à Freeverb.
+ */
+function reverbe(sortie: Tone.ToneAudioNode, duree: number, mouille: number) {
+  const entree = new Tone.Gain(1).connect(sortie)
+  const n = Math.round(duree * entree.context.sampleRate)
+  let graine = 12345
+  const hasard = () => ((graine = (graine * 1103515245 + 12345) % 2147483648) / 1073741824) - 1
+  const canaux = [0, 1].map(() => Float32Array.from({ length: n }, (_, i) => hasard() * Math.exp((-6.9 * i) / n)))
+  const convolution = new Tone.Convolver(Tone.ToneAudioBuffer.fromArray(canaux))
+  const gain = new Tone.Gain(mouille).connect(sortie)
+  entree.connect(convolution)
+  convolution.connect(gain)
+  return { entree, noeuds: [entree, convolution, gain] as Tone.ToneAudioNode[] }
+}
+
 function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   // Son clair : léger chorus. Son « crunch » : les mêmes cordes passées dans une saturation.
   const chorus = new Tone.Chorus({ frequency: 1.1, delayTime: 3, depth: 0.35, wet: 0.25 }).connect(sortie).start()
@@ -658,21 +682,55 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
   const gainCrunch = new Tone.Gain(0.55).connect(saturation)
   const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
-  // Son « saturé » (blues-rock) : les mêmes cordes poussées dans une forte distorsion. Les graves sont
-  // nettoyés avant (accords nets), puis un « baffle » d'ampli : coupe-haut et léger creux dans les médiums.
-  const baffle = new Tone.Filter({ frequency: 3600, type: 'lowpass', rolloff: -24 }).connect(sortie)
-  const creux = new Tone.Filter({ frequency: 750, type: 'peaking', Q: 0.8, gain: -3 }).connect(baffle)
-  const distorsion = new Tone.Distortion({ distortion: 0.9, wet: 1, oversample: '2x' }).connect(creux)
-  const nettoyage = new Tone.Filter(110, 'highpass').connect(distorsion)
-  const gainSature = new Tone.Gain(1.5).connect(nettoyage)
-  const sature = echantillonneur(b.guitare, 0.2).connect(gainSature)
-  // Son « acoustique » (blues roots) : les mêmes cordes sans chorus, débarrassées du grave électrique,
-  // avec le « mordant » des cordes métal (aigus relevés) et la petite pièce où l'on joue. Elles résonnent plus longtemps.
-  const piece = new Tone.Freeverb({ roomSize: 0.35, dampening: 6000, wet: 0.14 }).connect(sortie)
-  const mordant = new Tone.Filter({ frequency: 3000, type: 'peaking', Q: 0.7, gain: 5 }).connect(piece)
-  const caisse = new Tone.Filter(160, 'highpass').connect(mordant)
-  const gainAcoustique = new Tone.Gain(0.85).connect(caisse)
-  const acoustique = echantillonneur(b.guitare, 0.6).connect(gainAcoustique)
+  // Sons propres à une sous-catégorie : construits seulement la première fois qu'une boucle les joue
+  // (une chaîne d'effets inutilisée coûte quand même du calcul, sensible sur un téléphone).
+  const chaines = new Map<string, Chaine>()
+  const contexte = Tone.getContext()
+  const fabriques: Record<string, () => Chaine> = {
+    // Son « saturé » (blues-rock) : les mêmes cordes poussées dans une forte distorsion. Les graves sont
+    // nettoyés avant (accords nets), puis un « baffle » d'ampli : coupe-haut et léger creux dans les médiums.
+    sature: () => {
+      const baffle = new Tone.Filter({ frequency: 3600, type: 'lowpass', rolloff: -24 }).connect(sortie)
+      const creux = new Tone.Filter({ frequency: 750, type: 'peaking', Q: 0.8, gain: -3 }).connect(baffle)
+      const distorsion = new Tone.Distortion({ distortion: 0.9, wet: 1, oversample: '2x' }).connect(creux)
+      const nettoyage = new Tone.Filter(110, 'highpass').connect(distorsion)
+      const entree = new Tone.Gain(1.5).connect(nettoyage)
+      return { entree, cordes: echantillonneur(b.guitare, 0.2).connect(entree), noeuds: [baffle, creux, distorsion, nettoyage] }
+    },
+    // Son « acoustique » (blues roots) : les mêmes cordes sans chorus, débarrassées du grave électrique, avec le
+    // « mordant » des cordes métal (aigus relevés) et la petite pièce où l'on joue. Elles résonnent plus longtemps.
+    acoustique: () => {
+      const piece = reverbe(sortie, 0.8, 0.14)
+      const mordant = new Tone.Filter({ frequency: 3000, type: 'peaking', Q: 0.7, gain: 5 }).connect(piece.entree)
+      const caisse = new Tone.Filter(160, 'highpass').connect(mordant)
+      const entree = new Tone.Gain(0.85).connect(caisse)
+      return { entree, cordes: echantillonneur(b.guitare, 0.6).connect(entree), noeuds: [...piece.noeuds, mordant, caisse] }
+    },
+    // Son « trémolo » (nu-blues) : guitare claire dans le trémolo d'un ampli vintage (le volume ondule
+    // 5,5 fois par seconde), puis une réverbération à ressort.
+    tremolo: () => {
+      const ressort = reverbe(sortie, 1.6, 0.16)
+      const vibreur = new Tone.Tremolo({ frequency: 5.5, depth: 0.7, spread: 0 }).connect(ressort.entree).start()
+      const entree = new Tone.Gain(0.8).connect(vibreur)
+      return { entree, cordes: echantillonneur(b.guitare, 0.5).connect(entree), noeuds: [...ressort.noeuds, vibreur] }
+    },
+  }
+  /** Chaîne d'un son à la demande, créée dans le contexte audio de l'instrument (même pendant un export). */
+  const chaine = (son: string | undefined): Chaine | null => {
+    if (!son || !fabriques[son]) return null
+    let c = chaines.get(son)
+    if (!c) {
+      const avant = Tone.getContext()
+      if (avant !== contexte) Tone.setContext(contexte)
+      try {
+        c = fabriques[son]()
+      } finally {
+        if (avant !== contexte) Tone.setContext(avant)
+      }
+      chaines.set(son, c)
+    }
+    return c
+  }
   // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
   const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
   const gainMuet = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
@@ -692,7 +750,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         // Note tirée (blues) : la prise la plus proche, lue plus lentement puis à sa vraie vitesse (bend).
         const h = midi(ev.notes[0])
         const c = cordes.reduce((a, x) => (Math.abs(x.hauteur - h) < Math.abs(a.hauteur - h) ? x : a))
-        const vers = ev.son === 'crunch' ? gainCrunch : ev.son === 'sature' ? gainSature : ev.son === 'acoustique' ? gainAcoustique : gainClair
+        const vers = ev.son === 'crunch' ? gainCrunch : (chaine(ev.son)?.entree ?? gainClair)
         const source = new Tone.ToneBufferSource({ url: c.prise, context: vers.context, fadeOut: 0.08, curve: 'linear' }).connect(vers)
         source.playbackRate.setValueAtTime(2 ** ((h - ev.tire - c.hauteur) / 12), t)
         source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + (ev.glissando ? GLISSANDO : TIRE))
@@ -706,14 +764,17 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         ;(d > TENUE_TROMPETTE ? tenue : coupee).triggerAttackRelease(ev.notes, d * 0.92, t, v)
         return
       }
-      const s = ev.son === 'crunch' ? crunch : ev.son === 'sature' ? sature : ev.son === 'acoustique' ? acoustique : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair
+      const s = chaine(ev.son)?.cordes ?? (ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair)
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, duree, tn, vn), 0.012)
     },
-    liberer: () => [clair, crunch, sature, acoustique, gainAcoustique, caisse, mordant, piece, gainSature, nettoyage, distorsion, creux, baffle, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose()),
+    liberer: () => {
+      for (const c of chaines.values()) [c.cordes, c.entree, ...c.noeuds].forEach((n) => n.dispose())
+      ;[clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose())
+    },
   }
 }
 
