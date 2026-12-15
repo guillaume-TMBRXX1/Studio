@@ -10,6 +10,7 @@ import { DecorNeon } from '../scene/Decor'
 import { GroupeMusiciens } from '../scene/Groupe'
 import { NEONS, ROBOT_PAR_INSTRUMENT, type NeonId } from '../scene/config'
 import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
+import { renduLogiciel } from '../scene/rendu'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
@@ -31,7 +32,7 @@ import { useMelodie } from './etatMelodie'
 import { EditeurMelodie } from './EditeurMelodie'
 import { estMaMelodie } from '../director/melodie'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle, IconeFermer } from './Icones'
 
 const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
 
@@ -525,6 +526,30 @@ function Diagnostic({ qualite, auto, changer }: { qualite: NiveauQualite; auto: 
   )
 }
 
+/**
+ * Avertissement quand la 3D est dessinée sans carte graphique : l'image saccade et le son peut
+ * en souffrir ; le réglage se corrige dans le navigateur (Edge : accélération graphique désactivée).
+ */
+function AvisGraphique() {
+  const [ouvert, setOuvert] = useState(() => sessionStorage.getItem('avis-graphique') !== 'vu')
+  if (!ouvert) return null
+  const fermer = () => {
+    sessionStorage.setItem('avis-graphique', 'vu')
+    setOuvert(false)
+  }
+  return (
+    <div className="avis-graphique" role="status">
+      <p>
+        Votre navigateur dessine la 3D sans carte graphique : l'image et le son peuvent saccader. Dans Edge ou Chrome, activez
+        « Utiliser l'accélération graphique » (Paramètres › Système et performances), puis relancez le navigateur.
+      </p>
+      <button className="rond petit" aria-label="Fermer l'avertissement" title="Fermer" onClick={fermer}>
+        <IconeFermer />
+      </button>
+    </div>
+  )
+}
+
 /** Fait avancer la démonstration de l'accueil à chaque image (avant que les musiciens ne bougent). */
 function HorlogeDemo({ demo }: { demo: Demo }) {
   const debut = useRef<number | null>(null)
@@ -749,6 +774,7 @@ export function Createur() {
       )}
 
       {morceau && <FabriqueClip />}
+      {renduLogiciel() && <AvisGraphique />}
       {DIAGNOSTIC && <Diagnostic qualite={qualite} auto={auto} changer={() => (setAuto(false), setQualite((q) => ORDRE[(ORDRE.indexOf(q) + 1) % ORDRE.length]))} />}
     </div>
   )

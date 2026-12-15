@@ -1,5 +1,6 @@
 // Niveaux de qualité du rendu 3D. Le téléphone démarre en « moyenne » ; si l'image ralentit,
 // on descend automatiquement d'un cran (voir PerformanceMonitor dans Studio.tsx).
+import { renduLogiciel } from './rendu'
 
 export type NiveauQualite = 'haute' | 'moyenne' | 'basse'
 
@@ -30,6 +31,8 @@ export const ORDRE: NiveauQualite[] = ['haute', 'moyenne', 'basse']
 export function qualiteInitiale(): NiveauQualite {
   const forcee = new URLSearchParams(location.search).get('qualite')
   if (forcee === 'haute' || forcee === 'moyenne' || forcee === 'basse') return forcee
+  // Sans carte graphique, même la qualité basse est lourde : on y va directement.
+  if (renduLogiciel()) return 'basse'
   const tactile = matchMedia('(pointer: coarse)').matches
   const petit = Math.min(screen.width, screen.height) < 820
   return tactile && petit ? 'moyenne' : 'haute'

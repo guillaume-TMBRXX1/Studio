@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei'
 import { CAMERA, NUIT } from './config'
 import { QUALITES, type NiveauQualite } from './qualite'
+import { DPR_LOGICIEL, renduLogiciel } from './rendu'
 import { CameraRealisee, type Cadre } from './CameraRealisee'
 import { brancherScene } from '../export/scene'
 import type { Tournage } from '../director/realisateur'
@@ -163,7 +164,7 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { 
   return (
     <Canvas
       shadows="soft"
-      dpr={[1, Math.min(q.dpr, window.devicePixelRatio || 1)]}
+      dpr={renduLogiciel() ? DPR_LOGICIEL : [1, Math.min(q.dpr, window.devicePixelRatio || 1)]}
       gl={{ antialias: q.antialias, toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }}
       camera={{ fov: CAMERA.fov }}
     >

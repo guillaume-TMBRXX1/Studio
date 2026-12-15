@@ -5,6 +5,7 @@ import { INSTRUMENTS, MESURES, boucle, type Boucle, type Instrument } from './ca
 import { fantomesPossibles, humaniser } from './humain'
 import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'
 import { creerCouleur, type Couleur } from './couleur'
+import { renduLogiciel } from '../scene/rendu'
 import { evenements, evenementsFinal, enTemps, PAS_PAR_MESURE, type Evenement } from './motifs'
 import { creerSynth, type EffetVoix, type SynthPiste } from './instruments'
 import { boucleA, type Plan } from '../director/arrangeur'
@@ -139,6 +140,9 @@ class MoteurAudio {
   async initialiser() {
     await Tone.start()
     if (this.pret) return
+    // Page lente (3D dessinée sans carte graphique) : les notes sont programmées plus en avance,
+    // pour qu'une image qui tarde ne les fasse pas arriver trop tard. Le son démarre un peu après le geste.
+    if (renduLogiciel()) Tone.getContext().lookAhead = 0.3
     const t = Tone.getTransport()
     t.timeSignature = 4
     const { pistes: mix, couleur } = creerMixage()
