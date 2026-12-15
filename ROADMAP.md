@@ -291,6 +291,14 @@ poussées dans une forte distorsion, graves nettoyés avant, « baffle » d'ampl
 basse au médiator en croches, galops et riffs, batterie rock (quatre temps, galop, demi-tempo, arrêts),
 chant et harmonica en gamme blues. Gains mesurés pour ces seules boucles : `npm run niveaux -- --ambiance=blues-rock`.
 
+*Réalisé (étape 2, Blues · Roots)* : blues rural, acoustique. 78 BPM en shuffle, grille A7 – A7 – D7 – E7,
+50 boucles `ro-` (`src/data/ambiances/blues-roots.json`). Nouveau son de guitare **« acoustique »** (cordes
+enregistrées sans chorus, grave électrique retiré, aigus des cordes métal relevés, petite pièce, résonance plus
+longue) et **glissé au bottleneck** (symbole `g` des arpèges : la fondamentale aiguë atteinte en glissant depuis
+3 demi-tons plus bas, plus lentement qu'un bend ; la main de Nébule glisse le long du manche). Contrebasse,
+batterie feutrée (pied qui tape, balais, « valise »), piano bastringue, harmonica et chant ; son de vieux disque
+(vinyle, aigus adoucis).
+
 ---
 
 ## 5. Les sons (à préparer en parallèle)

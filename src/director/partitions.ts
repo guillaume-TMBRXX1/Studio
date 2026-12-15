@@ -22,6 +22,8 @@ export interface Attaque {
   glisse?: boolean
   /** Note tirée (blues) : demi-tons parcourus pendant le bend. */
   tire?: number
+  /** Glissé au bottleneck (slide) : la main gauche glisse le long du manche au lieu de pousser la corde. */
+  glissando?: boolean
   /** Synthé : ouverture du filtre au moment de l'attaque (0 → 1), quand la boucle a un balayage. */
   filtre?: number
 }
@@ -60,6 +62,7 @@ export function partition(id: string): Partition {
     if (ev.glisse) a.glisse = true
     if (ev.filtre !== undefined) a.filtre = ev.filtre
     if (ev.tire) a.tire = ev.tire
+    if (ev.glissando) a.glissando = true
     ;(voix[nom] ??= []).push(a)
     if (nom === 'snare' || nom === 'hihat') (voix.mains ??= []).push({ ...a, voix: 'mains' })
     // Pad de samples : la main gauche frappe la grosse caisse et la caisse claire.

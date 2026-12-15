@@ -17,7 +17,7 @@ export interface Evenement {
   notes: string[]
   velocite: number
   /**
-   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) /
+   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) /
    * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue / synthe ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
    * Batterie, voix « scratch » : platines.
    */
@@ -28,6 +28,8 @@ export interface Evenement {
   glisse?: boolean
   /** Note tirée (blues) : elle part de `tire` demi-tons plus bas et monte jusqu'à sa hauteur (bend). */
   tire?: number
+  /** Glissé au bottleneck (slide) : comme une note tirée, mais de plus loin et plus lentement. */
+  glissando?: boolean
   /** Charleston ouvert (house). */
   ouvert?: boolean
   /** Synthé : ouverture du filtre (0 fermé → 1 ouvert), quand la boucle a un balayage. */
@@ -129,6 +131,9 @@ function harmonie(m: MotifHarmonie, instrument: 'guitare' | 'piano', grille: Acc
         // Note bleue (blues) : la tierce mineure, tirée d'un demi-ton jusqu'à la tierce majeure de l'accord.
         const tierce = transpose(accord.fondamentale, 28 + decalage)
         ev.push({ pas, duree: tenue(m.rythme, i), notes: [tierce], velocite: 0.9, son, tire: 1 })
+      } else if (m.jeu === 'arpege' && c === 'g') {
+        // Glissé au bottleneck (blues roots) : la fondamentale aiguë, atteinte en glissant depuis 3 demi-tons plus bas.
+        ev.push({ pas, duree: tenue(m.rythme, i), notes: [aigu], velocite: 0.9, son, tire: 3, glissando: true })
       } else if (m.jeu === 'arpege' && '12345'.includes(c)) {
         const note = c === '4' ? aigu : c === '5' ? voicing[3] ?? voicing[2] : voicing[Number(c) - 1]
         const e: Evenement = { pas, duree: tenue(m.rythme, i), notes: [note], velocite: i % 4 === 0 ? 0.85 : 0.65, son }

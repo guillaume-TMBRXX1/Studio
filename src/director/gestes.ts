@@ -256,8 +256,14 @@ export function poseJoue(c: Contexte): Pose {
         const x = mixe(case_(n.attaque.hauteur), case_(n.suivante.hauteur), lisse(1 - n.dans / 1.2))
         p.mainG = [x, -0.005, 0.075 - 0.012 * impulsion(n.depuis, 2)]
       }
+      // Glissé au bottleneck (slide) : la main part de plus bas sur le manche et glisse jusqu'à la note.
+      if (n?.attaque.glissando && n.attaque.tire) {
+        const depart = case_(n.attaque.hauteur - n.attaque.tire)
+        p.mainG = [mixe(depart, case_(n.attaque.hauteur), lisse(n.depuis / 1.5)), p.mainG[1], p.mainG[2]]
+        p.teteZ += 0.08 * (1 - lisse(n.depuis / 3))
+      }
       // Note tirée (blues) : le doigt pousse la corde pendant le bend et la tient ; la tête accompagne.
-      if (n?.attaque.tire && n.depuis < n.attaque.duree + 1) {
+      else if (n?.attaque.tire && n.depuis < n.attaque.duree + 1) {
         const pousse = n.depuis < n.attaque.duree ? lisse(n.depuis / 0.7) : 1 - lisse(n.depuis - n.attaque.duree)
         p.mainG = [p.mainG[0], p.mainG[1] + POUSSE_CORDE * pousse, p.mainG[2]]
         p.teteZ += 0.12 * pousse
