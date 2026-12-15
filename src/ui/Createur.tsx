@@ -514,15 +514,45 @@ function FabriqueClip() {
 
 function Diagnostic({ qualite, auto, changer }: { qualite: NiveauQualite; auto: boolean; changer: () => void }) {
   const [ips, setIps] = useState<number | null>(null)
+  const [lignes, setLignes] = useState<[string, string][]>([])
+  const [copie, setCopie] = useState(false)
   useEffect(() => {
-    const id = setInterval(() => setIps((window as unknown as { __rendu?: { ips: number } }).__rendu?.ips ?? null), 1000)
+    let releve: (() => [string, string][]) | null = null
+    void import('./diagAudio').then((m) => (releve = m.releve))
+    const id = setInterval(() => {
+      setIps((window as unknown as { __rendu?: { ips: number } }).__rendu?.ips ?? null)
+      if (releve) setLignes(releve())
+    }, 1000)
     return () => clearInterval(id)
   }, [])
+  const copier = () => {
+    void navigator.clipboard.writeText(lignes.map(([k, v]) => `${k} : ${v}`).join('\n')).then(() => {
+      setCopie(true)
+      setTimeout(() => setCopie(false), 1500)
+    })
+  }
   return (
-    <button className="qualite diagnostic" onClick={changer}>
-      Qualité {qualite}
-      {auto && ' (auto)'} <b>{ips ?? '–'} i/s</b>
-    </button>
+    <div className="diagnostic">
+      <button className="qualite" onClick={changer}>
+        Qualité {qualite}
+        {auto && ' (auto)'} <b>{ips ?? '–'} i/s</b>
+      </button>
+      {lignes.length > 0 && (
+        <div className="releve">
+          <dl>
+            {lignes.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <button className="copier" onClick={copier}>
+            {copie ? 'Copié' : 'Copier le diagnostic'}
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 

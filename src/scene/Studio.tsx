@@ -168,7 +168,9 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { 
       gl={{ antialias: q.antialias, toneMapping: THREE.NeutralToneMapping, powerPreference: 'high-performance' }}
       camera={{ fov: CAMERA.fov }}
     >
-      {!figee && <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />}
+      {/* Sans limite de bascules : une page d'accueil fluide comptait comme une « bascule » et, au bout de
+          quelques secondes, désactivait la surveillance avant que le groupe complet ne fasse ramer l'image. */}
+      {!figee && <PerformanceMonitor onDecline={surRalentissement} />}
       <BrancheExport />
       <color attach="background" args={[NUIT]} />
       <fog attach="fog" args={[NUIT, 17, 48]} />

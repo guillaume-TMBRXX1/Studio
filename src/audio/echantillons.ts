@@ -37,6 +37,8 @@ export interface Banque {
 }
 
 let promesse: Promise<Banque | null> | null = null
+/** État du chargement des sons enregistrés (affiché par le diagnostic `?diag`). */
+export const suiviBanque = { etat: 'attente' as 'attente' | 'chargement' | 'pret' | 'echec', erreur: '' }
 let banque: Banque | null = null
 
 /** Contexte de décodage (hors ligne : utilisable sans geste de l'utilisateur). */
@@ -76,6 +78,7 @@ async function chargerNotes(table: Record<string, string>) {
 /** Lance (une seule fois) le chargement de toute la banque ; null si un son n'a pas pu être chargé. */
 export function chargerBanque(): Promise<Banque | null> {
   promesse ??= (async () => {
+    suiviBanque.etat = 'chargement'
     try {
       const kit = async (k: Record<VoixBatterie, string[]> & { ouvert?: string[] }): Promise<Kit> => ({
         kick: await Promise.all(k.kick.map(charger)),
@@ -98,10 +101,13 @@ export function chargerBanque(): Promise<Banque | null> {
         chargerNotes(liste.trompetteTenue),
         chargerNotes(liste.basseSynthe),
       ])
+      suiviBanque.etat = 'pret'
       banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue, basseSynthe }
       return banque
     } catch (e) {
       console.warn('Sons enregistrés indisponibles, sons de synthèse utilisés.', e)
+      suiviBanque.etat = 'echec'
+      suiviBanque.erreur = String(e)
       return null
     }
   })()

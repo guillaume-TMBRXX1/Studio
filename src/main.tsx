@@ -7,7 +7,9 @@ import './ui/styles.css'
 import { App } from './ui/App'
 import { brancherClics } from './ui/clic'
 import { chargerMoteur } from './audio/etat'
+import { brancherJournal } from './ui/journal'
 
+if (new URLSearchParams(location.search).has('diag')) brancherJournal()
 brancherClics()
 
 createRoot(document.getElementById('root')!).render(
