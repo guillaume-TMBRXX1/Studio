@@ -2,7 +2,7 @@
   "legende": {
     "tempo": "battements par minute",
     "swing": "0 = droit ; 0,5 = balancé (les doubles-croches paires sont retardées) ; swingCroches : le swing porte sur les croches (shuffle du blues, en triolets)",
-    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / sature (forte distorsion, blues-rock) / acoustique (cordes métal, blues roots) / tremolo (trémolo d'ampli, nu-blues) / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
+    "sons": "son par défaut de chaque instrument (une boucle peut le changer). batterie : naturel (kit acoustique) / poussiere (kit boom bap) / feutre (kit lo-fi) / trap (kit rap) / house (TR-909) ; basse : mediator (basse électrique) / ronde (contrebasse) / 808 (basse 808, glissée) / synthe (basse synthé) ; guitare : clair / crunch / sature (forte distorsion, blues-rock) / acoustique (cordes métal, blues roots) / tremolo (trémolo d'ampli, nu-blues) / brillant (guitare claire moderne, modern blues) / muet (cordes étouffées) / funk (Stratocaster claire) / cuivres (trompette) ; piano : piano / rhodes / clavinet / orgue / synthe",
     "couleur": "couleur du mixage : filtre (Hz, coupe les aigus), vinyle (craquements, 0 à 1), bande (léger pleurage de cassette, 0 à 1)",
     "materiel": "instrument tenu sur scène quand il change selon le style. batterie : kit / platines / pads ; basse : basse / boite-808 (boîte à rythmes) ; chant : micro / micro-vintage / micro-main (les boucles d'harmonica donnent l'harmonica). Le clavier suit le son (piano, rhodes, clavinet, orgue, synthe) ; la guitare devient une trompette avec le son « cuivres »."
   },
@@ -42,7 +42,8 @@
         "blues-chicago",
         "blues-rock",
         "blues-roots",
-        "blues-nu"
+        "blues-nu",
+        "blues-moderne"
       ]
     },
     {
@@ -820,6 +821,73 @@
         "nuance": 0.8,
         "retardCaisse": 0.014,
         "fantomes": 0.15
+      }
+    },
+    {
+      "id": "blues-moderne",
+      "style": "blues",
+      "nom": "Modern blues",
+      "description": "Guitare claire, soul et groove moderne",
+      "tempo": 96,
+      "swing": 0.15,
+      "grille": [
+        {
+          "nom": "A9",
+          "fondamentale": "A1",
+          "notes": [
+            "G3",
+            "B3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "D9",
+          "fondamentale": "D2",
+          "notes": [
+            "F#3",
+            "A3",
+            "C4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "F#m7",
+          "fondamentale": "F#1",
+          "notes": [
+            "E3",
+            "A3",
+            "C#4",
+            "E4"
+          ]
+        },
+        {
+          "nom": "E9",
+          "fondamentale": "E1",
+          "notes": [
+            "G#3",
+            "B3",
+            "D4",
+            "F#4"
+          ]
+        }
+      ],
+      "sons": {
+        "batterie": "naturel",
+        "basse": "mediator",
+        "guitare": "brillant",
+        "piano": "rhodes"
+      },
+      "couleur": {
+        "filtre": 18000,
+        "vinyle": 0,
+        "bande": 0
+      },
+      "toucher": {
+        "flou": 0.9,
+        "nuance": 1.1,
+        "retardCaisse": 0.01,
+        "fantomes": 0.35
       }
     }
   ]

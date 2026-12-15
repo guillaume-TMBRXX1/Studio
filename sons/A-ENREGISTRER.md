@@ -56,7 +56,7 @@ Le jeu humain (forces et placements variés) est d'autant plus crédible qu'il y
 | Blues-rock (fait) | **guitare saturée** enregistrée à travers un ampli (accords de puissance à 2 notes et notes isolées, avec et sans étouffé de la paume), aujourd'hui simulée par une distorsion sur la guitare claire |
 | Roots (fait) | **guitare acoustique** (accords grattés, notes isolées) et **guitare slide** (glissés au bottleneck d'1 à 3 demi-tons) : aujourd'hui imitées à partir de la guitare électrique claire. La contrebasse est déjà enregistrée |
 | Nu-blues (fait) | les kits actuels suffisent (boom bap, 808) ; une guitare enregistrée **à travers un ampli à trémolo** (notes isolées et accords tenus) et des **phrases de chant blues a cappella** (à échantillonner, comme les vieux disques) le rendraient plus vrai |
-| Modern blues (à venir) | guitare claire très propre, piano électrique, chœurs |
+| Modern blues (fait) | une **guitare claire enregistrée note par note avec sustain** (type Stratocaster, 2–3 s par note : les prises « funk » actuelles ne durent que 0,4 s), le **Rhodes** (voir plus haut) et des **chœurs** |
 
 ## Après chaque ajout
 
