@@ -21,7 +21,8 @@ boucle par boucle dans `sons/niveaux-mesures.json`).
 | house-club | -22.5 (3.4) | -24.3 (4.6) | -24.4 (7.6) | -23.2 (3.8) | -15.7 (13.3) |
 | blues-chicago | -23.2 (4.7) | -14.2 (4.4) | -20.8 (6.1) | -24.3 (4.8) | -12.5 (4.3) |
 | blues-rock | -22.1 (6.1) | -13.6 (5.9) | -18.6 (8.0) | -23.3 (7.2) | -13.1 (4.8) |
-| blues-roots | -21.6 (6.5) | -14.1 (2.5) | -19.8 (3.8) | -23.5 (4.1) | -14.1 (5.4) |
+| blues-roots | -21.6 (6.5) | -14.1 (2.5) | -19.8 (4.4) | -23.5 (4.1) | -14.1 (5.4) |
+| blues-nu | -22.7 (2.8) | -9.4 (4.6) | -26.5 (7.8) | -23.3 (4.9) | -15.4 (5.9) |
 
 ## Après correction
 
@@ -39,6 +40,7 @@ Cible : **-20 LUFS** pour chaque boucle, quel que soit l'instrument ou le style.
 | blues-chicago | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 | blues-rock | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 | blues-roots | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
+| blues-nu | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) | -20.0 (0.0) |
 
-- Plus grand écart à la cible : 0.00 dB (ro-cha-04, « Harmonica qui pleure »).
-- Gains appliqués : de −12.1 à +9.7 dB.
+- Plus grand écart à la cible : 0.00 dB (ro-cha-05, « Train du soir »).
+- Gains appliqués : de −12.1 à +9.9 dB.

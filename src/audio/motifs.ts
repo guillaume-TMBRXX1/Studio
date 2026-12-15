@@ -17,7 +17,7 @@ export interface Evenement {
   notes: string[]
   velocite: number
   /**
-   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) /
+   * Variante de son : batterie naturel / poussiere / feutre / trap / house ; basse mediator / ronde / 808 / synthe ; guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) / tremolo (nu-blues) /
    * muet / funk / cuivres ; claviers piano / rhodes / clavinet / orgue / synthe ; chant : la syllabe, ou le nom de l'ad-lib (« ayy »).
    * Batterie, voix « scratch » : platines.
    */
