@@ -1,6 +1,8 @@
 // Moteur audio : 5 pistes calées sur une horloge commune (Tone.Transport, 100 BPM, 4/4).
 // Les changements de boucle démarrent au début de la mesure suivante (quantification).
 import * as Tone from 'tone'
+// En premier : crée le contexte audio avant tout nœud.
+import './contexte'
 import { INSTRUMENTS, MESURES, boucle, type Boucle, type Instrument } from './catalogue'
 import { fantomesPossibles, humaniser } from './humain'
 import { ambiance, ambianceCourante, subdivisionSwing, surAmbiance, type Ambiance } from './styles'

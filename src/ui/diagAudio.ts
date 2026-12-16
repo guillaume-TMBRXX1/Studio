@@ -5,6 +5,7 @@ import { moteurCharge } from '../audio/etat'
 import { suiviBanque } from '../audio/echantillons'
 import { renduLogiciel } from '../scene/rendu'
 import { erreurs } from './journal'
+import { LATENCE } from '../audio/contexte'
 
 let mesure: Tone.Meter | null = null
 let crete = -Infinity
@@ -20,6 +21,13 @@ function niveauSortie(): string {
   crete = Math.max(crete, db)
   const f = (v: number) => (Number.isFinite(v) ? `${v.toFixed(0)} dB` : Number.isNaN(v) ? 'NaN (signal invalide)' : 'silence')
   return `${f(db)} (max ${f(crete)})`
+}
+
+/** Images audio que le navigateur n'a pas pu fournir à temps (Chrome et Edge récents seulement). */
+function trous(brut: AudioContext): string {
+  const stats = (brut as AudioContext & { playoutStats?: { fallbackFramesEvents: number; fallbackFramesDuration: number } }).playoutStats
+  if (!stats) return 'non mesuré par ce navigateur'
+  return `${stats.fallbackFramesEvents} (${stats.fallbackFramesDuration.toFixed(0)} ms en tout)`
 }
 
 function nomCarteGraphique(): string {
@@ -38,7 +46,8 @@ export function releve(): [string, string][] {
   return [
     ['Navigateur', ua],
     ['Son', `${brut.state} · ${brut.sampleRate} Hz · ${brut.destination.maxChannelCount} canaux`],
-    ['Latence', `base ${((brut.baseLatency ?? 0) * 1000).toFixed(0)} ms · sortie ${((brut.outputLatency ?? 0) * 1000).toFixed(0)} ms · avance ${(ctx.lookAhead * 1000).toFixed(0)} ms`],
+    ['Latence', `${LATENCE} · base ${((brut.baseLatency ?? 0) * 1000).toFixed(0)} ms · sortie ${((brut.outputLatency ?? 0) * 1000).toFixed(0)} ms · avance ${(ctx.lookAhead * 1000).toFixed(0)} ms`],
+    ['Trous audio', trous(brut)],
     ['Horloge', `${brut.currentTime.toFixed(1)} s`],
     ['Transport', `${t.state} · ${t.position.toString()}`],
     ['Sortie musique', niveauSortie()],
