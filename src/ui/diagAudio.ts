@@ -46,7 +46,7 @@ export function releve(): [string, string][] {
   return [
     ['Navigateur', ua],
     ['Son', `${brut.state} · ${brut.sampleRate} Hz · ${brut.destination.maxChannelCount} canaux`],
-    ['Latence', `${LATENCE} · base ${((brut.baseLatency ?? 0) * 1000).toFixed(0)} ms · sortie ${((brut.outputLatency ?? 0) * 1000).toFixed(0)} ms · avance ${(ctx.lookAhead * 1000).toFixed(0)} ms`],
+    ['Latence', `${typeof LATENCE === "number" ? `${LATENCE * 1000} ms demandés` : LATENCE} · base ${((brut.baseLatency ?? 0) * 1000).toFixed(0)} ms · sortie ${((brut.outputLatency ?? 0) * 1000).toFixed(0)} ms · avance ${(ctx.lookAhead * 1000).toFixed(0)} ms`],
     ['Trous audio', trous(brut)],
     ['Horloge', `${brut.currentTime.toFixed(1)} s`],
     ['Transport', `${t.state} · ${t.position.toString()}`],
