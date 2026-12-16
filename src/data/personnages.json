@@ -1,8 +1,8 @@
 {
   "_lisezMoi": "Personnalité de mouvement de chaque musicien. rebond, balancement, hochement : amplitudes (1 = normal). demiTemps : il marque un temps sur deux (plus posé). retardTete : retard de la tête sur le temps (en fraction de temps), pour un mouvement souple. figures : gestes de scène tirés au sort toutes les deux mesures, avec leur poids (« base » = jeu normal). figuresMateriel : figures propres à un instrument de style (platines, pad de samples, boîte à rythmes 808, micro à la main, trompette), à la place des figures habituelles.",
   "guitare": {
-    "robot": "Nébule",
-    "caractere": "Fougueuse : elle saute, lève le manche, secoue la tête",
+    "robot": "Rico",
+    "caractere": "Fougueux : il saute, lève le manche, secoue la tête",
     "rebond": 1.2,
     "balancement": 1,
     "hochement": 1.1,
@@ -25,7 +25,7 @@
     }
   },
   "basse": {
-    "robot": "Brutus",
+    "robot": "Bruno",
     "caractere": "Massif et cool : groove lourd, regard complice vers le batteur",
     "rebond": 0.8,
     "balancement": 1.5,
@@ -48,7 +48,7 @@
     }
   },
   "piano": {
-    "robot": "Pixel",
+    "robot": "Teddy",
     "caractere": "Appliqué et précis : penché sur les touches, petites envolées de la main",
     "rebond": 0.55,
     "balancement": 0.6,
@@ -63,7 +63,7 @@
     }
   },
   "batterie": {
-    "robot": "Pogo",
+    "robot": "Tito",
     "caractere": "Joyeux et généreux : grands coups de cymbale, roulements, tête qui suit tout ; aux platines, il scratche et écoute au casque ; au pad de samples, il tape les pads du bout des doigts",
     "rebond": 1.15,
     "balancement": 0.8,
@@ -92,8 +92,8 @@
     }
   },
   "chant": {
-    "robot": "Mellow",
-    "caractere": "Élégant : balancement souple, prend le micro, tend le bras vers le public",
+    "robot": "Nola",
+    "caractere": "Élégante : balancement souple, prend le micro, tend le bras vers le public",
     "rebond": 0.7,
     "balancement": 1.4,
     "hochement": 0.6,

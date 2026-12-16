@@ -84,7 +84,7 @@ try {
   verifier(await page.getByRole('heading', { name: /Ton morceau/ }).isVisible(), 'panneau « Ton morceau » avec la frise')
   verifier(!(await page.getByRole('button', { name: /^Batterie/ }).isVisible()), 'la rangée d\'instruments est masquée pendant le morceau')
   const plan = await page.evaluate(() => window.__studio.useAudio.getState().morceau)
-  const robot = { batterie: 'pogo', basse: 'brutus', guitare: 'nebule', piano: 'pixel', chant: 'mellow' }
+  const robot = { batterie: 'tito', basse: 'bruno', guitare: 'rico', piano: 'teddy', chant: 'nola' }
   // Relevés au début de chaque bloc (en mesures, + 1/4 de mesure pour laisser sortir les partants) :
   // qui joue, qui est sur scène. Les entrants du bloc suivant arrivent plus tard (6 pas d'avance).
   const instants = [0, 2, 4, 8, 12, 14, 16, 20, 22, 24]

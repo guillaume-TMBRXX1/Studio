@@ -385,3 +385,21 @@ naturellement, sans épaules avancées ni coude forcé (qui déformaient les man
 la guitare).
 *À faire* : yeux animés sur l'écran du modèle (clignements, expressions), doigts, sangle de guitare, puis les
 quatre autres robots et les instruments au fur et à mesure.
+
+### Nouvelle identité : figurines et studio clair
+Les robots laissent la place à six figurines aux formes lisses (lunettes noires, style « vinyl toy »), plus
+simples à modéliser dans Tripo. Nouveaux noms :
+  - **Rico** (ex-Nébule) — guitare — moustache, chemise rouille.
+  - **Bruno** (ex-Brutus) — basse — barbe, bonnet noir.
+  - **Teddy** (ex-Pixel) — claviers — chemise blanche, cravate.
+  - **Tito** (ex-Pogo) — batterie — chemise verte.
+  - **Nola** (ex-Mellow) — chant — afro, robe beige, créoles dorées.
+  - **Sonny** (nouveau) — trompette — cheveux gris, débardeur. Il ne monte sur scène que lorsque la piste de
+    guitare joue une boucle de cuivres : il prend alors la place de Rico, qui sort (et inversement).
+
+*Réalisé* : renommage partout (noms affichés et identifiants), Sonny ajouté (robot en code provisoire, doré),
+studio clair d'après l'affiche : fond et sol beiges, scène ronde, deux gradins en arc et un mur courbe au fond,
+tubes lumineux verticaux dont la couleur reste au choix. Le reflet du sol est coupé (fantômes sur le sol clair).
+Rico garde provisoirement l'ancien modèle importé `nebule.glb`.
+*À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
+un par un ; amplis sur scène.

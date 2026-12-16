@@ -1,16 +1,24 @@
 // Lecture typée de la configuration de la scène (src/data/scene.json).
 import donnees from '../data/scene.json'
 import type { Instrument } from '../audio/catalogue'
+import type { Materiel } from '../director/materiel'
 
 export type V3 = [number, number, number]
-export type IdRobot = 'nebule' | 'brutus' | 'pixel' | 'pogo' | 'mellow'
+export type IdRobot = 'rico' | 'bruno' | 'teddy' | 'tito' | 'nola' | 'sonny'
 export type NeonId = keyof typeof donnees.neons
 
-export const NUIT = donnees.nuit
+export const FOND = donnees.fond
 export const NEONS = donnees.neons as Record<NeonId, { nom: string; hex: string }>
 export const NEON_DEFAUT = donnees.neonDefaut as NeonId
 export const PLACES = donnees.places as Record<IdRobot, { p: V3; ry: number }>
 export const ROBOT_PAR_INSTRUMENT = donnees.robotParInstrument as Record<Instrument, IdRobot>
+/**
+ * Musicien qui joue une piste : celui de l'instrument, sauf la trompette (piste de guitare sur une boucle
+ * de cuivres) que joue Sonny. Il prend alors la place de Rico, qui sort de scène.
+ */
+export function idMusicien(instrument: Instrument, materiel?: Materiel | null): IdRobot {
+  return instrument === 'guitare' && materiel === 'trompette' ? 'sonny' : ROBOT_PAR_INSTRUMENT[instrument]
+}
 export const CAMERA = donnees.camera as {
   cible: V3
   direction: V3

@@ -1,4 +1,4 @@
-// Les cinq robots musiciens (d'après la planche) : un même « squelette » de robot,
+// Les six robots musiciens (Sonny, le trompettiste, ne monte sur scène que pour la trompette) : un même « squelette » de robot,
 // décliné par palette, gabarit, forme de tête, tenue, yeux, antenne et instrument.
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
@@ -48,7 +48,7 @@ const SEMELLE = '#F2EAE0'
 
 export const ROBOTS: DefRobot[] = [
   {
-    id: 'nebule', numero: '01', nom: 'Nébule', role: 'Guitare',
+    id: 'rico', numero: '01', nom: 'Rico', role: 'Guitare',
     c: {
       neon: '#FF6A3D', neonClair: '#FF9A70', coque: '#E7D6CB', creme: '#E7D6CB', brun: '#3B2A25', noir: '#111111',
       veste: '#BE5230', vesteSombre: '#7E3320', capuche: '#BE5230', pantalon: '#3B2A25',
@@ -62,7 +62,7 @@ export const ROBOTS: DefRobot[] = [
     },
   },
   {
-    id: 'brutus', numero: '02', nom: 'Brutus', role: 'Basse',
+    id: 'bruno', numero: '02', nom: 'Bruno', role: 'Basse',
     c: {
       neon: '#FFC300', neonClair: '#FFD54D', coque: '#D7C7AB', creme: '#D7C7AB', brun: '#424242', noir: '#0E0E0E',
       veste: '#C99A1C', vesteSombre: '#2B2B2B', capuche: '#C99A1C', pantalon: '#2E2E2E', manche: '#2B2B2B',
@@ -76,7 +76,7 @@ export const ROBOTS: DefRobot[] = [
     },
   },
   {
-    id: 'pixel', numero: '03', nom: 'Pixel', role: 'Claviers',
+    id: 'teddy', numero: '03', nom: 'Teddy', role: 'Claviers',
     c: {
       neon: '#B245FF', neonClair: '#CD85FF', coque: '#F2E6FF', creme: '#E9DDF5', brun: '#3A2756', noir: '#0E0B14',
       veste: '#3A2756', vesteSombre: '#241836', capuche: '#CDBEE0', pantalon: '#3A2756', pantalonRaye: '#D9CCEA',
@@ -90,7 +90,7 @@ export const ROBOTS: DefRobot[] = [
     },
   },
   {
-    id: 'pogo', numero: '04', nom: 'Pogo', role: 'Batterie',
+    id: 'tito', numero: '04', nom: 'Tito', role: 'Batterie',
     c: {
       neon: '#FF8A00', neonClair: '#FFB040', coque: '#E6D1BB', creme: '#E6D1BB', brun: '#43312A', noir: '#0D0D0D',
       veste: '#9A6A44', vesteSombre: '#5A3B28', capuche: '#9A6A44', pantalon: '#43312A',
@@ -104,7 +104,7 @@ export const ROBOTS: DefRobot[] = [
     },
   },
   {
-    id: 'mellow', numero: '05', nom: 'Mellow', role: 'Chant',
+    id: 'nola', numero: '05', nom: 'Nola', role: 'Chant',
     c: {
       neon: '#00D1C1', neonClair: '#5CEBDF', coque: '#EBE1D5', creme: '#EBE1D5', brun: '#2E3A3A', noir: '#0B0F0F',
       veste: '#E2D5C4', vesteSombre: '#2E3A3A', capuche: '#E2D5C4', pantalon: '#2E3A3A',
@@ -115,6 +115,20 @@ export const ROBOTS: DefRobot[] = [
       forme: 'Le plus grand et le plus fin, tête plus arrondie',
       tenue: 'Long manteau crème, revers sombres, boutons turquoise',
       details: 'Yeux en chevrons, casque turquoise, micro sur pied',
+    },
+  },
+  {
+    id: 'sonny', numero: '06', nom: 'Sonny', role: 'Trompette',
+    c: {
+      neon: '#E8A33C', neonClair: '#F5C46E', coque: '#E9DCCB', creme: '#E9DCCB', brun: '#4A3A2E', noir: '#0F0D0B',
+      veste: '#E6D6BC', vesteSombre: '#4A3A2E', capuche: '#E6D6BC', pantalon: '#1E1C1B',
+    },
+    instrument: 'guitare', tenue: 'gilet', yeux: { repos: 'lunettes', joue: 'lunettes' },
+    tete: [0.76, 0.54, 0.58, 0.42], gabarit: [1.02, 0.98, 1.02], antenne: { x: -0.2, angle: 0.25, long: 0.7 },
+    notes: {
+      forme: 'Le doyen du groupe, trapu, tête ronde',
+      tenue: 'Débardeur crème, pantalon noir',
+      details: 'Lunettes noires, trompette dorée ; il remplace Rico sur les boucles de cuivres',
     },
   },
 ]
@@ -820,7 +834,7 @@ function Sangle({ t }: { t: Tenu }) {
 const CLAVIER = MESURES_CLAVIER
 
 /**
- * Clavier de Pixel, selon le son joué : piano de scène (pied en X), piano électrique façon Rhodes
+ * Clavier de Teddy, selon le son joué : piano de scène (pied en X), piano électrique façon Rhodes
  * (caisse noire, couvercle métal, pieds droits) ou clavinet (caisse en bois, interrupteurs colorés).
  * Les touches restent au même endroit : les gestes sont les mêmes.
  */
@@ -957,7 +971,7 @@ const NOIR_SYNTHE = '#1D1B24'
 const POTARDS = [-0.3, -0.25, -0.2, -0.15, -0.1, 0.12, 0.17, 0.22, 0.27, 0.32]
 
 /**
- * Synthé de Pixel (house) : panneau de potentiomètres incliné vers le public, petit écran, barres lumineuses,
+ * Synthé de Teddy (house) : panneau de potentiomètres incliné vers le public, petit écran, barres lumineuses,
  * et sur un module à gauche du musicien le gros bouton du filtre (animé : `refs.molette`), avec deux molettes.
  * Repère : celui du clavier (tourné d'un demi-tour, touches côté musicien, x inversé).
  */
@@ -1038,7 +1052,7 @@ const BOIS_ORGUE = '#5A3520'
 const TIRETTES = ['#7A4A2A', '#7A4A2A', '#F2EAE0', '#F2EAE0', '#1E1A18', '#F2EAE0', '#1E1A18', '#1E1A18', '#F2EAE0']
 
 /**
- * Orgue de Pixel (soul) : meuble en bois jusqu'au sol, second clavier en gradin, rangée de tirettes, et
+ * Orgue de Teddy (soul) : meuble en bois jusqu'au sol, second clavier en gradin, rangée de tirettes, et
  * à côté le haut-parleur tournant, dont les deux pavillons tournent sur le dessus pendant le jeu.
  * Repère : celui du clavier (tourné d'un demi-tour, touches côté musicien).
  */
@@ -1119,7 +1133,7 @@ function MeubleOrgue({ refs }: { refs?: RefsRobot }) {
 const LAITON = '#E3B04B'
 
 /**
- * Trompette de Nébule (soul), tenue par la main droite : axe +z de la main, de l'embouchure (derrière la
+ * Trompette de Rico (soul), tenue par la main droite : axe +z de la main, de l'embouchure (derrière la
  * main, à LONG_TROMPETTE) au pavillon (devant). Pistons sous les doigts, sur le dessus.
  */
 function Trompette() {
@@ -1173,7 +1187,7 @@ function Trompette() {
 }
 
 /**
- * Platines de Pogo (boom bap) : deux platines sur une table, table de mixage au milieu.
+ * Platines de Tito (boom bap) : deux platines sur une table, table de mixage au milieu.
  * Les disques sont hors fusion : ils tournent, et le droit va et vient sous la main (scratch).
  */
 function Platines({ refs }: { refs?: RefsRobot }) {
@@ -1266,7 +1280,7 @@ function Platines({ refs }: { refs?: RefsRobot }) {
   )
 }
 
-/** Pad de samples de Pogo (lo-fi) : 16 pads lumineux sur un pied, petit écran côté public. */
+/** Pad de samples de Tito (lo-fi) : 16 pads lumineux sur un pied, petit écran côté public. */
 function Pads({ refs }: { refs?: RefsRobot }) {
   const c = usePal()
   const { dessus, z } = PADS
@@ -1323,7 +1337,7 @@ function Pads({ refs }: { refs?: RefsRobot }) {
 const COULEURS_PAS = ['#FF4A3D', '#FF9A2E', '#FFD84A', '#F4EEDC']
 
 /**
- * Boîte à rythmes de Brutus (rap, basse 808) : un long boîtier sur pied, 16 touches de pas lumineuses
+ * Boîte à rythmes de Bruno (rap, basse 808) : un long boîtier sur pied, 16 touches de pas lumineuses
  * côté musicien, une rangée de potentiomètres et la grosse molette de hauteur côté public.
  */
 function Boite808({ refs }: { refs?: RefsRobot }) {
@@ -1644,7 +1658,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: 
   const trompette = inst === 'guitare' && materiel === 'trompette'
   const eD = VV(EPAULE_D)
   const eG = VV(EPAULE_G)
-  // La basse n'est pas portée quand Brutus joue sur la boîte à rythmes 808.
+  // La basse n'est pas portée quand Bruno joue sur la boîte à rythmes 808.
   const porte = inst === 'guitare' && !trompette ? T_GUITARE : inst === 'basse' && materiel !== 'boite-808' ? T_BASSE : null
   // Pose de départ des bras (le metteur en scène la remplace à chaque image quand le robot est animé).
   const depart = useMemo(() => {

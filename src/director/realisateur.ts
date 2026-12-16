@@ -131,7 +131,7 @@ export function priseA(t: Tournage, mesures: number): { prise: Prise; index: num
   return { prise, index, progression: Math.max(0, Math.min(1, (m - prise.debut) / (prise.fin - prise.debut))) }
 }
 
-/** Nom lisible d'une prise (« Gros plan · Mellow »…), pour l'interface. */
+/** Nom lisible d'une prise (« Gros plan · Nola »…), pour l'interface. */
 export const NOMS_PLANS: Record<TypePlan, string> = Object.fromEntries(
   Object.entries(donnees.types).filter(([k]) => k !== 'final').map(([k, v]) => [k, v.nom]),
 ) as Record<TypePlan, string>

@@ -307,7 +307,7 @@ try {
   })
   verifier(nu.tempo === '92 BPM, swing 0.3 16n', `nu-blues : groove hip-hop, swing sur les doubles-croches (${nu.tempo})`)
   verifier(nu.sons === 'tremolo 808 poussiere rhodes', `guitare en trémolo, basse 808, batterie boom bap, piano électrique (${nu.sons})`)
-  verifier(nu.materiels === 'pads boite-808', `Pogo au pad de samples, Brutus à la boîte à rythmes 808 (${nu.materiels})`)
+  verifier(nu.materiels === 'pads boite-808', `Tito au pad de samples, Bruno à la boîte à rythmes 808 (${nu.materiels})`)
   verifier(nu.tremolo > 0.25 && nu.tremolo > nu.clair * 3, `le trémolo fait onduler le volume (${nu.tremolo}, guitare claire ${nu.clair})`)
   console.log('Modern blues : guitare claire moderne, grille soul')
   const moderne = await page.evaluate(async () => {

@@ -15,7 +15,7 @@ export interface Melodie {
 }
 
 export const CROCHES = 8
-/** Notes proposées, de la plus aiguë à la plus grave : la gamme de la mineur, dans la voix de Mellow. */
+/** Notes proposées, de la plus aiguë à la plus grave : la gamme de la mineur, dans la voix de Nola. */
 export const NOTES = ['E5', 'D5', 'C5', 'B4', 'A4', 'G4', 'F4', 'E4', 'D4', 'C4']
 
 /** Grille d'accords de l'ambiance choisie. */

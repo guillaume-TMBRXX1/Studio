@@ -39,9 +39,9 @@ for (const c of cas) {
   if (c.nom === 'telephone') {
     // Changement de néon et sortie d'un robot : la scène doit suivre sans erreur.
     await page.getByRole('radio', { name: 'Néons bleu' }).click()
-    await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()
+    await page.getByRole('button', { name: 'Faire sortir Nola' }).click()
     await attendre(2500)
-    await page.screenshot({ path: `scripts/captures/studio-${c.nom}-bleu-sans-mellow.png` })
+    await page.screenshot({ path: `scripts/captures/studio-${c.nom}-bleu-sans-nola.png` })
   }
   await ctx.close()
 }

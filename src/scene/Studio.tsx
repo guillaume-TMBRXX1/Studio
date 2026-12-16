@@ -1,10 +1,10 @@
-// Studio de nuit : canvas 3D, fond infini sombre, sol légèrement réfléchissant, lumières douces.
+// Studio clair : canvas 3D, fond infini beige, sol légèrement réfléchissant, lumières douces.
 // La qualité s'adapte à l'appareil (voir qualite.ts).
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, MeshReflectorMaterial, PerformanceMonitor } from '@react-three/drei'
-import { CAMERA, NUIT } from './config'
+import { CAMERA, FOND } from './config'
 import { QUALITES, type NiveauQualite } from './qualite'
 import { CameraRealisee, type Cadre } from './CameraRealisee'
 import { brancherScene } from '../export/scene'
@@ -17,13 +17,13 @@ function Sol({ reflet }: { reflet: boolean }) {
       <planeGeometry args={[400, 400]} />
       {reflet ? (
         <MeshReflectorMaterial
-          color={NUIT}
+          color={FOND}
           roughness={1}
           metalness={0}
           blur={[700, 260]}
           resolution={1024}
           mixBlur={1.2}
-          mixStrength={0.6}
+          mixStrength={0.15}
           mixContrast={1}
           depthScale={1.4}
           minDepthThreshold={0.15}
@@ -32,7 +32,7 @@ function Sol({ reflet }: { reflet: boolean }) {
         />
       ) : (
         // Version légère : pas de vrai reflet, mais un sol satiné qui accroche la lumière des néons.
-        <meshStandardMaterial color={NUIT} roughness={0.75} metalness={0} />
+        <meshStandardMaterial color={FOND} roughness={0.75} metalness={0} />
       )}
     </mesh>
   )
@@ -169,12 +169,12 @@ export function Studio({ qualite, surRalentissement, cleOmbres = '', marges = { 
     >
       {!figee && <PerformanceMonitor onDecline={surRalentissement} flipflops={2} />}
       <BrancheExport />
-      <color attach="background" args={[NUIT]} />
-      <fog attach="fog" args={[NUIT, 17, 48]} />
+      <color attach="background" args={[FOND]} />
+      <fog attach="fog" args={[FOND, 17, 48]} />
       {realisation ? <CameraRealisee {...realisation} /> : <CameraFixe marges={marges} />}
 
       {/* Lumière douce : ciel + lumière principale + débouchage frontal */}
-      <hemisphereLight args={['#ffffff', NUIT, 1.0]} />
+      <hemisphereLight args={['#ffffff', FOND, 1.0]} />
       <ambientLight intensity={0.45} />
       <directionalLight
         key={q.ombres}
