@@ -409,5 +409,7 @@ attendant la guitare crème.
 code, à la bouche sur les notes et baissée dans les silences.
 *Réalisé (Teddy)* : `public/models/robots/teddy.glb` (1,1 Mo), aux claviers dessinés en code ; la caisse du piano
 de scène passe du violet au noir, comme sur l'affiche.
+*Réalisé (Bruno)* : `public/models/robots/bruno.glb` (1,2 Mo). Il joue encore la basse jaune dessinée en code,
+en attendant la basse sunburst de Tripo (la main gauche tient le manche par-dessous, à revoir avec la vraie basse).
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
