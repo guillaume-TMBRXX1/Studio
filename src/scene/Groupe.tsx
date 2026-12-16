@@ -1,9 +1,10 @@
 // Le groupe : un musicien par instrument, à sa place du demi-cercle. Un musicien est sur scène
 // dès que sa piste a une boucle ; le metteur en scène (src/director/animateur.ts) l'anime à chaque image.
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
-import { MatieresRiches, Robot, ROBOTS, type RefsRobot } from '../characters/robots'
+import { MatieresRiches, Robot, ROBOTS, type DefRobot, type RefsRobot } from '../characters/robots'
+import { InstrumentModele, modeleDe, prechargerModeles, useHabillage, type FichiersModele, type Habillage } from '../characters/modeles'
 import { INSTRUMENTS, type Instrument } from '../audio/catalogue'
 import { useAudio } from '../audio/etat'
 import { sourceMusique } from '../director/source'
@@ -15,6 +16,20 @@ import { PLACES, ROBOT_PAR_INSTRUMENT, type IdRobot } from './config'
 import { halo } from './Decor'
 
 export const TOUS: IdRobot[] = ['pogo', 'brutus', 'nebule', 'pixel', 'mellow']
+
+prechargerModeles()
+
+/**
+ * Robot habillé de son modèle importé. Pendant le téléchargement, le robot en code est affiché à sa place
+ * (le Suspense de Musicien). `relais.habillage` est lu par Musicien pour recopier les gestes à chaque image.
+ */
+function RobotModele({ def, refs, materiel, fichiers, relais }: { def: DefRobot; refs: RefsRobot; materiel: Materiel; fichiers: FichiersModele; relais: { habillage: Habillage | null } }) {
+  const habillage = useHabillage(fichiers.corps)
+  relais.habillage = habillage
+  const corps = <primitive object={habillage.objet} scale={habillage.echelle} />
+  const porte = fichiers.porte ? <InstrumentModele url={fichiers.porte} /> : undefined
+  return <Robot def={def} pose="joue" refs={refs} materiel={materiel} habillage={{ corps, porte }} />
+}
 
 // L'horloge est lue une seule fois par image, puis partagée par les cinq musiciens.
 let horlogeImage: { image: number; h: Horloge } = { image: -1, h: lireHorloge() }
@@ -59,6 +74,8 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   const refs = useMemo<RefsRobot>(() => ({}), [])
   const extras = useMemo<ExtrasChant>(() => ({ anneaux: [], aura: null }), [])
   const animateur = useMemo(() => new Animateur(instrument), [instrument])
+  const fichiers = modeleDe(id)
+  const relais = useMemo<{ habillage: Habillage | null }>(() => ({ habillage: null }), [])
   const racine = useRef<THREE.Group>(null)
   const presentRef = useRef(present)
   presentRef.current = present
@@ -74,6 +91,8 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
     }
     if (!racine.current) return
     const reste = animateur.image(dt, ici, src.infoPiste(instrument), h, refs, racine.current, src.effetVoix, instrument === 'chant' ? extras : undefined)
+    // Modèle importé : il prend la pose que le metteur en scène vient de donner au robot en code.
+    if (fichiers && relais.habillage) relais.habillage.recopier(refs)
     suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure, materiel: animateur.materiel ?? undefined }
     if (animateur.materiel && animateur.materiel !== materiel) setMateriel(animateur.materiel)
     if (!reste) setMonte(false)
@@ -87,7 +106,13 @@ function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJo
   return (
     <group position={p} rotation={[0, ry, 0]}>
       <group ref={racine} scale={0.001}>
-        <Robot def={def} pose="joue" refs={refs} materiel={materiel} />
+        {fichiers ? (
+          <Suspense fallback={<Robot def={def} pose="joue" refs={refs} materiel={materiel} />}>
+            <RobotModele def={def} refs={refs} materiel={materiel} fichiers={fichiers} relais={relais} />
+          </Suspense>
+        ) : (
+          <Robot def={def} pose="joue" refs={refs} materiel={materiel} />
+        )}
         {instrument === 'chant' && <EffetsChant couleur={def.c.neon} hauteur={hauteurTete} extras={extras} />}
       </group>
       {/* Petit contre-jour à la couleur du robot */}

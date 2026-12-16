@@ -207,37 +207,43 @@ const T_BASSE = tenu(P_BASSE)
  * Bras articulé : trois pivots emboîtés (épaule, coude, main). Chaque segment est fusionné à part,
  * pour rester animable. La pose de départ vient de `depart` ; le metteur en scène la change ensuite.
  */
-function Bras({ epaule, depart, refs, children }: { epaule: THREE.Vector3; depart: Orientation; refs?: RefsBras; children?: ReactNode }) {
+function Bras({ epaule, depart, refs, cache = false, children }: { epaule: THREE.Vector3; depart: Orientation; refs?: RefsBras; cache?: boolean; children?: ReactNode }) {
   const c = usePal()
   const manche = c.manche ?? c.veste
   const finAvantBras = BRAS.bas - BRAS.poignet
   return (
     <group position={epaule} quaternion={depart.haut} ref={(o) => void (refs && (refs.haut = o))}>
-      <Fusion>
-        <mesh castShadow>
-          <sphereGeometry args={[0.105, 24, 18]} />
-          <Toile color={manche} />
-        </mesh>
-        <Segment a={V(0, 0, 0)} b={V(0, -BRAS.haut, 0)} r={0.088}>
-          <Toile color={manche} />
-        </Segment>
-      </Fusion>
-      <group position={[0, -BRAS.haut, 0]} quaternion={depart.bas} ref={(o) => void (refs && (refs.bas = o))}>
+      {!cache && (
         <Fusion>
-          <Segment a={V(0, 0, 0)} b={V(0, -finAvantBras, 0)} r={0.082}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.105, 24, 18]} />
+            <Toile color={manche} />
+          </mesh>
+          <Segment a={V(0, 0, 0)} b={V(0, -BRAS.haut, 0)} r={0.088}>
             <Toile color={manche} />
           </Segment>
-          <mesh position={[0, -finAvantBras, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.075, 0.026, 12, 28]} />
-            <Toile color={c.vesteSombre} />
-          </mesh>
         </Fusion>
+      )}
+      <group position={[0, -BRAS.haut, 0]} quaternion={depart.bas} ref={(o) => void (refs && (refs.bas = o))}>
+        {!cache && (
+          <Fusion>
+            <Segment a={V(0, 0, 0)} b={V(0, -finAvantBras, 0)} r={0.082}>
+              <Toile color={manche} />
+            </Segment>
+            <mesh position={[0, -finAvantBras, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.075, 0.026, 12, 28]} />
+              <Toile color={c.vesteSombre} />
+            </mesh>
+          </Fusion>
+        )}
         <group position={[0, -BRAS.bas, 0]} quaternion={depart.main} ref={(o) => void (refs && (refs.main = o))}>
           <Fusion>
-            <mesh scale={[1, 0.85, 1.05]} castShadow>
-              <sphereGeometry args={[0.078, 24, 18]} />
-              <Plastique color={c.creme} rugosite={0.7} />
-            </mesh>
+            {!cache && (
+              <mesh scale={[1, 0.85, 1.05]} castShadow>
+                <sphereGeometry args={[0.078, 24, 18]} />
+                <Plastique color={c.creme} rugosite={0.7} />
+              </mesh>
+            )}
             {children}
           </Fusion>
         </group>
@@ -325,6 +331,14 @@ function Yeux({ type, front, h }: { type: YeuxRobot; front: number; h: number })
  * Pièces animées d'un robot, remplies au montage. Le metteur en scène (src/director) les déplace
  * à chaque image sans repasser par React.
  */
+/** Modèle importé qui remplace le robot dessiné en code (src/characters/modeles.tsx). */
+export interface HabillageRobot {
+  /** Personnage (placé dans le groupe du corps). */
+  corps: ReactNode
+  /** Instrument porté qui remplace la guitare ou la basse dessinée en code. */
+  porte?: ReactNode
+}
+
 export interface RefsRobot {
   /** Tout le personnage sauf les instruments posés au sol : rebond, écrasement, balancement. */
   corps?: THREE.Group | null
@@ -1615,7 +1629,10 @@ function PiedMicro({ vintage = false }: { vintage?: boolean }) {
  * platines ou pad de samples pour le batteur, boîte à rythmes 808 pour le bassiste, Rhodes ou clavinet pour le
  * clavier, micro vintage ou micro à la main pour le chant.
  */
-export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot; materiel?: string }) {
+export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: { def: DefRobot; pose?: PoseRobot; yeux?: YeuxRobot; refs?: RefsRobot; materiel?: string; habillage?: HabillageRobot }) {
+  // Modèle importé : le corps, la tête et les bras dessinés en code ne sont plus affichés, mais leurs pivots
+  // restent (le metteur en scène les anime, et le modèle les recopie).
+  const cache = !!habillage
   const joue = pose === 'joue'
   const inst = def.instrument
   const posture = postureDe(INSTRUMENT_DU_ROBOT[inst], materiel)
@@ -1665,8 +1682,9 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
     <Ctx.Provider value={def.c}>
       <group scale={def.gabarit}>
         <group ref={(o) => pose3(o, 'corps')}>
+          {habillage?.corps}
           {/* Corps (jambes, ceinture, torse, cou) */}
-          <Fusion>
+          {!cache && <Fusion>
             <Jambe x={-0.13} pied={[-0.14 - ecart, joue ? 0.03 : 0]} />
             <Jambe x={0.13} pied={[0.14 + ecart, joue ? -0.02 : 0]} />
             <mesh position={[0, 0.63, 0]} scale={[1, 1, 0.8]} rotation={[Math.PI / 2, 0, 0]}>
@@ -1678,13 +1696,15 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
               <cylinderGeometry args={[0.07, 0.08, 0.08, 20]} />
               <Plastique color={def.c.brun} />
             </mesh>
-          </Fusion>
+          </Fusion>}
           {/* Tête : pivot au cou */}
           <group ref={(o) => pose3(o, 'tete')} position={[0, 1.14, 0]}>
             <group position={[0, 0.02 + hTete / 2, 0.01]} rotation={teteRot}>
-              <Fusion>
-                <Tete def={def} yeux={yeuxTete} refs={refs} />
-              </Fusion>
+              {!cache && (
+                <Fusion>
+                  <Tete def={def} yeux={yeuxTete} refs={refs} />
+                </Fusion>
+              )}
               {/* Harmonica sur son support, devant la bouche : il suit la tête. */}
               {joue && harmonica && (
                 <group position={[LEVRES[0], LEVRES[1] - 1.14 - 0.02 - hTete / 2, LEVRES[2] - 0.01]}>
@@ -1694,10 +1714,10 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
             </group>
           </group>
           {/* Bras articulés : épaule, coude, main */}
-          <Bras epaule={eD} depart={depart.d} refs={refs?.brasD}>
+          <Bras epaule={eD} depart={depart.d} refs={refs?.brasD} cache={cache}>
             {objetD}
           </Bras>
-          <Bras epaule={eG} depart={depart.g} refs={refs?.brasG}>
+          <Bras epaule={eG} depart={depart.g} refs={refs?.brasG} cache={cache}>
             {objetG}
           </Bras>
           {/* Guitare et basse sont portées : elles suivent le corps, et leur manche peut se lever */}
@@ -1705,14 +1725,18 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel }: { def: DefR
             <>
               <group ref={(o) => pose3(o, 'porte')} position={porte.position} rotation={[0, 0, porte.angle]}>
                 <group scale={porte.echelle}>
-                  <Fusion>
-                    <Cordes basse={inst === 'basse'} />
-                  </Fusion>
+                  {habillage?.porte ?? (
+                    <Fusion>
+                      <Cordes basse={inst === 'basse'} />
+                    </Fusion>
+                  )}
                 </group>
               </group>
-              <Fusion>
-                <Sangle t={porte} />
-              </Fusion>
+              {!cache && (
+                <Fusion>
+                  <Sangle t={porte} />
+                </Fusion>
+              )}
             </>
           )}
         </group>
