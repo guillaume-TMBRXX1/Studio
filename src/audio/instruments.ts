@@ -207,6 +207,72 @@ function clavinet(sortie: Tone.ToneAudioNode) {
   return { synth, noeuds: [synth, passeHaut, filtre] }
 }
 
+// ——— Réverbération « Freeverb » native ————————————————————————————————————————————————
+// Tone.Freeverb compte 8 filtres en peigne écrits en JavaScript (AudioWorklet), calculés en continu
+// sur le fil audio : avec quatre réverbérations, 32 petits programmes tournent sans arrêt. Sur un
+// ordinateur chargé (rendu 3D), ils prennent du retard et le son se coupe. L'effet étant linéaire, on
+// calcule ici une fois sa réponse impulsionnelle, avec exactement les mêmes filtres que Tone.js, puis
+// une convolution native du navigateur la rejoue : même son, presque aucun calcul en JavaScript.
+
+const PEIGNES = [1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116].map((n) => n / 44100)
+const PASSE_TOUT = [225, 556, 441, 341]
+const reponsesFreeverb = new Map<string, AudioBuffer>()
+
+/** Réponse impulsionnelle stéréo de Tone.Freeverb (son « mouillé » seul). */
+function reponseFreeverb(taille: number, amorti: number, frequence: number): AudioBuffer {
+  const cle = `${taille}:${amorti}:${frequence}`
+  const deja = reponsesFreeverb.get(cle)
+  if (deja) return deja
+  // 1,5 s : la queue est alors sous -120 dB.
+  const n = Math.round(frequence * 1.5)
+  const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
+  // Passe-bas à un pôle de Tone.OnePoleFilter, placé avant les peignes.
+  const a0 = 2 * Math.PI * amorti / frequence
+  for (let c = 0; c < 2; c++) {
+    const impulsion = new Float32Array(n)
+    let y = 0
+    for (let i = 0; i < n; i++) impulsion[i] = y = a0 * (i === 0 ? 1 : 0) + (1 - a0) * y
+    const sortie = new Float32Array(n)
+    // Quatre peignes par voie (les quatre premiers à gauche) : y[i] = x[i - d] + taille · y[i - d].
+    // La ligne à retard de Tone.js lit floor(retard) + 1 échantillons en arrière.
+    for (const retard of PEIGNES.slice(c * 4, c * 4 + 4)) {
+      const d = Math.floor(retard * frequence) + 1
+      const y = new Float32Array(n)
+      for (let i = d; i < n; i++) y[i] = impulsion[i - d] + taille * y[i - d]
+      for (let i = 0; i < n; i++) sortie[i] += y[i]
+    }
+    // Puis quatre passe-tout en série (biquad du navigateur, Q = 1).
+    let signal = sortie
+    for (const f of PASSE_TOUT) {
+      const w = (2 * Math.PI * f) / frequence
+      const alpha = Math.sin(w) / 2
+      const cos = Math.cos(w)
+      const [b0, b1, b2, a1, a2] = [1 - alpha, -2 * cos, 1 + alpha, -2 * cos, 1 - alpha].map((v) => v / (1 + alpha))
+      const y = new Float32Array(n)
+      let [x1, x2, y1, y2] = [0, 0, 0, 0]
+      for (let i = 0; i < n; i++) {
+        const x = signal[i]
+        y[i] = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        ;[x2, x1, y2, y1] = [x1, x, y1, y[i]]
+      }
+      signal = y
+    }
+    tampon.copyToChannel(signal, c)
+  }
+  reponsesFreeverb.set(cle, tampon)
+  return tampon
+}
+
+/** Équivalent natif de `new Tone.Freeverb({ roomSize, dampening, wet })`, branché sur `sortie`. */
+function freeverb(sortie: Tone.ToneAudioNode, o: { roomSize: number; dampening: number; wet: number }) {
+  const melange = new Tone.CrossFade(o.wet).connect(sortie)
+  // Réponse donnée après la création : Tone.Convolver la chargerait avant d'appliquer normalize (niveau faussé).
+  const salle = new Tone.Convolver({ normalize: false }).connect(melange.b)
+  salle.buffer = new Tone.ToneAudioBuffer(reponseFreeverb(o.roomSize, o.dampening, melange.context.sampleRate))
+  const entree = new Tone.Gain(1).fan(melange.a, salle)
+  return { entree, noeuds: [entree, salle, melange] as Tone.ToneAudioNode[] }
+}
+
 /** Durée d'un accord étouffé (guitare funk) : un « tchak » très court. */
 const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
 
@@ -215,8 +281,8 @@ const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
  * Accords courts (« stabs ») ou nappes tenues. Avec un balayage, le filtre s'ouvre au fil de la boucle.
  */
 function synthe(sortie: Tone.ToneAudioNode) {
-  const salle = new Tone.Freeverb({ roomSize: 0.7, dampening: 4000, wet: 0.22 }).connect(sortie)
-  const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.4 }).start().connect(salle)
+  const salle = freeverb(sortie, { roomSize: 0.7, dampening: 4000, wet: 0.22 })
+  const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.4 }).start().connect(salle.entree)
   const filtre = new Tone.Filter({ type: 'lowpass', frequency: FILTRE_SYNTHE, Q: 4, rolloff: -24 }).connect(chorus)
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: 'fatsawtooth', count: 3, spread: 24 } as Tone.OmniOscillatorOptions,
@@ -229,7 +295,7 @@ function synthe(sortie: Tone.ToneAudioNode) {
       filtre.frequency.setValueAtTime(ev.filtre === undefined ? FILTRE_SYNTHE : 350 * 2 ** (ev.filtre * 3.8), t)
       synth.triggerAttackRelease(ev.notes, d * 0.9, t, v)
     },
-    noeuds: [synth, filtre, chorus, salle],
+    noeuds: [synth, filtre, chorus, ...salle.noeuds],
   }
 }
 
@@ -244,7 +310,7 @@ function piano(): SynthPiste {
   const ep = rhodes(gainRhodes)
   const clav = clavinet(gainClavinet)
   const org = orgue(gainOrgue)
-  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.18 }).connect(sortie)
+  const reverb = freeverb(sortie, { roomSize: 0.6, dampening: 3000, wet: 0.18 })
   const synth = new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 3,
     modulationIndex: 1.6,
@@ -252,7 +318,7 @@ function piano(): SynthPiste {
     modulation: { type: 'sine' },
     envelope: { attack: 0.002, decay: 1.4, sustain: 0.12, release: 1.0 },
     modulationEnvelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.5 },
-  }).connect(reverb)
+  }).connect(reverb.entree)
   synth.maxPolyphony = 24
   return {
     sortie,
@@ -264,7 +330,7 @@ function piano(): SynthPiste {
       else if (ev.son === 'synthe') syn.jouer(ev, t, d, v)
       else parNote(ev, t, v, (n, tn, vn) => synth.triggerAttackRelease(n, d, tn, vn))
     },
-    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
+    liberer: () => [synth, ...reverb.noeuds, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -313,6 +379,9 @@ function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
   return tampon
 }
 
+/** Pas de quantification de l'effet robot : 5 bits (comme Tone.BitCrusher, bits = 5). */
+const PAS_ROBOT = 0.5 ** (5 - 1)
+
 /** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
@@ -321,9 +390,12 @@ function chant(): SynthPiste {
   const salle = new Tone.Convolver(new Tone.ToneAudioBuffer(reponseSalle(Tone.getContext().sampleRate))).connect(reverb.b)
   const entreeReverb = new Tone.Gain(1).fan(reverb.a, salle)
   const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(entreeReverb)
-  const robot = new Tone.BitCrusher({ bits: 5 }).connect(echo)
-  robot.wet.value = 0
-  const hauteur = new Tone.PitchShift({ pitch: 0, wet: 0 }).connect(robot)
+  // Robot : son réduit à 5 bits, comme Tone.BitCrusher, mais par une table native (WaveShaper) plutôt
+  // qu'un programme JavaScript qui tournerait en continu sur le fil audio.
+  const robot = new Tone.CrossFade(0).connect(echo)
+  const ecrase = new Tone.WaveShaper((x) => PAS_ROBOT * Math.floor(x / PAS_ROBOT + 0.5), 8192).connect(robot.b)
+  const entreeRobot = new Tone.Gain(1).fan(robot.a, ecrase)
+  const hauteur = new Tone.PitchShift({ pitch: 0, wet: 0 }).connect(entreeRobot)
   const formants = new Tone.Gain(1).connect(hauteur)
   // Trois filtres en parallèle imitent les formants de la voyelle « a ».
   const entree = new Tone.Gain(1)
@@ -399,11 +471,11 @@ function chant(): SynthPiste {
     effet(e) {
       hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
       hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)
-      robot.wet.rampTo(e === 'robot' ? 1 : 0, 0.05)
+      robot.fade.rampTo(e === 'robot' ? 1 : 0, 0.05)
       echo.wet.rampTo(e === 'echo' ? 0.45 : 0, 0.05)
       reverb.fade.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
     },
-    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, entreeReverb, salle, reverb, sortie].forEach((n) => n.dispose()),
+    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, entreeRobot, ecrase, robot, echo, entreeReverb, salle, reverb, sortie].forEach((n) => n.dispose()),
   }
 }
 
@@ -752,8 +824,8 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
   const gainFunk = new Tone.Gain(NIVEAU_FUNK).connect(chorus)
   const funk = echantillonneur(b.guitareFunk, 0.12).connect(gainFunk)
   // Son « cuivres » (soul) : vraie trompette, avec un peu de salle.
-  const salle = new Tone.Freeverb({ roomSize: 0.55, dampening: 3500, wet: 0.16 }).connect(sortie)
-  const gainTrompette = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle)
+  const salle = freeverb(sortie, { roomSize: 0.55, dampening: 3500, wet: 0.16 })
+  const gainTrompette = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle.entree)
   const coupee = echantillonneur(b.trompette, 0.08).connect(gainTrompette)
   const tenue = echantillonneur(b.trompetteTenue, 0.2).connect(gainTrompette)
   const cordes = Object.entries(b.guitare).map(([n, tampon]) => ({ hauteur: midi(n), prise: versTone(tampon) }))
@@ -786,14 +858,14 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
     },
     liberer: () => {
       for (const c of chaines.values()) [c.cordes, c.entree, ...c.noeuds].forEach((n) => n.dispose())
-      ;[clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose())
+      ;[clair, crunch, muet, funk, coupee, tenue, gainTrompette, ...salle.noeuds, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose())
     },
   }
 }
 
 function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPiste): Jeu {
-  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.14 }).connect(sortie)
-  const gain = new Tone.Gain(0.9).connect(reverb)
+  const reverb = freeverb(sortie, { roomSize: 0.6, dampening: 3000, wet: 0.14 })
+  const gain = new Tone.Gain(0.9).connect(reverb.entree)
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
     jouer: (ev, t, d) => {
@@ -801,7 +873,7 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
       if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
       else parNote(ev, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, d, tn, v))
     },
-    liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
+    liberer: () => [s, gain, ...reverb.noeuds].forEach((n) => n.dispose()),
   }
 }
 
