@@ -401,5 +401,9 @@ simples à modéliser dans Tripo. Nouveaux noms :
 studio clair d'après l'affiche : fond et sol beiges, scène ronde, deux gradins en arc et un mur courbe au fond,
 tubes lumineux verticaux dont la couleur reste au choix. Le reflet du sol est coupé (fantômes sur le sol clair).
 Rico garde provisoirement l'ancien modèle importé `nebule.glb`.
+*Réalisé (Rico)* : première figurine importée, `public/models/robots/rico.glb` (HD Tripo de 5 M triangles allégé à
+50 000 avec le relief du HD recuit dans une carte 4096, rig Mixamo de Tripo, textures 2048 / 1024 en WebP,
+meshopt : 1,2 Mo). Il remplace l'ancien robot Nébule importé ; il joue encore la guitare rouge de Nébule en
+attendant la guitare crème.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
