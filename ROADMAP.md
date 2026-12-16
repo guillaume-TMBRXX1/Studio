@@ -397,7 +397,7 @@ simples à modéliser dans Tripo. Nouveaux noms :
   - **Sonny** (nouveau) — trompette — cheveux gris, débardeur. Il ne monte sur scène que lorsque la piste de
     guitare joue une boucle de cuivres : il prend alors la place de Rico, qui sort (et inversement).
 
-*Réalisé* : renommage partout (noms affichés et identifiants), Sonny ajouté (robot en code provisoire, doré),
+*Réalisé* : renommage partout (noms affichés et identifiants), Sonny ajouté,
 studio clair d'après l'affiche : fond et sol beiges, scène ronde, deux gradins en arc et un mur courbe au fond,
 tubes lumineux verticaux dont la couleur reste au choix. Le reflet du sol est coupé (fantômes sur le sol clair).
 Rico garde provisoirement l'ancien modèle importé `nebule.glb`.
@@ -405,5 +405,7 @@ Rico garde provisoirement l'ancien modèle importé `nebule.glb`.
 50 000 avec le relief du HD recuit dans une carte 4096, rig Mixamo de Tripo, textures 2048 / 1024 en WebP,
 meshopt : 1,2 Mo). Il remplace l'ancien robot Nébule importé ; il joue encore la guitare rouge de Nébule en
 attendant la guitare crème.
+*Réalisé (Sonny)* : `public/models/robots/sonny.glb`, même préparation (1,3 Mo). Il tient la trompette dessinée en
+code, à la bouche sur les notes et baissée dans les silences.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
