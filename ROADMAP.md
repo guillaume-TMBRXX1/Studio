@@ -366,3 +366,16 @@ Préparation : `scripts/preparer-sons-2.py`.
 - Garder les données (boucles, instruments, personnages) dans des fichiers JSON séparés du code, pour pouvoir en ajouter facilement.
 - Priorité à la fluidité sur mobile.
 - Avant de passer à la phase suivante, demander validation.
+
+### Modèles 3D importés (Tripo) — premier test
+Objectif : remplacer les robots construits en code par des modèles GLB riggés (Tripo, squelette Mixamo), en gardant
+tous les gestes existants.
+
+*Réalisé (Nébule et sa guitare)* : `public/models/robots/nebule.glb` et `public/models/instruments/guitare.glb`
+(compressés : textures 2048 / 1024 px en WebP, maillage meshopt ; 42 Mo → 2,7 Mo). Le robot en code reste monté
+mais invisible : le metteur en scène anime toujours ses pivots, et `src/characters/modeles.tsx` les recopie à
+chaque image sur le squelette du modèle (tête, bras ; les mains visent les mêmes points, coude recalculé avec les
+longueurs du modèle). La guitare importée est recalée sur la guitare dessinée en code. Pendant le téléchargement,
+le robot en code s'affiche. `?modeles=code` dans l'adresse remet les robots en code pour comparer.
+*À faire* : yeux animés sur l'écran du modèle (clignements, expressions), doigts, sangle de guitare, puis les
+quatre autres robots et les instruments au fur et à mesure.
