@@ -173,21 +173,19 @@ function base(dir: THREE.Vector3, normale: THREE.Vector3, sortie: THREE.Quaterni
   return sortie.setFromRotationMatrix(m4)
 }
 
-/** Épaules avancées (comme un musicien penché sur son instrument) : les bras du modèle sont courts. */
-const EPAULES_AVANCEES = 0.45
+/**
+ * Allongement des bras du modèle (avant-bras et main décalés le long de l'os) : ses bras courts n'atteignent pas
+ * un instrument porté devant son ventre. Avec 1,25, la portée est celle du robot en code.
+ */
+const ALLONGE_BRAS = 1.25
 
 function mesurer(racine: THREE.Object3D): Omit<Squelette, 'objet'> {
   racine.updateMatrixWorld(true)
   const pos = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3())
   const rot = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion())
   for (const cote of ['Left', 'Right']) {
-    const clavicule = os(racine, cote + 'Shoulder')
-    const bras = os(racine, cote + 'Arm')
-    if (!clavicule || !bras) continue
-    const dir = pos(bras).sub(pos(clavicule))
-    const axe = new THREE.Vector3().crossVectors(dir, AVANT).normalize()
-    const w = rot(clavicule)
-    clavicule.quaternion.multiply(w.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axe, EPAULES_AVANCEES)).multiply(w))
+    os(racine, cote + 'ForeArm')?.position.multiplyScalar(ALLONGE_BRAS)
+    os(racine, cote + 'Hand')?.position.multiplyScalar(ALLONGE_BRAS)
   }
   racine.updateMatrixWorld(true)
   const bras = (cote: 'Left' | 'Right'): BrasModele => {
@@ -224,7 +222,7 @@ function mesurer(racine: THREE.Object3D): Omit<Squelette, 'objet'> {
     if (paume.x * poignet.x > 0) paume.negate()
     // Doigts repliés vers la paume (une fois pour toutes : rien d'autre ne les anime).
     const axe = new THREE.Vector3().crossVectors(doigts, paume).normalize()
-    const angles = cote === 'Left' ? [0.75, 0.95, 0.6] : [0.55, 0.8, 0.5]
+    const angles = cote === 'Left' ? [0.45, 0.6, 0.4] : [0.55, 0.8, 0.5]
     for (const doigt of ['Index', 'Middle', 'Ring', 'Pinky']) {
       for (let j = 1; j <= 3; j++) {
         const o = os(racine, cote + 'Hand' + doigt + j)
@@ -338,8 +336,7 @@ interface Prise {
   coude?: THREE.Vector3
 }
 // Main droite : le geste du robot en code gratte au-dessus des cordes ; sur le modèle, la main descend sur les cordes.
-// Coude droit écarté et avancé : l'avant-bras passe par-dessus le bord de l'instrument, sans le traverser.
-const priseD: Prise = { doigts: new THREE.Vector3(), paume: new THREE.Vector3(), recul: 1.2, decalage: -0.085, coude: new THREE.Vector3(-1, 0.25, 0.7).normalize() }
+const priseD: Prise = { doigts: new THREE.Vector3(), paume: new THREE.Vector3(), recul: 1.2, decalage: -0.085 }
 const priseG: Prise = { doigts: new THREE.Vector3(), paume: new THREE.Vector3(), recul: 1.5, decalage: 0 }
 const DERRIERE = new THREE.Vector3(0, 0, -1)
 const haut = new THREE.Vector3()
