@@ -377,5 +377,9 @@ mais invisible : le metteur en scène anime toujours ses pivots, et `src/charact
 chaque image sur le squelette du modèle (tête, bras ; les mains visent les mêmes points, coude recalculé avec les
 longueurs du modèle). La guitare importée est recalée sur la guitare dessinée en code. Pendant le téléchargement,
 le robot en code s'affiche. `?modeles=code` dans l'adresse remet les robots en code pour comparer.
+*Réalisé (ajustement de la prise)* : la guitare est avancée d'après l'épaisseur mesurée du ventre du modèle et son
+manche est calé à la hauteur de celui dessiné en code ; épaules légèrement avancées (bras courts) ; mains orientées
+(main gauche sous le manche, doigts sur la touche ; main droite au-dessus des cordes) et doigts repliés ; coude droit
+écarté et avancé pour que l'avant-bras passe par-dessus la guitare au lieu de la traverser.
 *À faire* : yeux animés sur l'écran du modèle (clignements, expressions), doigts, sangle de guitare, puis les
 quatre autres robots et les instruments au fur et à mesure.

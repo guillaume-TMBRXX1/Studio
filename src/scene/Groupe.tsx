@@ -1,10 +1,11 @@
 // Le groupe : un musicien par instrument, à sa place du demi-cercle. Un musicien est sur scène
 // dès que sa piste a une boucle ; le metteur en scène (src/director/animateur.ts) l'anime à chaque image.
-import { memo, Suspense, useMemo, useRef, useState } from 'react'
+import { memo, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { MatieresRiches, Robot, ROBOTS, type DefRobot, type RefsRobot } from '../characters/robots'
-import { InstrumentModele, modeleDe, prechargerModeles, useHabillage, type FichiersModele, type Habillage } from '../characters/modeles'
+import { modeleDe, prechargerModeles, useHabillage, useInstrumentModele, type FichiersModele, type Habillage } from '../characters/modeles'
+import { T_BASSE, T_GUITARE } from '../characters/postures'
 import { INSTRUMENTS, type Instrument } from '../audio/catalogue'
 import { useAudio } from '../audio/etat'
 import { sourceMusique } from '../director/source'
@@ -27,8 +28,18 @@ function RobotModele({ def, refs, materiel, fichiers, relais }: { def: DefRobot;
   const habillage = useHabillage(fichiers.corps)
   relais.habillage = habillage
   const corps = <primitive object={habillage.objet} scale={habillage.echelle} />
-  const porte = fichiers.porte ? <InstrumentModele url={fichiers.porte} /> : undefined
-  return <Robot def={def} pose="joue" refs={refs} materiel={materiel} habillage={{ corps, porte }} />
+  if (fichiers.porte) return <RobotModelePorte def={def} refs={refs} materiel={materiel} url={fichiers.porte} habillage={habillage} corps={corps} />
+  return <Robot def={def} pose="joue" refs={refs} materiel={materiel} habillage={{ corps }} />
+}
+
+/** Même chose avec l'instrument porté importé (guitare, basse). */
+function RobotModelePorte({ def, refs, materiel, url, habillage, corps }: { def: DefRobot; refs: RefsRobot; materiel: Materiel; url: string; habillage: Habillage; corps: ReactNode }) {
+  const instrument = useInstrumentModele(url)
+  // L'instrument est avancé si son dos rentrerait dans le ventre du modèle (plus épais que le robot en code).
+  const t = def.instrument === 'basse' ? T_BASSE : T_GUITARE
+  const avance = Math.max(0, habillage.devant + 0.01 - (t.position[2] + instrument.dos * t.echelle))
+  const porte = <primitive object={instrument.objet} scale={instrument.echelle} position={instrument.position} />
+  return <Robot def={def} pose="joue" refs={refs} materiel={materiel} habillage={{ corps, porte, avancePorte: avance }} />
 }
 
 // L'horloge est lue une seule fois par image, puis partagée par les cinq musiciens.
