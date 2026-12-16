@@ -337,6 +337,8 @@ export interface HabillageRobot {
   corps: ReactNode
   /** Instrument porté qui remplace la guitare ou la basse dessinée en code. */
   porte?: ReactNode
+  /** Avancée de l'instrument porté (le modèle est plus épais que le robot en code) ; les mains suivent. */
+  avancePorte?: number
 }
 
 export interface RefsRobot {
@@ -1723,7 +1725,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: 
           {/* Guitare et basse sont portées : elles suivent le corps, et leur manche peut se lever */}
           {joue && porte && (
             <>
-              <group ref={(o) => pose3(o, 'porte')} position={porte.position} rotation={[0, 0, porte.angle]}>
+              <group ref={(o) => pose3(o, 'porte')} position={[porte.position.x, porte.position.y, porte.position.z + (habillage?.avancePorte ?? 0)]} rotation={[0, 0, porte.angle]}>
                 <group scale={porte.echelle}>
                   {habillage?.porte ?? (
                     <Fusion>

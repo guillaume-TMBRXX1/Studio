@@ -51,25 +51,67 @@ function preparer(racine: THREE.Object3D) {
 
 // ————— Instrument porté —————
 
+/** Parcourt les sommets d'un objet (maillages animés compris, dans leur pose actuelle) dans le repère de `racine`. */
+function sommets(racine: THREE.Object3D, f: (v: THREE.Vector3) => void) {
+  racine.updateMatrixWorld(true)
+  const inverse = racine.matrixWorld.clone().invert()
+  const v = new THREE.Vector3()
+  racine.traverse((o) => {
+    const m = o as THREE.Mesh
+    if (!m.isMesh) return
+    const p = m.geometry.attributes.position
+    const mat = new THREE.Matrix4().multiplyMatrices(inverse, m.matrixWorld)
+    for (let i = 0; i < p.count; i++) {
+      if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).getVertexPosition(i, v)
+      else v.fromBufferAttribute(p, i)
+      f(v.applyMatrix4(mat))
+    }
+  })
+}
+
 /**
- * Repère de la guitare dessinée en code : corps centré sur l'origine, manche vers +x, cordes vers +z.
- * Le modèle importé est recalé sur la même longueur (du bas du corps au bout de la tête).
+ * Repère de la guitare dessinée en code : corps centré sur l'origine, manche vers +x (à y = 0,012), cordes
+ * vers +z. Le modèle importé est recalé sur la même longueur (du bas du corps au bout de la tête), et son manche
+ * à la hauteur de celui dessiné en code : c'est là que la main gauche va le chercher.
  */
 const GUITARE_CODE = { debut: -0.25, fin: 0.865, manche: 0.012 }
 
-export function InstrumentModele({ url }: { url: string }) {
+export interface Instrument {
+  objet: THREE.Object3D
+  echelle: number
+  position: [number, number, number]
+  /** Dos de l'instrument (z le plus en arrière), dans le repère de l'instrument dessiné en code. */
+  dos: number
+}
+
+export function useInstrumentModele(url: string): Instrument {
   const { scene } = useGLTF(url)
-  const { objet, echelle, position } = useMemo(() => {
+  return useMemo(() => {
     const objet = scene.clone(true)
     preparer(objet)
     const boite = new THREE.Box3().setFromObject(objet)
     const taille = boite.getSize(new THREE.Vector3())
     const k = (GUITARE_CODE.fin - GUITARE_CODE.debut) / taille.x
-    const centre = boite.getCenter(new THREE.Vector3())
-    const position: [number, number, number] = [GUITARE_CODE.debut - boite.min.x * k, GUITARE_CODE.manche - centre.y * k, -centre.z * k]
-    return { objet, echelle: k, position }
+    // Manche : tranches (le long de x) nettement moins hautes que le corps et la tête.
+    const n = 40
+    const tranches = Array.from({ length: n }, () => ({ bas: Infinity, haut: -Infinity }))
+    sommets(objet, (v) => {
+      const t = tranches[Math.min(n - 1, Math.max(0, Math.floor(((v.x - boite.min.x) / taille.x) * n)))]
+      t.bas = Math.min(t.bas, v.y)
+      t.haut = Math.max(t.haut, v.y)
+    })
+    const pleines = tranches.filter((t) => t.haut > t.bas)
+    const hMax = Math.max(...pleines.map((t) => t.haut - t.bas))
+    const manche = pleines.filter((t) => t.haut - t.bas < hMax * 0.3).map((t) => (t.haut + t.bas) / 2).sort((a, b) => a - b)
+    const yManche = manche.length ? manche[Math.floor(manche.length / 2)] : boite.getCenter(new THREE.Vector3()).y
+    const centreZ = (boite.min.z + boite.max.z) / 2
+    return {
+      objet,
+      echelle: k,
+      position: [GUITARE_CODE.debut - boite.min.x * k, GUITARE_CODE.manche - yManche * k, -centreZ * k],
+      dos: (boite.min.z - centreZ) * k,
+    }
   }, [scene])
-  return <primitive object={objet} scale={echelle} position={position} />
 }
 
 // ————— Personnage —————
@@ -90,11 +132,24 @@ interface BrasModele {
   baseBas: THREE.Quaternion
 }
 
+/** Main du modèle : orientation de repos et repère (direction des doigts, paume). */
+interface MainModele {
+  os: THREE.Bone
+  repos: THREE.Quaternion
+  base: THREE.Quaternion
+  /** Longueur de la paume (poignet → base du majeur), repère du modèle. */
+  paume: number
+}
+
 interface Squelette {
   objet: THREE.Object3D
   echelle: number
   brasD: BrasModele
   brasG: BrasModele
+  mainD: MainModele | null
+  mainG: MainModele | null
+  /** Avant du ventre (z le plus en avant du torse à hauteur d'instrument), repère du corps. */
+  devant: number
   tete: THREE.Bone | null
   teteRepos: THREE.Quaternion
   couRepos: THREE.Quaternion
@@ -118,10 +173,23 @@ function base(dir: THREE.Vector3, normale: THREE.Vector3, sortie: THREE.Quaterni
   return sortie.setFromRotationMatrix(m4)
 }
 
+/** Épaules avancées (comme un musicien penché sur son instrument) : les bras du modèle sont courts. */
+const EPAULES_AVANCEES = 0.45
+
 function mesurer(racine: THREE.Object3D): Omit<Squelette, 'objet'> {
   racine.updateMatrixWorld(true)
   const pos = (o: THREE.Object3D) => o.getWorldPosition(new THREE.Vector3())
   const rot = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion())
+  for (const cote of ['Left', 'Right']) {
+    const clavicule = os(racine, cote + 'Shoulder')
+    const bras = os(racine, cote + 'Arm')
+    if (!clavicule || !bras) continue
+    const dir = pos(bras).sub(pos(clavicule))
+    const axe = new THREE.Vector3().crossVectors(dir, AVANT).normalize()
+    const w = rot(clavicule)
+    clavicule.quaternion.multiply(w.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axe, EPAULES_AVANCEES)).multiply(w))
+  }
+  racine.updateMatrixWorld(true)
   const bras = (cote: 'Left' | 'Right'): BrasModele => {
     const haut = os(racine, cote + 'Arm')!
     const bas = os(racine, cote + 'ForeArm')!
@@ -143,13 +211,47 @@ function mesurer(racine: THREE.Object3D): Omit<Squelette, 'objet'> {
       baseBas: base(dirBas, normale, new THREE.Quaternion()),
     }
   }
+  const mainDe = (cote: 'Left' | 'Right'): MainModele | null => {
+    const m = os(racine, cote + 'Hand')
+    const majeur = os(racine, cote + 'HandMiddle1')
+    const index = os(racine, cote + 'HandIndex1')
+    const auriculaire = os(racine, cote + 'HandPinky1')
+    if (!m || !majeur || !index || !auriculaire) return null
+    const poignet = pos(m)
+    const doigts = pos(majeur).sub(poignet)
+    // Paume : perpendiculaire aux doigts et à la largeur de la main, tournée vers le corps au repos.
+    const paume = new THREE.Vector3().crossVectors(doigts, pos(index).sub(pos(auriculaire))).normalize()
+    if (paume.x * poignet.x > 0) paume.negate()
+    // Doigts repliés vers la paume (une fois pour toutes : rien d'autre ne les anime).
+    const axe = new THREE.Vector3().crossVectors(doigts, paume).normalize()
+    const angles = cote === 'Left' ? [0.75, 0.95, 0.6] : [0.55, 0.8, 0.5]
+    for (const doigt of ['Index', 'Middle', 'Ring', 'Pinky']) {
+      for (let j = 1; j <= 3; j++) {
+        const o = os(racine, cote + 'Hand' + doigt + j)
+        if (!o) continue
+        const w = rot(o)
+        const r = new THREE.Quaternion().setFromAxisAngle(axe, angles[j - 1])
+        o.quaternion.multiply(w.clone().invert().multiply(r).multiply(w))
+      }
+    }
+    return { os: m, repos: rot(m), base: base(doigts, paume, new THREE.Quaternion()), paume: doigts.length() }
+  }
   const brasD = bras('Right')
   const brasG = bras('Left')
   const tete = os(racine, 'Head') ?? null
   // Mise à l'échelle : les épaules du modèle à la hauteur de celles du robot en code.
   const echelle = EPAULE_D[1] / ((brasD.epaule.y + brasG.epaule.y) / 2)
+  // Avant du ventre, là où se trouve l'instrument porté (hors bras : près de l'axe du corps).
+  let devant = -Infinity
+  const demiTorse = Math.abs(brasD.epaule.x - brasG.epaule.x) * 0.38
+  sommets(racine, (v) => {
+    const y = v.y * echelle
+    if (y > 0.45 && y < 0.95 && Math.abs(v.x - (brasD.epaule.x + brasG.epaule.x) / 2) < demiTorse) devant = Math.max(devant, v.z * echelle)
+  })
+  const mainD = mainDe('Right')
+  const mainG = mainDe('Left')
   return {
-    echelle, brasD, brasG, tete,
+    echelle, brasD, brasG, tete, mainD, mainG, devant,
     teteRepos: tete ? rot(tete) : new THREE.Quaternion(),
     couRepos: tete?.parent ? rot(tete.parent) : new THREE.Quaternion(),
   }
@@ -177,23 +279,28 @@ const BAS = new THREE.Vector3(0, -1, 0)
  * Recopie un bras du robot en code sur le modèle : même point visé par la main, coude dans le même plan,
  * recalculé avec les longueurs du modèle (cinématique inverse à deux segments).
  */
-function recopierBras(src: RefsBras, epauleCode: readonly number[], b: BrasModele, k: number) {
+function recopierBras(src: RefsBras, epauleCode: readonly number[], b: BrasModele, k: number, main: MainModele | null, prise: Prise | null) {
   if (!src.haut || !src.bas) return
   // Coude et main du robot en code (repère du corps), ramenés dans le repère du modèle (÷ k).
   qH.copy(src.haut.quaternion)
   qB.copy(qH).multiply(src.bas.quaternion)
   coudeCode.set(epauleCode[0], epauleCode[1], epauleCode[2]).addScaledVector(v1.copy(BAS).applyQuaternion(qH), BRAS.haut)
-  // Le poignet du modèle vise un peu avant le centre de la main du robot en code.
-  mainCode.copy(coudeCode).addScaledVector(v1.copy(BAS).applyQuaternion(qB), BRAS.bas - BRAS.poignet * 0.6)
+  mainCode.copy(coudeCode).addScaledVector(v1.copy(BAS).applyQuaternion(qB), BRAS.bas)
+  // Décalage de la prise le long du manche relevé (le geste du robot en code est conservé, juste déplacé).
+  if (prise) mainCode.addScaledVector(haut, prise.decalage)
   coudeCode.multiplyScalar(1 / k)
   mainCode.multiplyScalar(1 / k)
+  // Le point visé est le milieu des doigts : le poignet se place en retrait, dans l'axe voulu pour la main.
+  if (prise && main) mainCode.addScaledVector(prise.doigts, -main.paume * prise.recul)
+  else mainCode.addScaledVector(v1.copy(BAS).applyQuaternion(qB), (-BRAS.poignet * 0.6) / k)
 
   const { l1, l2 } = b
   dir.copy(mainCode).sub(b.epaule)
   const d = Math.max(0.01, Math.min(dir.length(), (l1 + l2) * 0.999))
   dir.normalize()
-  // Côté vers lequel pointe le coude : celui du robot en code.
-  perp.copy(coudeCode).sub(b.epaule)
+  // Côté vers lequel pointe le coude : celui de la prise, sinon celui du robot en code.
+  if (prise?.coude) perp.copy(prise.coude)
+  else perp.copy(coudeCode).sub(b.epaule)
   perp.addScaledVector(dir, -perp.dot(dir))
   if (perp.lengthSq() < 1e-8) perp.set(0, 0, -1).addScaledVector(dir, -dir.z)
   perp.normalize()
@@ -212,13 +319,53 @@ function recopierBras(src: RefsBras, epauleCode: readonly number[], b: BrasModel
   base(segBas, normale, bB).multiply(qInv.copy(b.baseBas).invert()).multiply(b.basRepos)
   b.haut.quaternion.copy(qInv.copy(b.parentRepos).invert()).multiply(bH)
   b.bas.quaternion.copy(qInv.copy(bH).invert()).multiply(bB)
+  // Main : orientée selon la prise (doigts, paume) ; sinon elle garde sa pose de repos au bout de l'avant-bras.
+  if (main) {
+    if (prise) base(prise.doigts, prise.paume, qT).multiply(qInv.copy(main.base).invert()).multiply(main.repos)
+    else qT.copy(bB).multiply(qInv.copy(b.basRepos).invert()).multiply(main.repos)
+    main.os.quaternion.copy(qInv.copy(bB).invert()).multiply(qT)
+  }
+}
+
+/** Orientation voulue d'une main (repère du modèle) : direction des doigts, côté de la paume, recul du poignet. */
+interface Prise {
+  doigts: THREE.Vector3
+  paume: THREE.Vector3
+  recul: number
+  /** Déplacement du point visé vers le haut de l'instrument (repère du corps). */
+  decalage: number
+  /** Direction imposée au coude (sinon celle du robot en code). */
+  coude?: THREE.Vector3
+}
+// Main droite : le geste du robot en code gratte au-dessus des cordes ; sur le modèle, la main descend sur les cordes.
+// Coude droit écarté et avancé : l'avant-bras passe par-dessus le bord de l'instrument, sans le traverser.
+const priseD: Prise = { doigts: new THREE.Vector3(), paume: new THREE.Vector3(), recul: 1.2, decalage: -0.085, coude: new THREE.Vector3(-1, 0.25, 0.7).normalize() }
+const priseG: Prise = { doigts: new THREE.Vector3(), paume: new THREE.Vector3(), recul: 1.5, decalage: 0 }
+const DERRIERE = new THREE.Vector3(0, 0, -1)
+const haut = new THREE.Vector3()
+const long = new THREE.Vector3()
+
+/**
+ * Prises sur une guitare ou une basse (son repère suit l'inclinaison du manche) : main gauche sous le manche,
+ * doigts vers le haut et paume vers l'instrument ; main droite au-dessus des cordes, doigts vers le bas.
+ */
+function prisesPorte(porte: THREE.Object3D) {
+  const a = porte.rotation.z
+  haut.set(-Math.sin(a), Math.cos(a), 0)
+  long.set(Math.cos(a), Math.sin(a), 0)
+  priseG.doigts.copy(haut).addScaledVector(long, 0.2).normalize()
+  priseG.paume.copy(DERRIERE)
+  priseD.doigts.copy(haut).negate().addScaledVector(long, 0.25).normalize()
+  priseD.paume.copy(DERRIERE)
 }
 
 export interface Habillage {
   objet: THREE.Object3D
   echelle: number
+  /** Avant du ventre (repère du corps) : un instrument porté doit rester devant. */
+  devant: number
   /** À appeler après le metteur en scène, à chaque image. */
-  recopier: (refs: { tete?: THREE.Group | null; brasD?: RefsBras; brasG?: RefsBras }) => void
+  recopier: (refs: { tete?: THREE.Group | null; brasD?: RefsBras; brasG?: RefsBras; porte?: THREE.Group | null }) => void
 }
 
 /** Charge le personnage, le mesure et prépare la recopie des gestes. */
@@ -229,8 +376,10 @@ export function useHabillage(url: string): Habillage {
     preparer(objet)
     const s: Squelette = { objet, ...mesurer(objet) }
     const recopier: Habillage['recopier'] = (refs) => {
-      if (refs.brasD) recopierBras(refs.brasD, EPAULE_D, s.brasD, s.echelle)
-      if (refs.brasG) recopierBras(refs.brasG, EPAULE_G, s.brasG, s.echelle)
+      const porte = refs.porte ?? null
+      if (porte) prisesPorte(porte)
+      if (refs.brasD) recopierBras(refs.brasD, EPAULE_D, s.brasD, s.echelle, s.mainD, porte && priseD)
+      if (refs.brasG) recopierBras(refs.brasG, EPAULE_G, s.brasG, s.echelle, s.mainG, porte && priseG)
       // Tête : pivot du cou du robot en code (et son inclinaison de jeu, sur le groupe intérieur).
       if (s.tete && refs.tete) {
         qT.copy(refs.tete.quaternion)
@@ -240,6 +389,6 @@ export function useHabillage(url: string): Habillage {
         s.tete.quaternion.copy(qInv.copy(s.couRepos).invert()).multiply(qT)
       }
     }
-    return { objet, echelle: s.echelle, recopier }
+    return { objet, echelle: s.echelle, devant: s.devant, recopier }
   }, [scene])
 }
