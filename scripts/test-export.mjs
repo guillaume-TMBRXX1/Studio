@@ -109,7 +109,7 @@ try {
   verifier(fin < 6, `fondu au noir à la toute fin (luminosité ${fin})`)
 
   console.log('Retour au studio')
-  await page.getByRole('button', { name: 'Fermer' }).click()
+  await page.getByRole('button', { name: 'Fermer', exact: true }).click()
   await attendre(1500)
   const etatFinal = await page.evaluate(() => ({ taille: [window.__gl.domElement.width, window.__gl.domElement.height], ips: window.__rendu.ips }))
   verifier(etatFinal.taille.join() === tailleAvant.join() && etatFinal.ips > 0, `la scène reprend son affichage normal (${etatFinal.taille.join(' × ')}, ${etatFinal.ips} i/s)`)

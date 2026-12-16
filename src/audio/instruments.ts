@@ -24,6 +24,34 @@ export interface SynthPiste {
 }
 
 /**
+ * Partie d'instrument construite « à la demande », au premier appel : un son qu'aucune boucle de la
+ * séance n'utilise (orgue, harmonica, synthé de secours une fois les vrais sons chargés…) ne coûte
+ * alors rien. Même silencieux, chaque son de Tone.js garde des centaines de petits nœuds audio en
+ * calcul permanent ; sur un ordinateur modeste, avec la 3D, le son finissait par saccader.
+ * Construite dans le contexte audio d'origine, même si elle est appelée pendant un export.
+ * Les modulations (trémolo, chorus) y démarrent avec `start(Tone.now())` : `start()` sans heure, appelé
+ * pendant une note, ferait protester Tone.js ; `start(0)` laisserait l'oscillation immobile.
+ */
+function aLaDemande<T>(fabrique: () => T): { (): T; deja(): T | null } {
+  const contexte = Tone.getContext()
+  let valeur: T | null = null
+  const obtenir = () => {
+    if (valeur === null) {
+      const avant = Tone.getContext()
+      if (avant !== contexte) Tone.setContext(contexte)
+      try {
+        valeur = fabrique()
+      } finally {
+        if (avant !== contexte) Tone.setContext(avant)
+      }
+    }
+    return valeur
+  }
+  obtenir.deja = () => valeur
+  return obtenir
+}
+
+/**
  * Frappe simple, ou roulement (charleston trap) : `repete` frappes réparties dans la durée de l'évènement,
  * la première accentuée, les suivantes un peu plus douces.
  */
@@ -110,38 +138,48 @@ const GLISSE_808 = 0.07
 
 function guitare(): SynthPiste {
   const sortie = new Tone.Gain(0.55)
-  const chorus = new Tone.Chorus({ frequency: 1.2, delayTime: 3.5, depth: 0.5, wet: 0.4 }).connect(sortie).start()
-  const clair = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'fattriangle', count: 2, spread: 14 } as Tone.OmniOscillatorOptions,
-    envelope: { attack: 0.004, decay: 0.6, sustain: 0.25, release: 0.5 },
-  }).connect(chorus)
-  const filtre = new Tone.Filter(2600, 'lowpass').connect(sortie)
-  const saturation = new Tone.Distortion(0.45).connect(filtre)
-  const crunch = new Tone.PolySynth(Tone.Synth, {
-    oscillator: { type: 'sawtooth' },
-    envelope: { attack: 0.004, decay: 0.4, sustain: 0.35, release: 0.25 },
-    volume: -8,
-  }).connect(saturation)
-  const souffle = cuivresSynth(sortie)
+  // Chaque son n'est construit qu'à sa première note (voir aLaDemande).
+  const chorus = aLaDemande(() => new Tone.Chorus({ frequency: 1.2, delayTime: 3.5, depth: 0.5, wet: 0.4 }).connect(sortie).start(Tone.now()))
+  const saturation = aLaDemande(() => {
+    const filtre = new Tone.Filter(2600, 'lowpass').connect(sortie)
+    return { entree: new Tone.Distortion(0.45).connect(filtre), filtre }
+  })
+  const clair = aLaDemande(() =>
+    new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'fattriangle', count: 2, spread: 14 } as Tone.OmniOscillatorOptions,
+      envelope: { attack: 0.004, decay: 0.6, sustain: 0.25, release: 0.5 },
+    }).connect(chorus()),
+  )
+  const crunch = aLaDemande(() =>
+    new Tone.PolySynth(Tone.Synth, {
+      oscillator: { type: 'sawtooth' },
+      envelope: { attack: 0.004, decay: 0.4, sustain: 0.35, release: 0.25 },
+      volume: -8,
+    }).connect(saturation().entree),
+  )
+  const souffle = aLaDemande(() => cuivresSynth(sortie))
   // Notes tirées (blues) : une voix à part, dont on fait glisser la hauteur (detune) jusqu'à la note.
-  const tireeClair = new Tone.Synth({ oscillator: { type: 'fattriangle', count: 2, spread: 14 } as Tone.OmniOscillatorOptions, envelope: { attack: 0.004, decay: 0.6, sustain: 0.35, release: 0.4 } }).connect(chorus)
-  const tireeCrunch = new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.004, decay: 0.4, sustain: 0.45, release: 0.25 }, volume: -8 }).connect(saturation)
+  const tireeClair = aLaDemande(() => new Tone.Synth({ oscillator: { type: 'fattriangle', count: 2, spread: 14 } as Tone.OmniOscillatorOptions, envelope: { attack: 0.004, decay: 0.6, sustain: 0.35, release: 0.4 } }).connect(chorus()))
+  const tireeCrunch = aLaDemande(() => new Tone.Synth({ oscillator: { type: 'sawtooth' }, envelope: { attack: 0.004, decay: 0.4, sustain: 0.45, release: 0.25 }, volume: -8 }).connect(saturation().entree))
   return {
     sortie,
     jouer(ev, t, d) {
-      if (ev.son === 'cuivres') return souffle.jouer(ev, t, d)
+      if (ev.son === 'cuivres') return souffle().jouer(ev, t, d)
       if (ev.tire) {
-        const voix = ev.son === 'crunch' || ev.son === 'sature' ? tireeCrunch : tireeClair
+        const voix = ev.son === 'crunch' || ev.son === 'sature' ? tireeCrunch() : tireeClair()
         voix.detune.setValueAtTime(-100 * ev.tire, t)
         voix.detune.linearRampToValueAtTime(0, t + (ev.glissando ? GLISSANDO : TIRE))
         return voix.triggerAttackRelease(ev.notes[0], d * 0.95, t, ev.velocite * ARPEGE)
       }
-      const s = ev.son === 'crunch' || ev.son === 'sature' ? crunch : clair
+      const s = ev.son === 'crunch' || ev.son === 'sature' ? crunch() : clair()
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Accord « gratté » : les cordes partent avec quelques millisecondes d'écart.
       parNote(ev, t, ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, duree, tn, v), 0.012)
     },
-    liberer: () => [clair, crunch, tireeClair, tireeCrunch, chorus, saturation, filtre, ...souffle.noeuds, sortie].forEach((n) => n.dispose()),
+    liberer: () => {
+      const sat = saturation.deja()
+      ;[clair.deja(), crunch.deja(), tireeClair.deja(), tireeCrunch.deja(), chorus.deja(), sat?.entree, sat?.filtre, ...(souffle.deja()?.noeuds ?? []), sortie].forEach((n) => n?.dispose())
+    },
   }
 }
 
@@ -169,7 +207,7 @@ function cuivresSynth(sortie: Tone.ToneAudioNode) {
  * octave, quinte…), puis le haut-parleur tournant : léger vibrato et trémolo.
  */
 function orgue(sortie: Tone.ToneAudioNode) {
-  const tremolo = new Tone.Tremolo({ frequency: 6.2, depth: 0.22, spread: 0 }).connect(sortie).start()
+  const tremolo = new Tone.Tremolo({ frequency: 6.2, depth: 0.22, spread: 0 }).connect(sortie).start(Tone.now())
   const vibrato = new Tone.Vibrato({ frequency: 6.2, depth: 0.04 }).connect(tremolo)
   const saturation = new Tone.Distortion({ distortion: 0.12, wet: 0.3 }).connect(vibrato)
   const synth = new Tone.PolySynth(Tone.Synth, {
@@ -182,7 +220,7 @@ function orgue(sortie: Tone.ToneAudioNode) {
 
 /** Piano électrique (Rhodes) : synthèse FM douce, avec le léger trémolo des modèles « suitcase ». */
 function rhodes(sortie: Tone.ToneAudioNode) {
-  const tremolo = new Tone.Tremolo({ frequency: 4.2, depth: 0.3, spread: 0 }).connect(sortie).start()
+  const tremolo = new Tone.Tremolo({ frequency: 4.2, depth: 0.3, spread: 0 }).connect(sortie).start(Tone.now())
   const synth = new Tone.PolySynth(Tone.FMSynth, {
     harmonicity: 1,
     modulationIndex: 2.4,
@@ -207,6 +245,77 @@ function clavinet(sortie: Tone.ToneAudioNode) {
   return { synth, noeuds: [synth, passeHaut, filtre] }
 }
 
+// ——— Réverbération « Freeverb » native ————————————————————————————————————————————————
+// Tone.Freeverb compte 8 filtres en peigne écrits en JavaScript (AudioWorklet), calculés en continu
+// sur le fil audio : avec quatre réverbérations, 32 petits programmes tournent sans arrêt. Sur un
+// ordinateur chargé (rendu 3D), ils prennent du retard et le son se coupe. L'effet étant linéaire, on
+// calcule ici une fois sa réponse impulsionnelle, avec exactement les mêmes filtres que Tone.js, puis
+// une convolution native du navigateur la rejoue : même son, presque aucun calcul en JavaScript.
+
+const PEIGNES = [1557, 1617, 1491, 1422, 1277, 1356, 1188, 1116].map((n) => n / 44100)
+const PASSE_TOUT = [225, 556, 441, 341]
+const reponsesFreeverb = new Map<string, AudioBuffer>()
+
+/** Réponse impulsionnelle stéréo de Tone.Freeverb (son « mouillé » seul). */
+function reponseFreeverb(taille: number, amorti: number, frequence: number): AudioBuffer {
+  const cle = `${taille}:${amorti}:${frequence}`
+  const deja = reponsesFreeverb.get(cle)
+  if (deja) return deja
+  const n = Math.round(frequence * 3)
+  const canaux: Float32Array[] = []
+  // Passe-bas à un pôle de Tone.OnePoleFilter, placé avant les peignes.
+  const a0 = 2 * Math.PI * amorti / frequence
+  for (let c = 0; c < 2; c++) {
+    const impulsion = new Float32Array(n)
+    let y = 0
+    for (let i = 0; i < n; i++) impulsion[i] = y = a0 * (i === 0 ? 1 : 0) + (1 - a0) * y
+    const sortie = new Float32Array(n)
+    // Quatre peignes par voie (les quatre premiers à gauche) : y[i] = x[i - d] + taille · y[i - d].
+    // La ligne à retard de Tone.js lit floor(retard) + 1 échantillons en arrière.
+    for (const retard of PEIGNES.slice(c * 4, c * 4 + 4)) {
+      const d = Math.floor(retard * frequence) + 1
+      const y = new Float32Array(n)
+      for (let i = d; i < n; i++) y[i] = impulsion[i - d] + taille * y[i - d]
+      for (let i = 0; i < n; i++) sortie[i] += y[i]
+    }
+    // Puis quatre passe-tout en série (biquad du navigateur, Q = 1).
+    let signal = sortie
+    for (const f of PASSE_TOUT) {
+      const w = (2 * Math.PI * f) / frequence
+      const alpha = Math.sin(w) / 2
+      const cos = Math.cos(w)
+      const [b0, b1, b2, a1, a2] = [1 - alpha, -2 * cos, 1 + alpha, -2 * cos, 1 - alpha].map((v) => v / (1 + alpha))
+      const y = new Float32Array(n)
+      let [x1, x2, y1, y2] = [0, 0, 0, 0]
+      for (let i = 0; i < n; i++) {
+        const x = signal[i]
+        y[i] = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        ;[x2, x1, y2, y1] = [x1, x, y1, y[i]]
+      }
+      signal = y
+    }
+    canaux.push(signal)
+  }
+  // Réponse coupée sous -90 dB de sa crête (au-delà, inaudible ; une convolution coûte selon sa longueur).
+  const crete = Math.max(...canaux.map((x) => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
+  let fin = n
+  while (fin > 1 && canaux.every((x) => Math.abs(x[fin - 1]) < crete * 10 ** (-90 / 20))) fin--
+  const tampon = new AudioBuffer({ length: fin, numberOfChannels: 2, sampleRate: frequence })
+  canaux.forEach((x, c) => tampon.copyToChannel(x.slice(0, fin), c))
+  reponsesFreeverb.set(cle, tampon)
+  return tampon
+}
+
+/** Équivalent natif de `new Tone.Freeverb({ roomSize, dampening, wet })`, branché sur `sortie`. */
+function freeverb(sortie: Tone.ToneAudioNode, o: { roomSize: number; dampening: number; wet: number }) {
+  const melange = new Tone.CrossFade(o.wet).connect(sortie)
+  // Réponse donnée après la création : Tone.Convolver la chargerait avant d'appliquer normalize (niveau faussé).
+  const salle = new Tone.Convolver({ normalize: false }).connect(melange.b)
+  salle.buffer = new Tone.ToneAudioBuffer(reponseFreeverb(o.roomSize, o.dampening, melange.context.sampleRate))
+  const entree = new Tone.Gain(1).fan(melange.a, salle)
+  return { entree, noeuds: [entree, salle, melange] as Tone.ToneAudioNode[] }
+}
+
 /** Durée d'un accord étouffé (guitare funk) : un « tchak » très court. */
 const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
 
@@ -215,8 +324,8 @@ const dureeEtouffee = (d: number) => Math.min(d * 0.5, 0.11)
  * Accords courts (« stabs ») ou nappes tenues. Avec un balayage, le filtre s'ouvre au fil de la boucle.
  */
 function synthe(sortie: Tone.ToneAudioNode) {
-  const salle = new Tone.Freeverb({ roomSize: 0.7, dampening: 4000, wet: 0.22 }).connect(sortie)
-  const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.4 }).start().connect(salle)
+  const salle = freeverb(sortie, { roomSize: 0.7, dampening: 4000, wet: 0.22 })
+  const chorus = new Tone.Chorus({ frequency: 0.8, delayTime: 3.5, depth: 0.5, wet: 0.4 }).start(Tone.now()).connect(salle.entree)
   const filtre = new Tone.Filter({ type: 'lowpass', frequency: FILTRE_SYNTHE, Q: 4, rolloff: -24 }).connect(chorus)
   const synth = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: 'fatsawtooth', count: 3, spread: 24 } as Tone.OmniOscillatorOptions,
@@ -229,42 +338,52 @@ function synthe(sortie: Tone.ToneAudioNode) {
       filtre.frequency.setValueAtTime(ev.filtre === undefined ? FILTRE_SYNTHE : 350 * 2 ** (ev.filtre * 3.8), t)
       synth.triggerAttackRelease(ev.notes, d * 0.9, t, v)
     },
-    noeuds: [synth, filtre, chorus, salle],
+    noeuds: [synth, filtre, chorus, ...salle.noeuds],
   }
+}
+
+/** Son branché sur `sortie` à travers un gain de niveau (compté dans ses nœuds, pour être libéré avec lui). */
+function avecGain<T extends { noeuds: Tone.ToneAudioNode[] }>(sortie: Tone.ToneAudioNode, niveau: number, fabrique: (s: Tone.ToneAudioNode) => T): T {
+  const gain = new Tone.Gain(niveau).connect(sortie)
+  const son = fabrique(gain)
+  return { ...son, noeuds: [...son.noeuds, gain] }
 }
 
 function piano(): SynthPiste {
   const sortie = new Tone.Gain(0.6)
   // Niveaux relevés pour sonner aussi fort que le piano (mesure du volume perçu).
-  const gainRhodes = new Tone.Gain(NIVEAU_RHODES).connect(sortie)
-  const gainClavinet = new Tone.Gain(NIVEAU_CLAVINET).connect(sortie)
-  const gainOrgue = new Tone.Gain(NIVEAU_ORGUE).connect(sortie)
-  const gainSynthe = new Tone.Gain(NIVEAU_SYNTHE).connect(sortie)
-  const syn = synthe(gainSynthe)
-  const ep = rhodes(gainRhodes)
-  const clav = clavinet(gainClavinet)
-  const org = orgue(gainOrgue)
-  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.18 }).connect(sortie)
-  const synth = new Tone.PolySynth(Tone.FMSynth, {
-    harmonicity: 3,
-    modulationIndex: 1.6,
-    oscillator: { type: 'sine' },
-    modulation: { type: 'sine' },
-    envelope: { attack: 0.002, decay: 1.4, sustain: 0.12, release: 1.0 },
-    modulationEnvelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.5 },
-  }).connect(reverb)
-  synth.maxPolyphony = 24
+  // Chaque son n'est construit qu'à sa première note (voir aLaDemande).
+  const syn = aLaDemande(() => avecGain(sortie, NIVEAU_SYNTHE, synthe))
+  const ep = aLaDemande(() => avecGain(sortie, NIVEAU_RHODES, rhodes))
+  const clav = aLaDemande(() => avecGain(sortie, NIVEAU_CLAVINET, clavinet))
+  const org = aLaDemande(() => avecGain(sortie, NIVEAU_ORGUE, orgue))
+  const fm = aLaDemande(() => {
+    const reverb = freeverb(sortie, { roomSize: 0.6, dampening: 3000, wet: 0.18 })
+    const synth = new Tone.PolySynth(Tone.FMSynth, {
+      harmonicity: 3,
+      modulationIndex: 1.6,
+      oscillator: { type: 'sine' },
+      modulation: { type: 'sine' },
+      envelope: { attack: 0.002, decay: 1.4, sustain: 0.12, release: 1.0 },
+      modulationEnvelope: { attack: 0.002, decay: 0.5, sustain: 0, release: 0.5 },
+    }).connect(reverb.entree)
+    synth.maxPolyphony = 24
+    return { synth, noeuds: [synth, ...reverb.noeuds] as Tone.ToneAudioNode[] }
+  })
   return {
     sortie,
     jouer: (ev, t, d) => {
       const v = ev.velocite * 0.8 * (ev.notes.length === 1 ? ARPEGE : 1)
-      if (ev.son === 'rhodes') parNote(ev, t, v, (n, tn, vn) => ep.synth.triggerAttackRelease(n, d, tn, vn))
-      else if (ev.son === 'clavinet') clav.synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
-      else if (ev.son === 'orgue') org.synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
-      else if (ev.son === 'synthe') syn.jouer(ev, t, d, v)
-      else parNote(ev, t, v, (n, tn, vn) => synth.triggerAttackRelease(n, d, tn, vn))
+      if (ev.son === 'rhodes') parNote(ev, t, v, (n, tn, vn) => ep().synth.triggerAttackRelease(n, d, tn, vn))
+      else if (ev.son === 'clavinet') clav().synth.triggerAttackRelease(ev.notes, Math.min(d, 0.35), t, v)
+      else if (ev.son === 'orgue') org().synth.triggerAttackRelease(ev.notes, d * 0.95, t, v)
+      else if (ev.son === 'synthe') syn().jouer(ev, t, d, v)
+      else parNote(ev, t, v, (n, tn, vn) => fm().synth.triggerAttackRelease(n, d, tn, vn))
     },
-    liberer: () => [synth, reverb, ...ep.noeuds, ...clav.noeuds, ...org.noeuds, ...syn.noeuds, gainRhodes, gainClavinet, gainOrgue, gainSynthe, sortie].forEach((n) => n.dispose()),
+    liberer: () => {
+      for (const partie of [syn.deja(), ep.deja(), clav.deja(), org.deja(), fm.deja()]) partie?.noeuds.forEach((n) => n.dispose())
+      sortie.dispose()
+    },
   }
 }
 
@@ -293,10 +412,13 @@ const SYLLABES_VOIX: Record<Syllabe, { voyelle: 'a' | 'u'; consonne?: Formants; 
 const salles = new Map<number, AudioBuffer>()
 function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
   if (salles.has(frequence)) return salles.get(frequence)!
-  const n = Math.round((duree + predelai) * frequence)
-  const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
   // Même enveloppe que Tone.Reverb : silence, puis décroissance exponentielle, et fin linéaire vers 0.
   const constante = Math.log(duree + 1) / Math.log(200)
+  // Réponse coupée quand elle passe sous -70 dB (vers 3,2 s pour 7 s) : la suite est inaudible, mais une
+  // convolution coûte selon la longueur de sa réponse, et celle-ci pesait à elle seule le tiers du son.
+  const audible = Math.min(duree, constante * Math.log(10 ** (70 / 20)))
+  const n = Math.round((audible + predelai) * frequence)
+  const tampon = new AudioBuffer({ length: n, numberOfChannels: 2, sampleRate: frequence })
   for (let c = 0; c < 2; c++) {
     const d = tampon.getChannelData(c)
     let graine = 12345 + c * 999
@@ -313,18 +435,24 @@ function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
   return tampon
 }
 
+/** Pas de quantification de l'effet robot : 5 bits (comme Tone.BitCrusher, bits = 5). */
+const PAS_ROBOT = 0.5 ** (5 - 1)
+
 /** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
-  // Effets, du premier au dernier : hauteur → robot → écho → cathédrale (réverbération, 12 % ; 60 % en cathédrale).
+  // Réverbération de salle (12 % ; 60 % en cathédrale), toujours là.
   const reverb = new Tone.CrossFade(0.12).connect(sortie)
   const salle = new Tone.Convolver(new Tone.ToneAudioBuffer(reponseSalle(Tone.getContext().sampleRate))).connect(reverb.b)
   const entreeReverb = new Tone.Gain(1).fan(reverb.a, salle)
-  const echo = new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0 }).connect(entreeReverb)
-  const robot = new Tone.BitCrusher({ bits: 5 }).connect(echo)
-  robot.wet.value = 0
-  const hauteur = new Tone.PitchShift({ pitch: 0, wet: 0 }).connect(robot)
-  const formants = new Tone.Gain(1).connect(hauteur)
+  // Effets de voix : chacun n'est construit et branché que lorsqu'on le choisit. Avant, les quatre restaient
+  // dans le circuit (à 0 %) et coûtaient du calcul en permanence, même sans effet.
+  const hauteur = aLaDemande(() => new Tone.PitchShift({ pitch: 0, wet: 1 }).connect(entreeReverb))
+  // Robot : son réduit à 5 bits, comme Tone.BitCrusher, par une table native (WaveShaper).
+  const robot = aLaDemande(() => new Tone.WaveShaper((x) => PAS_ROBOT * Math.floor(x / PAS_ROBOT + 0.5), 8192).connect(entreeReverb))
+  const echo = aLaDemande(() => new Tone.FeedbackDelay({ delayTime: '8n.', feedback: 0.42, wet: 0.45 }).connect(entreeReverb))
+  // Sortie de la voix (et des ad-libs), vers l'effet choisi.
+  const formants = new Tone.Gain(1).connect(entreeReverb)
   // Trois filtres en parallèle imitent les formants de la voyelle « a ».
   const entree = new Tone.Gain(1)
   const filtres = VOYELLES.a.map(([f, g], k) => {
@@ -345,19 +473,22 @@ function chant(): SynthPiste {
 
   // Harmonica (blues) : anche libre imitée par une onde à impulsions étroite, filtrée comme par les mains en
   // coupe ; trémolo (la main qui s'ouvre et se ferme) et un souffle léger. Les effets de voix s'y appliquent aussi.
-  const coupe = new Tone.Filter({ type: 'bandpass', frequency: 1300, Q: 0.7 }).connect(hauteur)
-  const mains = new Tone.Tremolo({ frequency: 5.5, depth: 0.28, spread: 0 }).start().connect(coupe)
-  const harmonica = new Tone.MonoSynth({
-    oscillator: { type: 'pulse', width: 0.22 } as Tone.OmniOscillatorOptions,
-    portamento: 0,
-    filter: { type: 'lowpass', frequency: 2600, Q: 1.5 },
-    envelope: { attack: 0.03, decay: 0.15, sustain: 0.8, release: 0.12 },
-    filterEnvelope: { attack: 0.04, decay: 0.3, sustain: 0.7, release: 0.12, baseFrequency: 700, octaves: 2.2 },
-    volume: NIVEAU_HARMONICA,
-  }).connect(mains)
-  const souffle = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.1 }, volume: NIVEAU_HARMONICA - 22 }).connect(coupe)
+  // Construit à la première note d'harmonica (seulement dans le blues).
+  const harpe = aLaDemande(() => {
+    const coupe = new Tone.Filter({ type: 'bandpass', frequency: 1300, Q: 0.7 }).connect(formants)
+    const mains = new Tone.Tremolo({ frequency: 5.5, depth: 0.28, spread: 0 }).start(Tone.now()).connect(coupe)
+    const harmonica = new Tone.MonoSynth({
+      oscillator: { type: 'pulse', width: 0.22 } as Tone.OmniOscillatorOptions,
+      portamento: 0,
+      filter: { type: 'lowpass', frequency: 2600, Q: 1.5 },
+      envelope: { attack: 0.03, decay: 0.15, sustain: 0.8, release: 0.12 },
+      filterEnvelope: { attack: 0.04, decay: 0.3, sustain: 0.7, release: 0.12, baseFrequency: 700, octaves: 2.2 },
+      volume: NIVEAU_HARMONICA,
+    }).connect(mains)
+    const souffle = new Tone.NoiseSynth({ noise: { type: 'pink' }, envelope: { attack: 0.03, decay: 0.2, sustain: 0.4, release: 0.1 }, volume: NIVEAU_HARMONICA - 22 }).connect(coupe)
+    return { harmonica, souffle, souffler: jeuLie(harmonica), noeuds: [harmonica, souffle, mains, coupe] as Tone.ToneAudioNode[] }
+  })
   const chanter = jeuLie(voix)
-  const souffler = jeuLie(harmonica)
 
   return {
     sortie,
@@ -365,6 +496,7 @@ function chant(): SynthPiste {
     jouer: (ev, t, d) => {
       if (ev.notes[0] === 'adlib') return // les ad-libs sont de vrais enregistrements
       if (ev.son === 'harmonica') {
+        const { harmonica, souffle, souffler } = harpe()
         // Note tirée : elle part un demi-ton plus bas et remonte (comme en aspirant plus fort).
         harmonica.detune.cancelScheduledValues(t)
         harmonica.detune.setValueAtTime(ev.tire ? -100 * ev.tire : 0, t)
@@ -397,13 +529,17 @@ function chant(): SynthPiste {
     },
     pret: Promise.resolve(),
     effet(e) {
-      hauteur.pitch = e === 'grave' ? -5 : e === 'aigu' ? 7 : 0
-      hauteur.wet.rampTo(e === 'grave' || e === 'aigu' ? 1 : 0, 0.05)
-      robot.wet.rampTo(e === 'robot' ? 1 : 0, 0.05)
-      echo.wet.rampTo(e === 'echo' ? 0.45 : 0, 0.05)
+      formants.disconnect()
+      if (e === 'grave' || e === 'aigu') {
+        const h = hauteur()
+        h.pitch = e === 'grave' ? -5 : 7
+        formants.connect(h)
+      } else if (e === 'robot') formants.connect(robot())
+      else if (e === 'echo') formants.connect(echo())
+      else formants.connect(entreeReverb)
       reverb.fade.rampTo(e === 'cathedrale' ? 0.6 : 0.12, 0.05)
     },
-    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, harmonica, souffle, mains, coupe, hauteur, robot, echo, entreeReverb, salle, reverb, sortie].forEach((n) => n.dispose()),
+    liberer: () => [voix, vibrato, entree, ...filtres.flat(), formants, ...(harpe.deja()?.noeuds ?? []), hauteur.deja(), robot.deja(), echo.deja(), entreeReverb, salle, reverb, sortie].forEach((n) => n?.dispose()),
   }
 }
 
@@ -674,19 +810,36 @@ function reverbe(sortie: Tone.ToneAudioNode, duree: number, mouille: number) {
 }
 
 function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
-  // Son clair : léger chorus. Son « crunch » : les mêmes cordes passées dans une saturation.
-  const chorus = new Tone.Chorus({ frequency: 1.1, delayTime: 3, depth: 0.35, wet: 0.25 }).connect(sortie).start()
-  const gainClair = new Tone.Gain(0.75).connect(chorus)
-  const clair = echantillonneur(b.guitare, 0.25).connect(gainClair)
-  const filtre = new Tone.Filter(3200, 'lowpass').connect(sortie)
-  const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
-  const gainCrunch = new Tone.Gain(0.55).connect(saturation)
-  const crunch = echantillonneur(b.guitare, 0.18).connect(gainCrunch)
-  // Sons propres à une sous-catégorie : construits seulement la première fois qu'une boucle les joue
-  // (une chaîne d'effets inutilisée coûte quand même du calcul, sensible sur un téléphone).
+  // Chaque son n'est construit que la première fois qu'une boucle le joue : une chaîne d'effets
+  // inutilisée coûte quand même du calcul en continu (voir aLaDemande).
+  // Chorus partagé par le son clair et le son funk.
+  const chorus = aLaDemande(() => new Tone.Chorus({ frequency: 1.1, delayTime: 3, depth: 0.35, wet: 0.25 }).connect(sortie).start(Tone.now()))
   const chaines = new Map<string, Chaine>()
   const contexte = Tone.getContext()
   const fabriques: Record<string, () => Chaine> = {
+    // Son clair : léger chorus.
+    clair: () => {
+      const entree = new Tone.Gain(0.75).connect(chorus())
+      return { entree, cordes: echantillonneur(b.guitare, 0.25).connect(entree), noeuds: [] }
+    },
+    // Son « crunch » : les mêmes cordes passées dans une saturation.
+    crunch: () => {
+      const filtre = new Tone.Filter(3200, 'lowpass').connect(sortie)
+      const saturation = new Tone.Distortion({ distortion: 0.55, wet: 1 }).connect(filtre)
+      const entree = new Tone.Gain(0.55).connect(saturation)
+      return { entree, cordes: echantillonneur(b.guitare, 0.18).connect(entree), noeuds: [filtre, saturation] }
+    },
+    // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
+    muet: () => {
+      const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
+      const entree = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
+      return { entree, cordes: echantillonneur(b.guitareEtouffee, 0.05).connect(entree), noeuds: [passeHaut] }
+    },
+    // Son « funk » : la même Stratocaster, claire, notes courtes et nerveuses.
+    funk: () => {
+      const entree = new Tone.Gain(NIVEAU_FUNK).connect(chorus())
+      return { entree, cordes: echantillonneur(b.guitareFunk, 0.12).connect(entree), noeuds: [] }
+    },
     // Son « saturé » (blues-rock) : les mêmes cordes poussées dans une forte distorsion. Les graves sont
     // nettoyés avant (accords nets), puis un « baffle » d'ampli : coupe-haut et léger creux dans les médiums.
     sature: () => {
@@ -710,7 +863,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
     // 5,5 fois par seconde), puis une réverbération à ressort.
     tremolo: () => {
       const ressort = reverbe(sortie, 1.6, 0.16)
-      const vibreur = new Tone.Tremolo({ frequency: 5.5, depth: 0.7, spread: 0 }).connect(ressort.entree).start()
+      const vibreur = new Tone.Tremolo({ frequency: 5.5, depth: 0.7, spread: 0 }).connect(ressort.entree).start(Tone.now())
       const entree = new Tone.Gain(0.8).connect(vibreur)
       return { entree, cordes: echantillonneur(b.guitare, 0.5).connect(entree), noeuds: [...ressort.noeuds, vibreur] }
     },
@@ -729,8 +882,8 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
     },
   }
   /** Chaîne d'un son à la demande, créée dans le contexte audio de l'instrument (même pendant un export). */
-  const chaine = (son: string | undefined): Chaine | null => {
-    if (!son || !fabriques[son]) return null
+  const chaine = (son: string | undefined): Chaine => {
+    if (!son || !fabriques[son]) son = 'clair'
     let c = chaines.get(son)
     if (!c) {
       const avant = Tone.getContext()
@@ -744,18 +897,14 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
     }
     return c
   }
-  // Son « muet » (funk) : vraies cordes étouffées d'une Stratocaster, le « tchick » des guitares funk.
-  const passeHaut = new Tone.Filter(200, 'highpass').connect(sortie)
-  const gainMuet = new Tone.Gain(NIVEAU_ETOUFFE).connect(passeHaut)
-  const muet = echantillonneur(b.guitareEtouffee, 0.05).connect(gainMuet)
-  // Son « funk » : la même Stratocaster, claire, notes courtes et nerveuses.
-  const gainFunk = new Tone.Gain(NIVEAU_FUNK).connect(chorus)
-  const funk = echantillonneur(b.guitareFunk, 0.12).connect(gainFunk)
   // Son « cuivres » (soul) : vraie trompette, avec un peu de salle.
-  const salle = new Tone.Freeverb({ roomSize: 0.55, dampening: 3500, wet: 0.16 }).connect(sortie)
-  const gainTrompette = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle)
-  const coupee = echantillonneur(b.trompette, 0.08).connect(gainTrompette)
-  const tenue = echantillonneur(b.trompetteTenue, 0.2).connect(gainTrompette)
+  const cuivres = aLaDemande(() => {
+    const salle = freeverb(sortie, { roomSize: 0.55, dampening: 3500, wet: 0.16 })
+    const gain = new Tone.Gain(NIVEAU_TROMPETTE).connect(salle.entree)
+    const coupee = echantillonneur(b.trompette, 0.08).connect(gain)
+    const tenue = echantillonneur(b.trompetteTenue, 0.2).connect(gain)
+    return { coupee, tenue, noeuds: [coupee, tenue, gain, ...salle.noeuds] as Tone.ToneAudioNode[] }
+  })
   const cordes = Object.entries(b.guitare).map(([n, tampon]) => ({ hauteur: midi(n), prise: versTone(tampon) }))
   return {
     jouer(ev, t, d) {
@@ -763,7 +912,7 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
         // Note tirée (blues) : la prise la plus proche, lue plus lentement puis à sa vraie vitesse (bend).
         const h = midi(ev.notes[0])
         const c = cordes.reduce((a, x) => (Math.abs(x.hauteur - h) < Math.abs(a.hauteur - h) ? x : a))
-        const vers = ev.son === 'crunch' ? gainCrunch : (chaine(ev.son)?.entree ?? gainClair)
+        const vers = chaine(ev.son).entree
         const source = new Tone.ToneBufferSource({ url: c.prise, context: vers.context, fadeOut: 0.08, curve: 'linear' }).connect(vers)
         source.playbackRate.setValueAtTime(2 ** ((h - ev.tire - c.hauteur) / 12), t)
         source.playbackRate.linearRampToValueAtTime(2 ** ((h - c.hauteur) / 12), t + (ev.glissando ? GLISSANDO : TIRE))
@@ -774,10 +923,11 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
       if (ev.son === 'cuivres') {
         // Section de cuivres : les notes d'un accord partent ensemble.
         const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
+        const { tenue, coupee } = cuivres()
         ;(d > TENUE_TROMPETTE ? tenue : coupee).triggerAttackRelease(ev.notes, d * 0.92, t, v)
         return
       }
-      const s = chaine(ev.son)?.cordes ?? (ev.son === 'crunch' ? crunch : ev.son === 'muet' ? muet : ev.son === 'funk' ? funk : clair)
+      const s = chaine(ev.son).cordes
       const duree = ev.son === 'muet' ? dureeEtouffee(d) : d * 0.95
       // Une note seule (arpège) est renforcée pour sonner aussi fort qu'un accord.
       const v = ev.velocite * (ev.notes.length === 1 ? ARPEGE : 1)
@@ -786,14 +936,15 @@ function guitareEnregistree(b: Banque, sortie: Tone.ToneAudioNode): Jeu {
     },
     liberer: () => {
       for (const c of chaines.values()) [c.cordes, c.entree, ...c.noeuds].forEach((n) => n.dispose())
-      ;[clair, crunch, muet, funk, coupee, tenue, gainTrompette, salle, chorus, gainClair, filtre, saturation, gainCrunch, passeHaut, gainMuet, gainFunk].forEach((n) => n.dispose())
+      cuivres.deja()?.noeuds.forEach((n) => n.dispose())
+      chorus.deja()?.dispose()
     },
   }
 }
 
 function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPiste): Jeu {
-  const reverb = new Tone.Freeverb({ roomSize: 0.6, dampening: 3000, wet: 0.14 }).connect(sortie)
-  const gain = new Tone.Gain(0.9).connect(reverb)
+  const reverb = freeverb(sortie, { roomSize: 0.6, dampening: 3000, wet: 0.14 })
+  const gain = new Tone.Gain(0.9).connect(reverb.entree)
   const s = echantillonneur(b.piano, 0.5).connect(gain)
   return {
     jouer: (ev, t, d) => {
@@ -801,7 +952,7 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
       if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
       else parNote(ev, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, d, tn, v))
     },
-    liberer: () => [s, gain, reverb].forEach((n) => n.dispose()),
+    liberer: () => [s, gain, ...reverb.noeuds].forEach((n) => n.dispose()),
   }
 }
 

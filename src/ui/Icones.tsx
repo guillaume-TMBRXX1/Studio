@@ -175,3 +175,11 @@ export function IconeStyle() {
     </svg>
   )
 }
+
+export function IconeFermer() {
+  return (
+    <svg viewBox="0 0 24 24" {...trait}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11" />
+    </svg>
+  )
+}

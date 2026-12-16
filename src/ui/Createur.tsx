@@ -10,6 +10,7 @@ import { DecorNeon } from '../scene/Decor'
 import { GroupeMusiciens } from '../scene/Groupe'
 import { NEONS, idMusicien, type NeonId } from '../scene/config'
 import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
+import { renduLogiciel } from '../scene/rendu'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
@@ -31,7 +32,7 @@ import { useMelodie } from './etatMelodie'
 import { EditeurMelodie } from './EditeurMelodie'
 import { estMaMelodie } from '../director/melodie'
 import { Secours3D } from './Secours3D'
-import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle } from './Icones'
+import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle, IconeFermer } from './Icones'
 
 /** Musicien d'une piste (Sonny quand la guitare joue de la trompette). */
 const robotDe = (inst: Instrument, materiel?: Materiel | null) => ROBOTS.find((r) => r.id === idMusicien(inst, materiel))!
@@ -514,15 +515,69 @@ function FabriqueClip() {
 
 function Diagnostic({ qualite, auto, changer }: { qualite: NiveauQualite; auto: boolean; changer: () => void }) {
   const [ips, setIps] = useState<number | null>(null)
+  const [lignes, setLignes] = useState<[string, string][]>([])
+  const [copie, setCopie] = useState(false)
   useEffect(() => {
-    const id = setInterval(() => setIps((window as unknown as { __rendu?: { ips: number } }).__rendu?.ips ?? null), 1000)
+    let releve: (() => [string, string][]) | null = null
+    void import('./diagAudio').then((m) => (releve = m.releve))
+    const id = setInterval(() => {
+      setIps((window as unknown as { __rendu?: { ips: number } }).__rendu?.ips ?? null)
+      if (releve) setLignes(releve())
+    }, 1000)
     return () => clearInterval(id)
   }, [])
+  const copier = () => {
+    void navigator.clipboard.writeText(lignes.map(([k, v]) => `${k} : ${v}`).join('\n')).then(() => {
+      setCopie(true)
+      setTimeout(() => setCopie(false), 1500)
+    })
+  }
   return (
-    <button className="qualite diagnostic" onClick={changer}>
-      Qualité {qualite}
-      {auto && ' (auto)'} <b>{ips ?? '–'} i/s</b>
-    </button>
+    <div className="diagnostic">
+      <button className="qualite" onClick={changer}>
+        Qualité {qualite}
+        {auto && ' (auto)'} <b>{ips ?? '–'} i/s</b>
+      </button>
+      {lignes.length > 0 && (
+        <div className="releve">
+          <dl>
+            {lignes.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <button className="copier" onClick={copier}>
+            {copie ? 'Copié' : 'Copier le diagnostic'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Avertissement quand la 3D est dessinée sans carte graphique : l'image saccade et le son peut
+ * en souffrir ; le réglage se corrige dans le navigateur (Edge : accélération graphique désactivée).
+ */
+function AvisGraphique() {
+  const [ouvert, setOuvert] = useState(() => sessionStorage.getItem('avis-graphique') !== 'vu')
+  if (!ouvert) return null
+  const fermer = () => {
+    sessionStorage.setItem('avis-graphique', 'vu')
+    setOuvert(false)
+  }
+  return (
+    <div className="avis-graphique" role="status">
+      <p>
+        Votre navigateur dessine la 3D sans carte graphique : l'image et le son peuvent saccader. Dans Edge ou Chrome, activez
+        « Utiliser l'accélération graphique » (Paramètres › Système et performances), puis relancez le navigateur.
+      </p>
+      <button className="rond petit" aria-label="Fermer l'avertissement" title="Fermer" onClick={fermer}>
+        <IconeFermer />
+      </button>
+    </div>
   )
 }
 
@@ -750,6 +805,7 @@ export function Createur() {
       )}
 
       {morceau && <FabriqueClip />}
+      {renduLogiciel() && <AvisGraphique />}
       {DIAGNOSTIC && <Diagnostic qualite={qualite} auto={auto} changer={() => (setAuto(false), setQualite((q) => ORDRE[(ORDRE.indexOf(q) + 1) % ORDRE.length]))} />}
     </div>
   )
