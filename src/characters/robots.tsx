@@ -78,7 +78,7 @@ export const ROBOTS: DefRobot[] = [
   {
     id: 'teddy', numero: '03', nom: 'Teddy', role: 'Claviers',
     c: {
-      neon: '#B245FF', neonClair: '#CD85FF', coque: '#F2E6FF', creme: '#E9DDF5', brun: '#3A2756', noir: '#0E0B14',
+      neon: '#B245FF', neonClair: '#CD85FF', coque: '#F2E6FF', creme: '#E9DDF5', brun: '#211D1B', noir: '#0E0B14',
       veste: '#3A2756', vesteSombre: '#241836', capuche: '#CDBEE0', pantalon: '#3A2756', pantalonRaye: '#D9CCEA',
     },
     instrument: 'clavier', tenue: 'bomber', yeux: { repos: 'lunettes', joue: 'lunettes' },

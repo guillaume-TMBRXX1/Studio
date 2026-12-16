@@ -407,5 +407,7 @@ meshopt : 1,2 Mo). Il remplace l'ancien robot Nébule importé ; il joue encore 
 attendant la guitare crème.
 *Réalisé (Sonny)* : `public/models/robots/sonny.glb`, même préparation (1,3 Mo). Il tient la trompette dessinée en
 code, à la bouche sur les notes et baissée dans les silences.
+*Réalisé (Teddy)* : `public/models/robots/teddy.glb` (1,1 Mo), aux claviers dessinés en code ; la caisse du piano
+de scène passe du violet au noir, comme sur l'affiche.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
