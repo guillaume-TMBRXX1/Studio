@@ -105,7 +105,7 @@ function GrilleMesure({ mesure, ligne, croche, changer, valider }: { mesure: num
 
 export function EditeurMelodie() {
   const { melodie, modifier, fermer } = useMelodie()
-  // Brouillon affiché pendant qu'on dessine ; la mélodie n'est envoyée à Mellow qu'au lever du doigt.
+  // Brouillon affiché pendant qu'on dessine ; la mélodie n'est envoyée à Nola qu'au lever du doigt.
   const [brouillon, setBrouillon] = useState<Melodie>(melodie)
   useEffect(() => setBrouillon(melodie), [melodie])
   const dernier = useRef(brouillon)
@@ -119,7 +119,7 @@ export function EditeurMelodie() {
       <div className="panneau-titre">
         <div>
           <h2>
-            Ma mélodie <em>· Mellow</em>
+            Ma mélodie <em>· Nola</em>
           </h2>
           <p>Touche pour poser une note, glisse pour la tenir. Les lignes éclairées sonnent le mieux à cet endroit.</p>
         </div>

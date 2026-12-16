@@ -579,7 +579,7 @@ const aGauche = (a: Attaque) => a.pas % 16 < 8
 
 /**
  * Boîte à rythmes 808 (rap) : chaque note de basse est une touche de pas frappée du doigt ; un glissé
- * (^, _) fait tourner la molette de hauteur à la main droite. Brutus, massif, plie sur chaque note.
+ * (^, _) fait tourner la molette de hauteur à la main droite. Bruno, massif, plie sur chaque note.
  */
 function jeuBoite808(p: Pose, c: Contexte, f: string, w: number, amp: number, sens: number) {
   const base = postureDe('basse', 'boite-808')

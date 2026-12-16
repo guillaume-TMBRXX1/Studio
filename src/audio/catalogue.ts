@@ -44,7 +44,7 @@ export interface MotifBasse { rythme: string }
  */
 /**
  * Guitare et claviers. `son` : guitare clair / crunch / sature (distorsion, blues-rock) / acoustique (blues roots) / tremolo (nu-blues) / brillant (modern blues) / muet (accords étouffés, funk) / funk (Stratocaster claire) /
- * cuivres (trompette : Nébule pose sa guitare) ; claviers piano / rhodes / clavinet / orgue / synthe. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
+ * cuivres (trompette : Rico pose sa guitare) ; claviers piano / rhodes / clavinet / orgue / synthe. Par défaut, celui de l'ambiance. Arpège : 1 à 3 notes de l'accord, 4 fondamentale aiguë,
  * 5 quatrième note de l'accord (septième, neuvième) ou à défaut la troisième, b note bleue (tierce mineure
  * tirée jusqu'à la tierce majeure ; sur un accord mineur, tirée d'un ton jusqu'à la tierce mineure : blues), g glissé au bottleneck jusqu'à la fondamentale aiguë (slide : blues roots).
  */
@@ -60,7 +60,7 @@ export interface MotifChant {
   melodie: string[]
   /** Syllabe chantée (« ah » par défaut). */
   syllabe?: Syllabe
-  /** Harmonica (blues) : Mellow joue la mélodie à l'harmonica au lieu de la chanter. « A4~ » : note tirée. */
+  /** Harmonica (blues) : Nola joue la mélodie à l'harmonica au lieu de la chanter. « A4~ » : note tirée. */
   harmonica?: boolean
   /** Ad-libs (rap) : une ligne de 16 pas par mesure, chiffre 1 à 8 = interjection (voir ADLIBS), . silence. */
   adlibs?: string[]

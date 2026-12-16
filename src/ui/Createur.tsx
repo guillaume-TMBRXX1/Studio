@@ -8,13 +8,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Studio, type Marges } from '../scene/Studio'
 import { DecorNeon } from '../scene/Decor'
 import { GroupeMusiciens } from '../scene/Groupe'
-import { NEONS, ROBOT_PAR_INSTRUMENT, type NeonId } from '../scene/config'
+import { NEONS, idMusicien, type NeonId } from '../scene/config'
 import { ORDRE, qualiteInitiale, type NiveauQualite } from '../scene/qualite'
 import { ROBOTS } from '../characters/robots'
 import { INSTRUMENTS, NOMS_INSTRUMENTS, bouclesDe, type Instrument } from '../audio/catalogue'
 import { EFFETS_VOIX } from '../audio/voix'
 import { BIENTOT, STYLES, ambiance, nomComplet, type Ambiance } from '../audio/styles'
-import { MATERIEL_DEFAUT, NOMS_MATERIEL, materielAmbiance, materielDe } from '../director/materiel'
+import { MATERIEL_DEFAUT, NOMS_MATERIEL, materielAmbiance, materielDe, type Materiel } from '../director/materiel'
 import { moteurCharge, useAudio } from '../audio/etat'
 import { surprendre } from '../director/surprise'
 import { jouentA, presentA, sectionA, type Plan } from '../director/arrangeur'
@@ -33,12 +33,13 @@ import { estMaMelodie } from '../director/melodie'
 import { Secours3D } from './Secours3D'
 import { INSTRUMENTS as ICONES, IconeDes, IconeLecture, IconePartager, IconePause, IconeRetour, IconeSon, IconeSortie, IconeSourdine, IconeTelecharger, IconeCrayon, IconeStyle } from './Icones'
 
-const robotDe = (inst: Instrument) => ROBOTS.find((r) => r.id === ROBOT_PAR_INSTRUMENT[inst])!
+/** Musicien d'une piste (Sonny quand la guitare joue de la trompette). */
+const robotDe = (inst: Instrument, materiel?: Materiel | null) => ROBOTS.find((r) => r.id === idMusicien(inst, materiel))!
 
-/** Musiciens qui changent d'instrument dans une ambiance : « Pogo aux platines, Pixel au clavinet ». */
+/** Musiciens qui changent d'instrument dans une ambiance : « Tito aux platines, Sonny à la trompette ». */
 const changementsScene = (a: Ambiance) =>
   INSTRUMENTS.filter((i) => materielAmbiance(i, a) !== MATERIEL_DEFAUT[i])
-    .map((i) => `${robotDe(i).nom} ${NOMS_MATERIEL[materielAmbiance(i, a)]}`)
+    .map((i) => `${robotDe(i, materielAmbiance(i, a)).nom} ${NOMS_MATERIEL[materielAmbiance(i, a)]}`)
     .join(', ')
 const DIAGNOSTIC = new URLSearchParams(location.search).has('diag')
 
@@ -129,7 +130,7 @@ function RangeeInstruments() {
               ref={(b) => void (boutons.current[id] = b)}
               className={'rond' + (present ? ' present' : '') + (selection === id ? ' actif' : '') + (pistes[id].coupe ? ' coupe' : '')}
               aria-pressed={present}
-              aria-label={`${nom}${present ? ` (${robotDe(id).nom} joue)` : ''}`}
+              aria-label={`${nom}${present ? ` (${robotDe(id, materielDe(id, pistes[id].boucle)).nom} joue)` : ''}`}
               onClick={() => toucher(id)}
             >
               <Icone />
@@ -230,8 +231,8 @@ function PanneauMusicien({ inst }: { inst: Instrument }) {
   const effet = useAudio((e) => e.effetVoix)
   const { choisirBoucle, basculerCoupe, choisirEffetVoix } = useAudio.getState()
   const selectionner = useStudio((e) => e.selectionner)
-  const robot = robotDe(inst)
   const materiel = materielDe(inst, piste.boucle)
+  const robot = robotDe(inst, materiel)
   return (
     <>
       <div className="panneau-titre">
@@ -659,10 +660,10 @@ export function Createur() {
   // À l'accueil, la démo occupe tout l'écran.
   const realisation = useMemo(() => (tournage ? { tournage, cadre: exportEnCours ? null : demo ? cadreEcran : cadre, surPrise: setPrise } : null), [tournage, cadre, cadreEcran, exportEnCours, demo])
   const priseEnCours = tournage?.prises[prise]
-  const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette).nom}` : '') : ''
+  const legende = priseEnCours ? NOMS_PLANS[priseEnCours.type] + (priseEnCours.vedette ? ` · ${robotDe(priseEnCours.vedette, materielDe(priseEnCours.vedette, pistes[priseEnCours.vedette].boucle)).nom}` : '') : ''
 
   const panneauMusicien = selection && pistes[selection].boucle ? selection : null
-  // Éditeur de mélodie : ouvert depuis le panneau du chant ; refermé si Mellow sort ou si le morceau démarre.
+  // Éditeur de mélodie : ouvert depuis le panneau du chant ; refermé si Nola sort ou si le morceau démarre.
   const editeurOuvert = useMelodie((e) => e.ouvert)
   const melodieVisible = editeurOuvert && !morceau && !!pistes.chant.boucle
   const [styleOuvert, setStyleOuvert] = useState(false)

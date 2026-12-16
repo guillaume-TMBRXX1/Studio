@@ -6,7 +6,7 @@ export type NiveauQualite = 'haute' | 'moyenne' | 'basse'
 export interface ReglagesQualite {
   /** Densité de pixels maximale (2 = écran « retina » plein, coûteux). */
   dpr: number
-  /** Vrai reflet du décor au sol (re-rend toute la scène : réservé aux ordinateurs). */
+  /** Vrai reflet du décor au sol (re-rend toute la scène). Coupé partout depuis le studio clair : sur un sol beige, les reflets faisaient des fantômes autour de la scène. */
   reflet: boolean
   /** Ombres portées par la lumière principale (taille de la carte d'ombre, 0 = aucune). */
   ombres: number
@@ -19,7 +19,7 @@ export interface ReglagesQualite {
 }
 
 export const QUALITES: Record<NiveauQualite, ReglagesQualite> = {
-  haute: { dpr: 2, reflet: true, ombres: 2048, contact: { resolution: 1024, images: Infinity }, antialias: true },
+  haute: { dpr: 2, reflet: false, ombres: 2048, contact: { resolution: 1024, images: Infinity }, antialias: true },
   moyenne: { dpr: 1.5, reflet: false, ombres: 1024, contact: { resolution: 512, images: 1 }, antialias: true },
   basse: { dpr: 1, reflet: false, ombres: 0, contact: { resolution: 256, images: 1 }, antialias: false },
 }

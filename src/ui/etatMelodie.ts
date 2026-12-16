@@ -1,5 +1,5 @@
 // État de l'éditeur de mélodie : la mélodie du visiteur (gardée dans la mémoire du téléphone)
-// et l'ouverture de l'éditeur. Chaque retouche devient aussitôt la boucle de chant de Mellow.
+// et l'ouverture de l'éditeur. Chaque retouche devient aussitôt la boucle de chant de Nola.
 import { create } from 'zustand'
 import { useAudio } from '../audio/etat'
 import { boucleMelodie, chargerMelodie, estMaMelodie, proposerMelodie, sauverMelodie, type Melodie } from '../director/melodie'
@@ -7,10 +7,10 @@ import { boucleMelodie, chargerMelodie, estMaMelodie, proposerMelodie, sauverMel
 interface EtatMelodie {
   melodie: Melodie
   ouvert: boolean
-  /** Ouvre l'éditeur et fait chanter la mélodie à Mellow. */
+  /** Ouvre l'éditeur et fait chanter la mélodie à Nola. */
   ouvrir(): void
   fermer(): void
-  /** Remplace la mélodie ; Mellow la chante dès la mesure suivante. */
+  /** Remplace la mélodie ; Nola la chante dès la mesure suivante. */
   modifier(m: Melodie): void
 }
 

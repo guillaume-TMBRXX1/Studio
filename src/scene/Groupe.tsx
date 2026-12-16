@@ -16,7 +16,7 @@ import { materielDe, type Materiel } from '../director/materiel'
 import { PLACES, ROBOT_PAR_INSTRUMENT, type IdRobot } from './config'
 import { halo } from './Decor'
 
-export const TOUS: IdRobot[] = ['pogo', 'brutus', 'nebule', 'pixel', 'mellow']
+export const TOUS: IdRobot[] = ['tito', 'bruno', 'rico', 'teddy', 'nola', 'sonny']
 
 prechargerModeles()
 
@@ -42,7 +42,7 @@ function RobotModelePorte({ def, refs, materiel, url, habillage, corps }: { def:
   return <Robot def={def} pose="joue" refs={refs} materiel={materiel} habillage={{ corps, porte, avancePorte: avance }} />
 }
 
-// L'horloge est lue une seule fois par image, puis partagée par les cinq musiciens.
+// L'horloge est lue une seule fois par image, puis partagée par les musiciens.
 let horlogeImage: { image: number; h: Horloge } = { image: -1, h: lireHorloge() }
 function horloge(image: number) {
   if (horlogeImage.image !== image) horlogeImage = { image, h: lireHorloge() }
@@ -70,38 +70,65 @@ function EffetsChant({ couleur, hauteur, extras }: { couleur: string; hauteur: n
   )
 }
 
-function Musicien({ instrument, contreJour }: { instrument: Instrument; contreJour: boolean }) {
-  const id = ROBOT_PAR_INSTRUMENT[instrument]
+/**
+ * La piste de guitare a deux musiciens : Rico à la guitare, et Sonny qui ne monte sur scène que pour
+ * la trompette (boucles de cuivres). Pour chacun, l'instrument tenu est retouché en conséquence.
+ */
+const sonny = (): Materiel => 'trompette'
+const rico = (m: Materiel, precedent: Materiel | null): Materiel => (m === 'trompette' ? (precedent ?? 'guitare') : m)
+
+function Musicien({ instrument, id, contreJour }: { instrument: Instrument; id: IdRobot; contreJour: boolean }) {
   const def = ROBOTS.find((r) => r.id === id)!
   const { p, ry } = PLACES[id]
-  // En composition : sur scène dès que la piste a une boucle. En mode morceau : selon le plan,
+  // Sur la piste de guitare, chacun des deux musiciens ne joue que son instrument.
+  const partage = instrument === 'guitare'
+  const estLeSien = (boucle: string | null) => !partage || (materielDe(instrument, boucle) === 'trompette') === (id === 'sonny')
+  // En composition : sur scène dès que la piste a une boucle (la sienne). En mode morceau : selon le plan,
   // recalculé à chaque image (voir presentA).
-  const present = useAudio((e) => e.pistes[instrument].boucle !== null)
+  const piste = useAudio((e) => e.pistes[instrument].boucle !== null)
+  const present = useAudio((e) => e.pistes[instrument].boucle !== null && estLeSien(e.pistes[instrument].boucle))
   const [monte, setMonte] = useState(present)
+  const choix = partage ? (id === 'sonny' ? sonny : rico) : undefined
   // Instrument tenu (il change avec le style) : suivi par le metteur en scène, image par image.
-  const [materiel, setMateriel] = useState<Materiel>(() => materielDe(instrument, useAudio.getState().pistes[instrument].boucle))
+  const [materiel, setMateriel] = useState<Materiel>(() => {
+    const m = materielDe(instrument, useAudio.getState().pistes[instrument].boucle)
+    return choix ? choix(m, null) : m
+  })
   if (present && !sourceMusique().morceau && !monte) setMonte(true)
 
   const refs = useMemo<RefsRobot>(() => ({}), [])
   const extras = useMemo<ExtrasChant>(() => ({ anneaux: [], aura: null }), [])
-  const animateur = useMemo(() => new Animateur(instrument), [instrument])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const animateur = useMemo(() => new Animateur(instrument, choix), [instrument, id])
+  // Boucle entendue (l'ancienne joue jusqu'à la mesure d'entrée de la nouvelle) : Rico et Sonny se
+  // relaient quand le son change vraiment, pas dès qu'on choisit la boucle.
+  const ecoute = useMemo(() => ({ courante: null as string | null, precedente: null as string | null }), [])
   const fichiers = modeleDe(id)
   const relais = useMemo<{ habillage: Habillage | null }>(() => ({ habillage: null }), [])
   const racine = useRef<THREE.Group>(null)
-  const presentRef = useRef(present)
-  presentRef.current = present
+  const presentRef = useRef(piste)
+  presentRef.current = piste
 
   useFrame((etat, dt) => {
     const h = horloge(etat.gl.info.render.frame)
     const src = sourceMusique()
     const plan = src.morceau
-    const ici = plan ? presentA(plan, instrument, h.pas, src.morceauFini) : presentRef.current
+    let ici = plan ? presentA(plan, instrument, h.pas, src.morceauFini) : presentRef.current
+    const info = src.infoPiste(instrument)
+    if (partage && info) {
+      if (info.boucle !== ecoute.courante) {
+        ecoute.precedente = ecoute.courante
+        ecoute.courante = info.boucle
+      }
+      const entendue = h.mesure < info.entree ? ecoute.precedente : ecoute.courante
+      ici = ici && estLeSien(entendue ?? ecoute.courante)
+    }
     if (!monte) {
       if (ici) setMonte(true)
       return
     }
     if (!racine.current) return
-    const reste = animateur.image(dt, ici, src.infoPiste(instrument), h, refs, racine.current, src.effetVoix, instrument === 'chant' ? extras : undefined)
+    const reste = animateur.image(dt, ici, info, h, refs, racine.current, src.effetVoix, instrument === 'chant' ? extras : undefined)
     // Modèle importé : il prend la pose que le metteur en scène vient de donner au robot en code.
     if (fichiers && relais.habillage) relais.habillage.recopier(refs)
     suivi[id] = { etat: animateur.etat, vivacite: animateur.vivacite, pose: animateur.pose, figure: animateur.figure, materiel: animateur.materiel ?? undefined }
@@ -145,8 +172,9 @@ export const GroupeMusiciens = memo(function GroupeMusiciens({
   return (
     <MatieresRiches.Provider value={matieresRiches}>
       {INSTRUMENTS.map((inst) => (
-        <Musicien key={inst} instrument={inst} contreJour={contreJour} />
+        <Musicien key={inst} instrument={inst} id={ROBOT_PAR_INSTRUMENT[inst]} contreJour={contreJour} />
       ))}
+      <Musicien instrument="guitare" id="sonny" contreJour={contreJour} />
     </MatieresRiches.Provider>
   )
 })

@@ -102,7 +102,7 @@ try {
     return { materiels, scratch, deplacement, appui: surK.mainG[1], repos: gestes.poseBase('batterie', 'pads').mainG[1], xK: surK.mainG[0], libre, allumes: lumiere.filter((x) => x > 0.5).length, figures: [...figures] }
   })
   verifier(style.materiels.join(' ') === 'kit platines pads clavinet rhodes piano micro-vintage micro', `instrument tenu selon le style et le son (${style.materiels.join(', ')})`)
-  verifier(style.scratch > 0.4 && style.deplacement > 0.03, `platines : Pogo scratche quand le scratch s'entend (disque ±${style.scratch.toFixed(2)} rad, main ${(style.deplacement * 100).toFixed(1)} cm)`)
+  verifier(style.scratch > 0.4 && style.deplacement > 0.03, `platines : Tito scratche quand le scratch s'entend (disque ±${style.scratch.toFixed(2)} rad, main ${(style.deplacement * 100).toFixed(1)} cm)`)
   verifier(style.appui < style.repos - 0.015 && style.xK > 0.1, `pad de samples : la main gauche frappe le pad de la grosse caisse (${style.appui.toFixed(3)} m contre ${style.repos.toFixed(3)} au repos)`)
   verifier(style.allumes >= 1, `le pad frappé s'allume (${style.allumes})`)
   verifier(['casque', 'scratch'].every((f) => style.figures.includes(f)) && !style.figures.includes('crash'), `figures des platines : ${style.figures.join(', ')}`)
@@ -130,12 +130,12 @@ try {
     const figures = new Set(Array.from({ length: 40 }, (_, i) => gestes.figureA('chant', i + 1, 'micro-main')))
     return { materiels, surNote, avantNote, molette, allumee: lumieres[0], enPhrase, silence, brasAdlib, brasAvant, adlibs: pc.voix.adlib.length, figures: [...figures] }
   })
-  verifier(rap.materiels.join(' ') === 'platines boite-808 micro-main', `rap : Pogo aux platines, Brutus à la boîte à rythmes 808, Mellow au micro à la main (${rap.materiels.join(', ')})`)
+  verifier(rap.materiels.join(' ') === 'platines boite-808 micro-main', `rap : Tito aux platines, Bruno à la boîte à rythmes 808, Nola au micro à la main (${rap.materiels.join(', ')})`)
   verifier(rap.surNote[1] < rap.avantNote[1] - 0.02 && rap.surNote[0] > 0.2, `808 : la main gauche frappe la touche du premier pas (${rap.surNote[1].toFixed(3)} m contre ${rap.avantNote[1].toFixed(3)} juste avant)`)
   verifier(Math.abs(rap.molette) > 0.5, `808 : la molette tourne pendant le glissé (${rap.molette.toFixed(2)} rad)`)
   verifier(rap.allumee > 0.5, `808 : la touche jouée s'allume (${rap.allumee.toFixed(2)})`)
   verifier(rap.enPhrase > rap.silence + 0.08, `micro à la main : contre la bouche quand il rappe, plus bas dans les silences (${rap.enPhrase.toFixed(2)} m contre ${rap.silence.toFixed(2)})`)
-  verifier(rap.adlibs === 2 && rap.brasAdlib > 1.35 && rap.brasAdlib > rap.brasAvant + 0.3, `ad-lib : Mellow lève le bras (${rap.brasAvant.toFixed(2)} → ${rap.brasAdlib.toFixed(2)} m)`)
+  verifier(rap.adlibs === 2 && rap.brasAdlib > 1.35 && rap.brasAdlib > rap.brasAvant + 0.3, `ad-lib : Nola lève le bras (${rap.brasAvant.toFixed(2)} → ${rap.brasAdlib.toFixed(2)} m)`)
   verifier(['penche', 'rebond', 'bras-leve'].every((f) => rap.figures.includes(f)) && !rap.figures.includes('micro'), `figures du rappeur : ${rap.figures.join(', ')}`)
 
   console.log('Soul : trompette et orgue (calcul pur)')
@@ -151,7 +151,7 @@ try {
     const tenue = gestes.poseJoue(ctx(partition('so-gui-03'), 8))
     return { materiels, mainNote: note.mainD[1], mainSilence: silence.mainD[1], torsion: note.corpsY - silence.corpsY, pavillonCourt: note.pointeD[1], pavillonTenu: tenue.pointeD[1] }
   })
-  verifier(soul.materiels.join(' ') === 'trompette guitare orgue piano micro-vintage', `soul : Nébule à la trompette (guitare sur une boucle), Pixel à l'orgue (piano sur d'autres), Mellow au micro vintage (${soul.materiels.join(', ')})`)
+  verifier(soul.materiels.join(' ') === 'trompette guitare orgue piano micro-vintage', `soul : trompette sur la piste de guitare (guitare sur une boucle), Teddy à l'orgue (piano sur d'autres), Nola au micro vintage (${soul.materiels.join(', ')})`)
   verifier(soul.mainNote > 1.05 && soul.mainNote > soul.mainSilence + 0.15, `trompette à la bouche sur la note, baissée dans le silence (main ${soul.mainNote.toFixed(2)} m contre ${soul.mainSilence.toFixed(2)})`)
   verifier(soul.torsion > 0.3, `de trois quarts pour jouer (buste tourné de ${soul.torsion.toFixed(2)} rad)`)
   verifier(soul.pavillonTenu > soul.pavillonCourt + 0.15, `le pavillon se relève sur une note tenue (${soul.pavillonCourt.toFixed(2)} → ${soul.pavillonTenu.toFixed(2)})`)
@@ -168,7 +168,7 @@ try {
     const stabs = gestes.poseJoue(ctx('ho-pia-01', 3))
     return { materiels, mainBouton: debut.mainG, mainStabs: stabs.mainG, boutonDebut: debut.molette, boutonFin: fin.molette, droite: debut.mainD[1] }
   })
-  verifier(house.materiels.join(' ') === 'platines synthe piano guitare', `house : Pogo aux platines, Pixel au synthé (piano sur les boucles de piano house), Nébule à la guitare (${house.materiels.join(', ')})`)
+  verifier(house.materiels.join(' ') === 'platines synthe piano guitare', `house : Tito aux platines, Teddy au synthé (piano sur les boucles de piano house), Rico à la guitare (${house.materiels.join(', ')})`)
   verifier(house.mainBouton[0] > 0.45 && house.mainStabs[0] < 0.4, `synthé : la main gauche tient le bouton du filtre pendant un balayage (x ${house.mainBouton[0].toFixed(2)} m), elle reste aux touches sinon (x ${house.mainStabs[0].toFixed(2)} m)`)
   verifier(house.boutonFin < house.boutonDebut - 3, `le bouton du filtre tourne au fil de la boucle (${house.boutonDebut.toFixed(2)} → ${house.boutonFin.toFixed(2)} rad)`)
 
@@ -192,24 +192,24 @@ try {
     const [s0, s1] = [gestes.poseJoue(ctxS(0.01)).mainG, gestes.poseJoue(ctxS(2)).mainG]
     return { materiels, pousse: pousse - avant, mainsNote: note.mainD[1], mainsSilence: silence.mainD[1], gauche: note.mainG[1], glisse: s0[0] - s1[0], slidePousse: Math.abs(s1[1] - s0[1]) }
   })
-  verifier(blues.materiels.join(' ') === 'micro-vintage harmonica guitare kit', `blues : Mellow au micro vintage, à l'harmonica sur les boucles d'harmonica ; Nébule à la guitare, Pogo à la batterie (${blues.materiels.join(', ')})`)
+  verifier(blues.materiels.join(' ') === 'micro-vintage harmonica guitare kit', `blues : Nola au micro vintage, à l'harmonica sur les boucles d'harmonica ; Rico à la guitare, Tito à la batterie (${blues.materiels.join(', ')})`)
   verifier(blues.pousse > 0.015, `bend : le doigt pousse la corde pendant la note tirée (${(blues.pousse * 1000).toFixed(0)} mm)`)
   verifier(blues.glisse > 0.01 && blues.slidePousse < 0.005, `bottleneck : la main glisse le long du manche (${(blues.glisse * 1000).toFixed(0)} mm) sans pousser la corde`)
   verifier(blues.mainsNote > 1.05 && blues.gauche > 1.03 && blues.mainsNote > blues.mainsSilence + 0.15, `harmonica : les deux mains en coupe sous la bouche sur la note (${blues.mainsNote.toFixed(2)} m), plus bas dans le silence (${blues.mainsSilence.toFixed(2)} m)`)
 
   console.log('Entrée en scène')
-  verifier((await etat('pogo')) === 'absent', 'au départ, Pogo est absent')
+  verifier((await etat('tito')) === 'absent', 'au départ, Tito est absent')
   await page.getByRole('button', { name: /^Batterie/ }).click()
-  verifier(await attendreEtat('pogo', 'entree', 3000), 'toucher Batterie fait entrer Pogo')
-  verifier(await attendreEtat('pogo', 'joue', 5000), 'puis il joue tout de suite (la musique démarre)')
+  verifier(await attendreEtat('tito', 'entree', 3000), 'toucher Batterie fait entrer Tito')
+  verifier(await attendreEtat('tito', 'joue', 5000), 'puis il joue tout de suite (la musique démarre)')
   await page.getByRole('button', { name: 'Mettre en pause' }).click()
-  verifier(await attendreEtat('pogo', 'attente', 3000), 'pause : il attend')
+  verifier(await attendreEtat('tito', 'attente', 3000), 'pause : il attend')
 
   console.log('Lecture')
   await page.getByRole('button', { name: /^Guitare/ }).click()
   await page.getByRole('button', { name: /^Basse/ }).click()
-  verifier(await attendreEtat('pogo', 'joue', 5000), 'ajouter un musicien relance la musique : Pogo rejoue')
-  verifier(await attendreEtat('nebule', 'joue', 5000), 'Nébule joue aussi')
+  verifier(await attendreEtat('tito', 'joue', 5000), 'ajouter un musicien relance la musique : Tito rejoue')
+  verifier(await attendreEtat('rico', 'joue', 5000), 'Rico joue aussi')
   await attendre(800)
 
   // Horloge audible : en retard sur l'horloge de programmation de Tone (anticipation + latence).
@@ -220,12 +220,12 @@ try {
   })
   verifier(ecart > 0.05 && ecart < 0.45, `l'image suit le son entendu, pas le son programmé à l'avance (décalage ${ecart.toFixed(3)} s)`)
 
-  // Calage : on échantillonne, pendant la lecture, la position audible et le bras gauche de Pogo.
+  // Calage : on échantillonne, pendant la lecture, la position audible et le bras gauche de Tito.
   const ech = await page.evaluate(async () => {
     const out = []
     const fin = performance.now() + 7000
     while (performance.now() < fin) {
-      const a = window.__anim.pogo
+      const a = window.__anim.tito
       const h = window.__studio.lireHorloge()
       out.push({ pas: h.pas, bras: -a.pose.mainG[1], viv: a.vivacite })
       await new Promise((r) => requestAnimationFrame(r))
@@ -249,13 +249,13 @@ try {
   console.log('Coupure')
   await page.getByRole('button', { name: /^Batterie/ }).click() // ouvre son panneau
   await page.getByRole('button', { name: 'Couper le son' }).click()
-  verifier(await attendreEtat('pogo', 'attente', 3000), 'piste coupée : Pogo s\'arrête de jouer')
+  verifier(await attendreEtat('tito', 'attente', 3000), 'piste coupée : Tito s\'arrête de jouer')
   await attendre(1200)
   const immobile = await page.evaluate(async () => {
     let max = 0
-    const r = window.__anim.pogo.pose
+    const r = window.__anim.tito.pose
     for (let i = 0; i < 20; i++) {
-      const p = window.__anim.pogo.pose
+      const p = window.__anim.tito.pose
       const mains = [0, 1, 2].reduce((t, k) => t + Math.abs(p.mainD[k] - r.mainD[k]) + Math.abs(p.mainG[k] - r.mainG[k]), 0)
       max = Math.max(max, mains + Math.abs(p.y) + Math.abs(p.ecrase - 1))
       await new Promise((res) => setTimeout(res, 80))
@@ -263,13 +263,13 @@ try {
     return max
   })
   verifier(immobile < 0.015, `il reste immobile pendant que les autres jouent (mouvement max ${immobile.toFixed(4)})`)
-  verifier((await etat('nebule')) === 'joue', 'Nébule continue de jouer')
+  verifier((await etat('rico')) === 'joue', 'Rico continue de jouer')
   await page.getByRole('button', { name: 'Remettre le son' }).click()
-  verifier(await attendreEtat('pogo', 'joue', 3000), 'rétablie : Pogo rejoue')
+  verifier(await attendreEtat('tito', 'joue', 3000), 'rétablie : Tito rejoue')
 
   console.log('Chanteur et effets de voix')
   await page.getByRole('button', { name: /^Chant/ }).click()
-  verifier(await attendreEtat('mellow', 'joue', 6000), 'Mellow entre et chante')
+  verifier(await attendreEtat('nola', 'joue', 6000), 'Nola entre et chante')
   for (const nom of ['Aiguë', 'Grave', 'Robot', 'Écho', 'Cathédrale']) {
     await page.getByRole('button', { name: nom, exact: true }).click()
     await attendre(nom === 'Écho' ? 2500 : 1200)
@@ -285,12 +285,12 @@ try {
     return false
   }
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('boom-bap'))
-  verifier(await attendreMateriel('pogo', 'platines'), 'boom bap : Pogo passe aux platines')
-  verifier(await attendreEtat('pogo', 'joue', 6000), 'et il joue aussitôt')
+  verifier(await attendreMateriel('tito', 'platines'), 'boom bap : Tito passe aux platines')
+  verifier(await attendreEtat('tito', 'joue', 6000), 'et il joue aussitôt')
   const disque = await page.evaluate(async () => {
     let max = 0
     for (let i = 0; i < 90; i++) {
-      max = Math.max(max, Math.abs(window.__anim.pogo.pose.disque))
+      max = Math.max(max, Math.abs(window.__anim.tito.pose.disque))
       await new Promise((r) => requestAnimationFrame(r))
     }
     return max
@@ -298,41 +298,43 @@ try {
   verifier(disque > 0.1, `il scratche pendant la lecture (disque ±${disque.toFixed(2)} rad)`)
   await page.screenshot({ path: 'scripts/captures/animation-platines.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('funk-70'))
-  verifier(await attendreMateriel('mellow', 'micro-vintage'), 'funk : Mellow prend un micro vintage')
-  verifier(await attendreMateriel('pogo', 'kit'), 'et Pogo retrouve sa batterie')
+  verifier(await attendreMateriel('nola', 'micro-vintage'), 'funk : Nola prend un micro vintage')
+  verifier(await attendreMateriel('tito', 'kit'), 'et Tito retrouve sa batterie')
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('lofi-chill'))
-  verifier(await attendreMateriel('pogo', 'pads'), 'lo-fi : Pogo passe au pad de samples')
+  verifier(await attendreMateriel('tito', 'pads'), 'lo-fi : Tito passe au pad de samples')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-pads.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('rap-trap'))
-  verifier(await attendreMateriel('brutus', 'boite-808'), 'rap : Brutus passe à la boîte à rythmes 808')
-  verifier(await attendreMateriel('mellow', 'micro-main') && await attendreMateriel('pogo', 'platines'), 'Mellow prend le micro à la main, Pogo les platines')
-  verifier(await attendreEtat('brutus', 'joue', 6000), 'et Brutus joue aussitôt sur la boîte à rythmes')
+  verifier(await attendreMateriel('bruno', 'boite-808'), 'rap : Bruno passe à la boîte à rythmes 808')
+  verifier(await attendreMateriel('nola', 'micro-main') && await attendreMateriel('tito', 'platines'), 'Nola prend le micro à la main, Tito les platines')
+  verifier(await attendreEtat('bruno', 'joue', 6000), 'et Bruno joue aussitôt sur la boîte à rythmes')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-rap.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('soul-60'))
-  verifier(await attendreMateriel('nebule', 'trompette'), `soul : Nébule prend la trompette (${await materielDe('nebule')})`)
-  verifier(await attendreMateriel('brutus', 'basse') && await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro-vintage'), 'Brutus retrouve sa basse, Pogo sa batterie, Mellow prend le micro vintage')
-  verifier(await attendreEtat('nebule', 'joue', 6000), 'et Nébule joue aussitôt')
+  verifier(await attendreMateriel('sonny', 'trompette'), `soul : Sonny monte sur scène avec sa trompette (${await materielDe('sonny')})`)
+  verifier(await attendreEtat('rico', 'absent', 6000), 'et Rico lui laisse la place')
+  verifier(await attendreMateriel('bruno', 'basse') && await attendreMateriel('tito', 'kit') && await attendreMateriel('nola', 'micro-vintage'), 'Bruno retrouve sa basse, Tito sa batterie, Nola prend le micro vintage')
+  verifier(await attendreEtat('sonny', 'joue', 6000), 'et Sonny joue aussitôt')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-soul.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('house-club'))
-  verifier(await attendreMateriel('pogo', 'platines') && await attendreMateriel('nebule', 'guitare') && await attendreMateriel('mellow', 'micro'), 'house : Pogo aux platines, Nébule retrouve sa guitare, Mellow son micro')
-  verifier(await attendreEtat('pogo', 'joue', 6000), 'et Pogo mixe aussitôt')
+  verifier(await attendreMateriel('tito', 'platines') && await attendreMateriel('rico', 'guitare') && await attendreMateriel('nola', 'micro'), 'house : Tito aux platines, Rico revient avec sa guitare, Nola son micro')
+  verifier(await attendreEtat('sonny', 'absent', 6000), 'et Sonny quitte la scène')
+  verifier(await attendreEtat('tito', 'joue', 6000), 'et Tito mixe aussitôt')
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-house.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('blues-chicago'))
-  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('nebule', 'guitare'), 'blues : Pogo retrouve sa batterie, Nébule garde sa guitare')
-  const mellowBlues = await page.evaluate(() => window.__anim.mellow?.materiel)
-  verifier(mellowBlues === 'micro-vintage' || mellowBlues === 'harmonica', `Mellow au micro vintage ou à l'harmonica selon sa boucle (${mellowBlues})`)
+  verifier(await attendreMateriel('tito', 'kit') && await attendreMateriel('rico', 'guitare'), 'blues : Tito retrouve sa batterie, Rico garde sa guitare')
+  const mellowBlues = await page.evaluate(() => window.__anim.nola?.materiel)
+  verifier(mellowBlues === 'micro-vintage' || mellowBlues === 'harmonica', `Nola au micro vintage ou à l'harmonica selon sa boucle (${mellowBlues})`)
   await attendre(1500)
   await page.screenshot({ path: 'scripts/captures/animation-blues.png' })
   await page.evaluate(() => window.__studio.useAudio.getState().choisirAmbiance('pop-neon'))
-  verifier(await attendreMateriel('pogo', 'kit') && await attendreMateriel('mellow', 'micro') && await attendreMateriel('brutus', 'basse') && await attendreMateriel('nebule', 'guitare'), 'retour en pop : batterie, basse, guitare et micro d\'origine')
+  verifier(await attendreMateriel('tito', 'kit') && await attendreMateriel('nola', 'micro') && await attendreMateriel('bruno', 'basse') && await attendreMateriel('rico', 'guitare'), 'retour en pop : batterie, basse, guitare et micro d\'origine')
 
   console.log('Sortie')
-  await page.getByRole('button', { name: 'Faire sortir Mellow' }).click()
-  verifier(await attendreEtat('mellow', 'absent', 3000), 'Faire sortir : Mellow quitte la scène')
+  await page.getByRole('button', { name: 'Faire sortir Nola' }).click()
+  verifier(await attendreEtat('nola', 'absent', 3000), 'Faire sortir : Nola quitte la scène')
 
   verifier(erreurs.length === 0, `aucune erreur dans la page${erreurs.length ? ' : ' + erreurs.slice(0, 3).join(' | ') : ''}`)
 } finally {

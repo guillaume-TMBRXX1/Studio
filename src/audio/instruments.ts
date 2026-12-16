@@ -546,7 +546,7 @@ const TIRE = 0.18
 const GLISSANDO = 0.28
 /** Harmonica (volume en dB, au niveau de la voix chantée). */
 const NIVEAU_HARMONICA = 2
-/** House : kit TR-909, basse synthé (enregistrée ; volume en dB de celle de secours), synthé de Pixel. */
+/** House : kit TR-909, basse synthé (enregistrée ; volume en dB de celle de secours), synthé de Teddy. */
 const NIVEAU_HOUSE = 0.5
 const NIVEAU_BASSE_SYNTHE = 1
 const NIVEAU_BASSE_SYNTHE_SECOURS = -6

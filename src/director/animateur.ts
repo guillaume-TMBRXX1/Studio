@@ -104,7 +104,14 @@ export class Animateur {
   private ressorts: Record<string, Ressort> = {}
   private mains: { d: Ressort[]; g: Ressort[]; pd: Ressort[]; pg: Ressort[] }
 
-  constructor(readonly instrument: Instrument) {
+  /**
+   * `choix` : retouche l'instrument tenu (Sonny ne tient que la trompette ; Rico garde sa guitare
+   * pendant que Sonny joue).
+   */
+  constructor(
+    readonly instrument: Instrument,
+    private readonly choix?: (m: Materiel, precedent: Materiel | null) => Materiel,
+  ) {
     this.pose = poseBase(instrument)
     for (const k of Object.keys(SCALAIRES)) this.ressorts[k] = new Ressort(this.pose[k as keyof typeof SCALAIRES])
     const r = (v: Vec | null) => (v ?? [0, 0, 1]).map((x) => new Ressort(x))
@@ -163,7 +170,8 @@ export class Animateur {
     const avantEntree = piste ? h.mesure < piste.entree : false
     const boucleEntendue = avantEntree ? this.bouclePrecedente : this.boucleCourante
     // Instrument tenu : celui du style de la boucle entendue. Quand il change, petit saut de bascule.
-    const materiel = materielDe(this.instrument, boucleEntendue ?? this.boucleCourante)
+    const calcule = materielDe(this.instrument, boucleEntendue ?? this.boucleCourante)
+    const materiel = this.choix ? this.choix(calcule, this.materiel) : calcule
     if (materiel !== this.materiel) {
       if (this.materiel !== null && this.etat !== 'entree' && this.etat !== 'absent') this.bascule = 0
       this.materiel = materiel

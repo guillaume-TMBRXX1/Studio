@@ -1,4 +1,4 @@
-/* Interface sombre et sobre (direction validée) : accent ambre par défaut. */
+/* Interface sombre et sobre sur un studio beige : accent ambre par défaut. */
 :root {
   --nuit: #1d1613;
   --panneau: #241c18;
@@ -68,7 +68,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 html, body, #root { height: 100%; }
 body { overscroll-behavior: none; }
 .secours-3d { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 8px; padding: 24px; font-size: 15px; }
-.createur { position: fixed; inset: 0; overflow: hidden; background: var(--nuit); --nuit-panneau: #161210; }
+.createur { position: fixed; inset: 0; overflow: hidden; background: #cdb6a7; --nuit-panneau: #161210; }
 .zone-scene { position: absolute; inset: 0; }
 button:focus-visible { outline: 2px solid var(--neon); outline-offset: 3px; }
 button:disabled { opacity: 0.4; cursor: default; }
@@ -92,7 +92,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .bas-createur > * { pointer-events: auto; }
 .rangee-instruments { display: flex; justify-content: space-between; gap: 6px; padding: 0 18px; width: 100%; max-width: 560px; margin: 0 auto; }
 .instrument { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 64px; }
-.instrument span { font-size: 12px; font-weight: 400; letter-spacing: 0.02em; color: #cfc3ba; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
+.instrument span { font-size: 12px; font-weight: 500; letter-spacing: 0.02em; color: #4a3a30; }
+/* Studio clair : les boutons posés sur la scène gardent un fond sombre pour rester lisibles. */
+.barre-haut .rond, .rangee-instruments .rond { background: rgba(22, 18, 16, 0.72); }
 .rangee-instruments .rond.present { box-shadow: inset 0 0 0 1.5px var(--neon), 0 0 calc(4px + var(--niveau, 0) * 22px) calc(var(--niveau, 0) * 3px) color-mix(in srgb, var(--neon) 55%, transparent); }
 .rangee-instruments .rond.actif { background: var(--neon); color: #160f0b; }
 .rangee-instruments .rond.coupe { opacity: 0.55; }

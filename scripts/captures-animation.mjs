@@ -28,7 +28,7 @@ try {
     for (const [i, b] of Object.entries({ basse: 'bas-02', guitare: 'gui-01', piano: 'pia-01', chant: 'cha-01' })) st.choisirBoucle(i, b)
   })
   await attendre(2500)
-  const robots = { batterie: 'pogo', basse: 'brutus', guitare: 'nebule', piano: 'pixel', chant: 'mellow' }
+  const robots = { batterie: 'tito', basse: 'bruno', guitare: 'rico', piano: 'teddy', chant: 'nola' }
   for (const [inst, id] of Object.entries(robots)) {
     const images = []
     for (const t of instants) {

@@ -1,8 +1,8 @@
-// Instrument tenu sur scène par chaque musicien : il change avec le style. Pogo passe aux platines en
-// boom bap et au pad de samples en lo-fi, Pixel joue sur un Rhodes ou un clavinet quand la boucle en a
-// le son, Mellow prend un micro vintage en funk. En rap, Brutus joue la basse 808 sur une boîte à rythmes
-// et Mellow rappe micro à la main. En soul, Nébule prend la trompette sur les boucles de cuivres, Pixel l'orgue.
-// En house, Pogo passe aux platines et Pixel au synthé. En blues, Mellow sort son harmonica sur les boucles
+// Instrument tenu sur scène par chaque musicien : il change avec le style. Tito passe aux platines en
+// boom bap et au pad de samples en lo-fi, Teddy joue sur un Rhodes ou un clavinet quand la boucle en a
+// le son, Nola prend un micro vintage en funk. En rap, Bruno joue la basse 808 sur une boîte à rythmes
+// et Nola rappe micro à la main. En soul, Rico prend la trompette sur les boucles de cuivres, Teddy l'orgue.
+// En house, Tito passe aux platines et Teddy au synthé. En blues, Nola sort son harmonica sur les boucles
 // d'harmonica. Module pur (sans Three.js), partagé par la scène et les gestes.
 import { boucle, ambianceDe, type Instrument, type MotifChant } from '../audio/catalogue'
 import { sonDe } from '../audio/motifs'
@@ -18,7 +18,7 @@ export const MATERIEL_DEFAUT: Record<Instrument, Materiel> = {
   chant: 'micro',
 }
 
-/** Ce que le musicien a dans les mains, dit en français (« Pogo aux platines »). */
+/** Ce que le musicien a dans les mains, dit en français (« Tito aux platines »). */
 export const NOMS_MATERIEL: Record<Materiel, string> = {
   kit: 'à la batterie',
   platines: 'aux platines',
