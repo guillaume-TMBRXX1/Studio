@@ -6,7 +6,7 @@ import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
 import { BOITE_808, BOUTON_FILTRE, BRAS, LEVRES, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
-import { BatterieModele, objetModele, TrompetteModele } from './modeles'
+import { BatterieModele, objetModele, PianoModele, TrompetteModele } from './modeles'
 
 // ————— Définitions —————
 
@@ -1188,6 +1188,18 @@ function Trompette() {
 }
 
 /** Trompette importée (Tripo) si elle existe ; celle dessinée en code pendant son téléchargement. */
+/** Piano acoustique : modèle importé ; les autres claviers (Rhodes, clavinet, orgue, synthé) restent en code. */
+function ClavierAuChoix({ variante, refs }: { variante?: string; refs?: RefsRobot }) {
+  const url = !variante || variante === 'piano' ? objetModele('piano') : null
+  if (!url) return <Clavier variante={variante} refs={refs} />
+  if (refs) refs.rotor = undefined
+  return (
+    <Suspense fallback={<Clavier variante={variante} refs={refs} />}>
+      <PianoModele url={url} />
+    </Suspense>
+  )
+}
+
 function BatterieAuChoix() {
   const url = objetModele('batterie')
   if (!url) return <Batterie />
@@ -1781,7 +1793,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: 
         {/* Instruments posés au sol : ils ne bougent pas avec le musicien */}
         <group ref={(o) => void (refs && (refs.sol = o))}>
           <Fusion key={materiel}>
-            {joue && inst === 'clavier' && <Clavier variante={materiel} refs={refs} />}
+            {joue && inst === 'clavier' && <ClavierAuChoix variante={materiel} refs={refs} />}
             {joue && kit && <BatterieAuChoix />}
             {joue && inst === 'batterie' && materiel === 'platines' && <Platines refs={refs} />}
             {joue && inst === 'batterie' && materiel === 'pads' && <Pads refs={refs} />}

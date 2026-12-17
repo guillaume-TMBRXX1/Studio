@@ -423,5 +423,8 @@ embouchure calée sur la trompette en code et agrandie de 60 % ; la trompette en
 *Réalisé (batterie)* : batterie Tripo de Tito (HD allégé à 100 000 triangles, relief recuit, 1,9 Mo), inversée
 gauche-droite (caisse claire et crash à sa droite) et agrandie de 1,8 pour ses bras de figurine ; les points de frappe
 sont mesurés sur le modèle (`KIT_MODELE`), la main gauche frappe le tom basse.
+*Réalisé (piano)* : clavier sur pieds Tripo de Teddy (HD allégé à 80 000 triangles, relief recuit, 1,2 Mo), tourné
+d'un demi-tour et agrandi pour que ses touches tombent à la place de celles en code ; utilisé pour le piano,
+les autres claviers (Rhodes, clavinet, orgue, synthé) restent dessinés en code.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.

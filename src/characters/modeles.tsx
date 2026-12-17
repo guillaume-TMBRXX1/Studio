@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
 import { clone as clonerSquelette } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BRAS, EPAULE_D, EPAULE_G, KIT_MODELE } from './postures'
+import { BRAS, CLAVIER, DESSUS_TOUCHES, EPAULE_D, EPAULE_G, KIT_MODELE } from './postures'
 import type { RefsBras } from './rig'
 
 export interface FichiersModele {
@@ -31,7 +31,7 @@ const MODELES: Record<string, FichiersModele> = {
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'
 
 /** Objets tenus en main importés, à la place de ceux dessinés en code. */
-const OBJETS = { trompette: '/models/instruments/trompette.glb', batterie: '/models/instruments/batterie.glb' }
+const OBJETS = { trompette: '/models/instruments/trompette.glb', batterie: '/models/instruments/batterie.glb', piano: '/models/instruments/piano.glb' }
 
 export function objetModele(nom: keyof typeof OBJETS): string | null {
   return ACTIFS ? OBJETS[nom] : null
@@ -143,6 +143,27 @@ export function BatterieModele({ url }: { url: string }) {
   return (
     <group userData={{ horsFusion: true }}>
       <primitive object={objet} scale={KIT_MODELE.echelle} position={[KIT_MODELE.x, 0, KIT_MODELE.z]} />
+    </group>
+  )
+}
+
+/**
+ * Piano importé (clavier sur pieds). Mesures du modèle : dessus des touches blanches à 0,573, touches de z = 0 à
+ * z = 0,23 (côté +z). Un demi-tour tourne les touches vers le musicien ; l'agrandissement met les touches à la
+ * hauteur de celles en code et le milieu des touches sous les mains (CLAVIER.z - 0,03).
+ */
+const PIANO_MODELE = { touches: 0.573, milieuTouches: 0.12 }
+export function PianoModele({ url }: { url: string }) {
+  const { scene } = useGLTF(url)
+  const objet = useMemo(() => {
+    const o = scene.clone(true)
+    preparer(o)
+    return o
+  }, [scene])
+  const k = DESSUS_TOUCHES / PIANO_MODELE.touches
+  return (
+    <group userData={{ horsFusion: true }}>
+      <primitive object={objet} scale={k} rotation={[0, Math.PI, 0]} position={[0, 0, CLAVIER.z - 0.03 + PIANO_MODELE.milieuTouches * k]} />
     </group>
   )
 }
