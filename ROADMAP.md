@@ -415,5 +415,8 @@ en attendant la basse sunburst de Tripo (la main gauche tient le manche par-dess
 faites pour le robot, paraissent petites dans ses grosses mains.
 *Réalisé (Nola)* : `public/models/robots/nola.glb` (1,5 Mo), au pied de micro dessiné en code ; la robe suit
 les jambes sans se déformer. Les six figurines sont en place.
+*Réalisé (guitare)* : nouvelle guitare Tripo (HD de 5 M triangles allégé à 80 000 pour garder cordes et frettes,
+relief recuit, 1,4 Mo). Elle était générée penchée : elle est couchée à l'horizontale (axe principal du maillage)
+avant d'être calée sur la guitare en code.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
