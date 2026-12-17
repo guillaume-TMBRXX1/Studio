@@ -30,6 +30,13 @@ const MODELES: Record<string, FichiersModele> = {
 
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'
 
+/** Objets tenus en main importés, à la place de ceux dessinés en code. */
+const OBJETS = { trompette: '/models/instruments/trompette.glb' }
+
+export function objetModele(nom: keyof typeof OBJETS): string | null {
+  return ACTIFS ? OBJETS[nom] : null
+}
+
 export function modeleDe(id: string): FichiersModele | null {
   return ACTIFS ? MODELES[id] ?? null : null
 }
@@ -41,6 +48,7 @@ export function prechargerModeles() {
     useGLTF.preload(m.corps)
     if (m.porte) useGLTF.preload(m.porte)
   }
+  for (const url of Object.values(OBJETS)) useGLTF.preload(url)
 }
 
 /** Ombres, et pas d'élimination hors champ (la boîte englobante d'un maillage animé est celle du repos). */
@@ -117,6 +125,44 @@ export function useInstrumentModele(url: string): Instrument {
       dos: (boite.min.z - centreZ) * k,
     }
   }, [scene])
+}
+
+/**
+ * Trompette importée, recalée sur celle dessinée en code (repère de la main droite) : axe +z, embouchure à
+ * z = -0,155 et y = 0,03, pavillon à z = 0,34. Le modèle est couché le long de x (embouchure côté -x,
+ * pistons vers +y) : un quart de tour autour de y l'aligne sur +z.
+ */
+const TROMPETTE_CODE = { embouchure: -0.155, pavillon: 0.34, branche: 0.03 }
+/** Agrandie autour de l'embouchure : à côté des grosses mains des figurines, la taille du robot paraît petite. */
+const AGRANDI_TROMPETTE = 1.3
+
+export function TrompetteModele({ url }: { url: string }) {
+  const { scene } = useGLTF(url)
+  const { objet, k, position } = useMemo(() => {
+    const objet = scene.clone(true)
+    preparer(objet)
+    const boite = new THREE.Box3().setFromObject(objet)
+    const taille = boite.getSize(new THREE.Vector3())
+    const k = ((TROMPETTE_CODE.pavillon - TROMPETTE_CODE.embouchure) / taille.x) * AGRANDI_TROMPETTE
+    // Embouchure : centre des sommets du bout côté -x.
+    let y = 0, z = 0, n = 0
+    sommets(objet, (v) => {
+      if (v.x > boite.min.x + taille.x * 0.04) return
+      y += v.y
+      z += v.z
+      n++
+    })
+    y /= Math.max(1, n)
+    z /= Math.max(1, n)
+    // Après le quart de tour, un point (x, y, z) du modèle va en (-z, y, x) ; l'embouchure tombe à sa place.
+    const position: [number, number, number] = [k * z, TROMPETTE_CODE.branche - k * y, TROMPETTE_CODE.embouchure - k * boite.min.x]
+    return { objet, k, position }
+  }, [scene])
+  return (
+    <group userData={{ horsFusion: true }}>
+      <primitive object={objet} scale={k} rotation={[0, -Math.PI / 2, 0]} position={position} />
+    </group>
+  )
 }
 
 // ————— Personnage —————

@@ -1,11 +1,12 @@
 // Les six robots musiciens (Sonny, le trompettiste, ne monte sur scène que pour la trompette) : un même « squelette » de robot,
 // décliné par palette, gabarit, forme de tête, tenue, yeux, antenne et instrument.
-import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { createContext, Suspense, useContext, useMemo, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
 import { BOITE_808, BOUTON_FILTRE, BRAS, LEVRES, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
+import { objetModele, TrompetteModele } from './modeles'
 
 // ————— Définitions —————
 
@@ -1186,6 +1187,17 @@ function Trompette() {
   )
 }
 
+/** Trompette importée (Tripo) si elle existe ; celle dessinée en code pendant son téléchargement. */
+function TrompetteAuChoix() {
+  const url = objetModele('trompette')
+  if (!url) return <Trompette />
+  return (
+    <Suspense fallback={<Trompette />}>
+      <TrompetteModele url={url} />
+    </Suspense>
+  )
+}
+
 /**
  * Platines de Tito (boom bap) : deux platines sur une table, table de mixage au milieu.
  * Les disques sont hors fusion : ils tournent, et le droit va et vient sous la main (scratch).
@@ -1687,7 +1699,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: 
     refs.brasG ??= { haut: null, bas: null, main: null }
   }
   const teteRot: Vec = joue ? posture.tete : [0, 0, 0]
-  const objetD: ReactNode = joue && kit ? <Baguette /> : joue && microMain ? <MicroMain /> : joue && trompette ? <Trompette /> : null
+  const objetD: ReactNode = joue && kit ? <Baguette /> : joue && microMain ? <MicroMain /> : joue && trompette ? <TrompetteAuChoix /> : null
   const objetG: ReactNode = joue && kit ? <Baguette /> : null
   const ecart = joue ? 0.04 : 0
   const [, hTete] = def.tete

@@ -418,5 +418,7 @@ les jambes sans se déformer. Les six figurines sont en place.
 *Réalisé (guitare)* : nouvelle guitare Tripo (HD de 5 M triangles allégé à 80 000 pour garder cordes et frettes,
 relief recuit, 1,4 Mo). Elle était générée penchée : elle est couchée à l'horizontale (axe principal du maillage)
 avant d'être calée sur la guitare en code.
+*Réalisé (trompette)* : trompette Tripo de Sonny (HD allégé à 60 000 triangles, relief recuit, 0,9 Mo),
+embouchure calée sur la trompette en code et agrandie de 30 % ; la trompette en code reste en secours pendant le chargement.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
