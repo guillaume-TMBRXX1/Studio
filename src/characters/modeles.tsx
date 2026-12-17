@@ -25,6 +25,7 @@ const MODELES: Record<string, FichiersModele> = {
   teddy: { corps: '/models/robots/teddy.glb' },
   bruno: { corps: '/models/robots/bruno.glb' },
   tito: { corps: '/models/robots/tito.glb' },
+  nola: { corps: '/models/robots/nola.glb' },
 }
 
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'

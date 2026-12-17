@@ -413,5 +413,7 @@ de scène passe du violet au noir, comme sur l'affiche.
 en attendant la basse sunburst de Tripo (la main gauche tient le manche par-dessous, à revoir avec la vraie basse).
 *Réalisé (Tito)* : `public/models/robots/tito.glb` (1,1 Mo), à la batterie dessinée en code ; ses baguettes,
 faites pour le robot, paraissent petites dans ses grosses mains.
+*Réalisé (Nola)* : `public/models/robots/nola.glb` (1,5 Mo), au pied de micro dessiné en code ; la robe suit
+les jambes sans se déformer. Les six figurines sont en place.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
