@@ -34,21 +34,32 @@ export const HARMONICA_D: Vec = [-0.08, 1.1, 0.31]
 export const HARMONICA_G: Vec = [0.08, 1.08, 0.33]
 export const LEVRES: Vec = [0, 1.19, 0.37]
 
-/** Batterie de Tito : centre des fûts et des cymbales. */
+/**
+ * Batterie de Tito, calée sur le modèle Tripo (inversé gauche-droite : caisse claire et cymbale crash à la droite
+ * du robot, x négatif ; tom basse à sa gauche). Le modèle est agrandi de `echelle` puis décalé de (x, 0, z) ;
+ * `surKit` passe d'un point mesuré sur le modèle au repère du robot.
+ */
+export const KIT_MODELE = { echelle: 1.8, x: -0.05, z: 0.6 }
+const surKit = (x: number, y: number, z: number): Vec => [
+  Math.round((x * KIT_MODELE.echelle + KIT_MODELE.x) * 1000) / 1000,
+  Math.round(y * KIT_MODELE.echelle * 1000) / 1000,
+  Math.round((z * KIT_MODELE.echelle + KIT_MODELE.z) * 1000) / 1000,
+]
+/** Centre des fûts et des cymbales (pour la batterie dessinée en code, en attendant le modèle). */
 export const KIT = {
-  grosse: [0, 0.27, 0.62] as Vec,
-  caisseClaire: [-0.3, 0.52, 0.42] as Vec,
-  tom: [0.06, 0.62, 0.5] as Vec,
-  basse: [0.36, 0.42, 0.44] as Vec,
-  cymbaleD: [-0.52, 0.98, 0.36] as Vec,
-  cymbaleG: [0.52, 1.04, 0.32] as Vec,
+  grosse: surKit(0.072, 0.18, 0.169),
+  caisseClaire: surKit(-0.156, 0.357, -0.1),
+  tom: surKit(-0.056, 0.44, 0.1),
+  basse: surKit(0.28, 0.34, -0.175),
+  cymbaleD: surKit(-0.26, 0.6, 0.075),
+  cymbaleG: surKit(0.306, 0.6, 0.056),
 }
-/** Point de frappe (dessus de la peau, côté musicien) de chaque fût et cymbale. */
+/** Point de frappe (dessus de la peau, côté musicien) de chaque fût et de la crash. */
 export const FRAPPE = {
-  caisseClaire: [-0.3, 0.575, 0.4] as Vec,
-  tom: [0.06, 0.685, 0.48] as Vec,
-  basse: [0.36, 0.525, 0.42] as Vec,
-  cymbaleD: [-0.46, 0.995, 0.27] as Vec,
+  caisseClaire: surKit(-0.156, 0.394, -0.137),
+  tom: surKit(-0.056, 0.482, 0.067),
+  basse: surKit(0.26, 0.41, -0.15),
+  cymbaleD: surKit(-0.24, 0.592, -0.02),
 }
 /** Longueur utile d'une baguette (de la main à la pointe). */
 export const BAGUETTE = 0.28

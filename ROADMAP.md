@@ -415,5 +415,16 @@ en attendant la basse sunburst de Tripo (la main gauche tient le manche par-dess
 faites pour le robot, paraissent petites dans ses grosses mains.
 *Réalisé (Nola)* : `public/models/robots/nola.glb` (1,5 Mo), au pied de micro dessiné en code ; la robe suit
 les jambes sans se déformer. Les six figurines sont en place.
+*Réalisé (guitare)* : nouvelle guitare Tripo (HD de 5 M triangles allégé à 80 000 pour garder cordes et frettes,
+relief recuit, 1,4 Mo). Elle était générée penchée : elle est couchée à l'horizontale (axe principal du maillage)
+avant d'être calée sur la guitare en code.
+*Réalisé (trompette)* : trompette Tripo de Sonny (HD allégé à 60 000 triangles, relief recuit, 0,9 Mo),
+embouchure calée sur la trompette en code et agrandie de 60 % ; la trompette en code reste en secours pendant le chargement.
+*Réalisé (batterie)* : batterie Tripo de Tito (HD allégé à 100 000 triangles, relief recuit, 1,9 Mo), inversée
+gauche-droite (caisse claire et crash à sa droite) et agrandie de 1,8 pour ses bras de figurine ; les points de frappe
+sont mesurés sur le modèle (`KIT_MODELE`), la main gauche frappe le tom basse.
+*Réalisé (piano)* : clavier sur pieds Tripo de Teddy (HD allégé à 80 000 triangles, relief recuit, 1,2 Mo), tourné
+d'un demi-tour et agrandi pour que ses touches tombent à la place de celles en code ; le même pour tous les sons
+(piano, Rhodes, clavinet, orgue, synthé). Au synthé, le geste du filtre joue le haut du clavier.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.

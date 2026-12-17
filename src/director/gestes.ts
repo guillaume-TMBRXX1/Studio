@@ -165,7 +165,7 @@ export function poseAttente(instrument: Instrument, secondes: number, materiel?:
   p.teteX = 0.012 * souffle
   if (instrument === 'batterie' && (!materiel || materiel === 'kit')) {
     const d = baguette(FRAPPE.caisseClaire, 0.55)
-    const g = baguette(FRAPPE.tom, 0.55)
+    const g = baguette(FRAPPE.basse, 0.55)
     p.mainD = d.main
     p.pointeD = d.pointe
     p.mainG = g.main
@@ -387,7 +387,7 @@ export function poseJoue(c: Contexte): Pose {
         const cd = coup(v.hihat, () => true, 0.55)
         const cg = coup(v.snare, () => true, 1)
         d = baguette(FRAPPE.caisseClaire, cd?.l ?? 0.5)
-        g = baguette(FRAPPE.tom, cg?.l ?? 0.8)
+        g = baguette(FRAPPE.basse, cg?.l ?? 0.8)
         if (f === 'crash') {
           // Grand coup de cymbale sur le premier temps de chaque mesure.
           const avant = 4 - temps4
