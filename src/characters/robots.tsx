@@ -6,7 +6,7 @@ import { cubeMoelleux, deformer, texRelief, texRayures } from './argile'
 import { Fusion } from './Fusion'
 import { BOITE_808, BOUTON_FILTRE, BRAS, LEVRES, LONG_TROMPETTE, CLAVIER as MESURES_CLAVIER, EPAULE_D, EPAULE_G, INSTRUMENT_DU_ROBOT, KIT as MESURES_KIT, MOLETTE_808, pad, PADS, PIED_MICRO, PLATINES, postureDe, touche808, T_BASSE as P_BASSE, T_GUITARE as P_GUITARE, type Porte, type Vec } from './postures'
 import { orienterBras, type Orientation, type RefsBras } from './rig'
-import { objetModele, TrompetteModele } from './modeles'
+import { BatterieModele, objetModele, TrompetteModele } from './modeles'
 
 // ————— Définitions —————
 
@@ -1188,6 +1188,16 @@ function Trompette() {
 }
 
 /** Trompette importée (Tripo) si elle existe ; celle dessinée en code pendant son téléchargement. */
+function BatterieAuChoix() {
+  const url = objetModele('batterie')
+  if (!url) return <Batterie />
+  return (
+    <Suspense fallback={<Batterie />}>
+      <BatterieModele url={url} />
+    </Suspense>
+  )
+}
+
 function TrompetteAuChoix() {
   const url = objetModele('trompette')
   if (!url) return <Trompette />
@@ -1772,7 +1782,7 @@ export function Robot({ def, pose = 'repos', yeux, refs, materiel, habillage }: 
         <group ref={(o) => void (refs && (refs.sol = o))}>
           <Fusion key={materiel}>
             {joue && inst === 'clavier' && <Clavier variante={materiel} refs={refs} />}
-            {joue && kit && <Batterie />}
+            {joue && kit && <BatterieAuChoix />}
             {joue && inst === 'batterie' && materiel === 'platines' && <Platines refs={refs} />}
             {joue && inst === 'batterie' && materiel === 'pads' && <Pads refs={refs} />}
             {joue && inst === 'basse' && materiel === 'boite-808' && <Boite808 refs={refs} />}

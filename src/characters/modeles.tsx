@@ -8,7 +8,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useGLTF } from '@react-three/drei'
 import { clone as clonerSquelette } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { BRAS, EPAULE_D, EPAULE_G } from './postures'
+import { BRAS, EPAULE_D, EPAULE_G, KIT_MODELE } from './postures'
 import type { RefsBras } from './rig'
 
 export interface FichiersModele {
@@ -31,7 +31,7 @@ const MODELES: Record<string, FichiersModele> = {
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'
 
 /** Objets tenus en main importés, à la place de ceux dessinés en code. */
-const OBJETS = { trompette: '/models/instruments/trompette.glb' }
+const OBJETS = { trompette: '/models/instruments/trompette.glb', batterie: '/models/instruments/batterie.glb' }
 
 export function objetModele(nom: keyof typeof OBJETS): string | null {
   return ACTIFS ? OBJETS[nom] : null
@@ -132,6 +132,21 @@ export function useInstrumentModele(url: string): Instrument {
  * z = -0,155 et y = 0,03, pavillon à z = 0,34. Le modèle est couché le long de x (embouchure côté -x,
  * pistons vers +y) : un quart de tour autour de y l'aligne sur +z.
  */
+/** Batterie importée : posée au sol, déjà inversée gauche-droite et tournée vers le public (+z) ; voir KIT_MODELE. */
+export function BatterieModele({ url }: { url: string }) {
+  const { scene } = useGLTF(url)
+  const objet = useMemo(() => {
+    const o = scene.clone(true)
+    preparer(o)
+    return o
+  }, [scene])
+  return (
+    <group userData={{ horsFusion: true }}>
+      <primitive object={objet} scale={KIT_MODELE.echelle} position={[KIT_MODELE.x, 0, KIT_MODELE.z]} />
+    </group>
+  )
+}
+
 const TROMPETTE_CODE = { embouchure: -0.155, pavillon: 0.34, branche: 0.03 }
 /** Agrandie autour de l'embouchure : à côté des grosses mains des figurines, la taille du robot paraît petite. */
 const AGRANDI_TROMPETTE = 1.6

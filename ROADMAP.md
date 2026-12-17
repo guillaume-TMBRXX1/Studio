@@ -420,5 +420,8 @@ relief recuit, 1,4 Mo). Elle était générée penchée : elle est couchée à l
 avant d'être calée sur la guitare en code.
 *Réalisé (trompette)* : trompette Tripo de Sonny (HD allégé à 60 000 triangles, relief recuit, 0,9 Mo),
 embouchure calée sur la trompette en code et agrandie de 60 % ; la trompette en code reste en secours pendant le chargement.
+*Réalisé (batterie)* : batterie Tripo de Tito (HD allégé à 100 000 triangles, relief recuit, 1,9 Mo), inversée
+gauche-droite (caisse claire et crash à sa droite) et agrandie de 1,8 pour ses bras de figurine ; les points de frappe
+sont mesurés sur le modèle (`KIT_MODELE`), la main gauche frappe le tom basse.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
