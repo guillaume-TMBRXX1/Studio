@@ -1188,9 +1188,9 @@ function Trompette() {
 }
 
 /** Trompette importée (Tripo) si elle existe ; celle dessinée en code pendant son téléchargement. */
-/** Piano acoustique : modèle importé ; les autres claviers (Rhodes, clavinet, orgue, synthé) restent en code. */
+/** Clavier importé, le même pour tous les sons (piano, Rhodes, clavinet, orgue, synthé) ; en code sans modèles. */
 function ClavierAuChoix({ variante, refs }: { variante?: string; refs?: RefsRobot }) {
-  const url = !variante || variante === 'piano' ? objetModele('piano') : null
+  const url = objetModele('piano')
   if (!url) return <Clavier variante={variante} refs={refs} />
   if (refs) refs.rotor = undefined
   return (
