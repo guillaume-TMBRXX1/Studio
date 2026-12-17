@@ -18,20 +18,28 @@ export interface FichiersModele {
   porte?: string
 }
 
+declare const __EMPREINTES_MODELES__: Record<string, string>
+/** Adresse d'un modèle suivie de l'empreinte de son contenu : un modèle remplacé n'est pas repris du cache. */
+const v = (url: string) => (__EMPREINTES_MODELES__[url] ? `${url}?v=${__EMPREINTES_MODELES__[url]}` : url)
+
 /** Robots qui ont déjà leur modèle importé. Les autres restent construits en code. */
 const MODELES: Record<string, FichiersModele> = {
-  rico: { corps: '/models/robots/rico.glb', porte: '/models/instruments/guitare.glb' },
-  sonny: { corps: '/models/robots/sonny.glb' },
-  teddy: { corps: '/models/robots/teddy.glb' },
-  bruno: { corps: '/models/robots/bruno.glb' },
-  tito: { corps: '/models/robots/tito.glb' },
-  nola: { corps: '/models/robots/nola.glb' },
+  rico: { corps: v('/models/robots/rico.glb'), porte: v('/models/instruments/guitare.glb') },
+  sonny: { corps: v('/models/robots/sonny.glb') },
+  teddy: { corps: v('/models/robots/teddy.glb') },
+  bruno: { corps: v('/models/robots/bruno.glb') },
+  tito: { corps: v('/models/robots/tito.glb') },
+  nola: { corps: v('/models/robots/nola.glb') },
 }
 
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'
 
 /** Objets tenus en main importés, à la place de ceux dessinés en code. */
-const OBJETS = { trompette: '/models/instruments/trompette.glb', batterie: '/models/instruments/batterie.glb', piano: '/models/instruments/piano.glb' }
+const OBJETS = {
+  trompette: v('/models/instruments/trompette.glb'),
+  batterie: v('/models/instruments/batterie.glb'),
+  piano: v('/models/instruments/piano.glb'),
+}
 
 export function objetModele(nom: keyof typeof OBJETS): string | null {
   return ACTIFS ? OBJETS[nom] : null
