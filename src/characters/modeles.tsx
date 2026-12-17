@@ -134,7 +134,7 @@ export function useInstrumentModele(url: string): Instrument {
  */
 const TROMPETTE_CODE = { embouchure: -0.155, pavillon: 0.34, branche: 0.03 }
 /** Agrandie autour de l'embouchure : à côté des grosses mains des figurines, la taille du robot paraît petite. */
-const AGRANDI_TROMPETTE = 1.3
+const AGRANDI_TROMPETTE = 1.6
 
 export function TrompetteModele({ url }: { url: string }) {
   const { scene } = useGLTF(url)
