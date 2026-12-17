@@ -20,7 +20,12 @@ export interface FichiersModele {
 
 /** Robots qui ont déjà leur modèle importé. Les autres restent construits en code. */
 const MODELES: Record<string, FichiersModele> = {
-  rico: { corps: '/models/robots/nebule.glb', porte: '/models/instruments/guitare.glb' },
+  rico: { corps: '/models/robots/rico.glb', porte: '/models/instruments/guitare.glb' },
+  sonny: { corps: '/models/robots/sonny.glb' },
+  teddy: { corps: '/models/robots/teddy.glb' },
+  bruno: { corps: '/models/robots/bruno.glb' },
+  tito: { corps: '/models/robots/tito.glb' },
+  nola: { corps: '/models/robots/nola.glb' },
 }
 
 const ACTIFS = typeof location === 'undefined' || new URLSearchParams(location.search).get('modeles') !== 'code'

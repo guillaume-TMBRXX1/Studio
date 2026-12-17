@@ -397,9 +397,23 @@ simples à modéliser dans Tripo. Nouveaux noms :
   - **Sonny** (nouveau) — trompette — cheveux gris, débardeur. Il ne monte sur scène que lorsque la piste de
     guitare joue une boucle de cuivres : il prend alors la place de Rico, qui sort (et inversement).
 
-*Réalisé* : renommage partout (noms affichés et identifiants), Sonny ajouté (robot en code provisoire, doré),
+*Réalisé* : renommage partout (noms affichés et identifiants), Sonny ajouté,
 studio clair d'après l'affiche : fond et sol beiges, scène ronde, deux gradins en arc et un mur courbe au fond,
 tubes lumineux verticaux dont la couleur reste au choix. Le reflet du sol est coupé (fantômes sur le sol clair).
 Rico garde provisoirement l'ancien modèle importé `nebule.glb`.
+*Réalisé (Rico)* : première figurine importée, `public/models/robots/rico.glb` (HD Tripo de 5 M triangles allégé à
+50 000 avec le relief du HD recuit dans une carte 4096, rig Mixamo de Tripo, textures 2048 / 1024 en WebP,
+meshopt : 1,2 Mo). Il remplace l'ancien robot Nébule importé ; il joue encore la guitare rouge de Nébule en
+attendant la guitare crème.
+*Réalisé (Sonny)* : `public/models/robots/sonny.glb`, même préparation (1,3 Mo). Il tient la trompette dessinée en
+code, à la bouche sur les notes et baissée dans les silences.
+*Réalisé (Teddy)* : `public/models/robots/teddy.glb` (1,1 Mo), aux claviers dessinés en code ; la caisse du piano
+de scène passe du violet au noir, comme sur l'affiche.
+*Réalisé (Bruno)* : `public/models/robots/bruno.glb` (1,2 Mo). Il joue encore la basse jaune dessinée en code,
+en attendant la basse sunburst de Tripo (la main gauche tient le manche par-dessous, à revoir avec la vraie basse).
+*Réalisé (Tito)* : `public/models/robots/tito.glb` (1,1 Mo), à la batterie dessinée en code ; ses baguettes,
+faites pour le robot, paraissent petites dans ses grosses mains.
+*Réalisé (Nola)* : `public/models/robots/nola.glb` (1,5 Mo), au pied de micro dessiné en code ; la robe suit
+les jambes sans se déformer. Les six figurines sont en place.
 *À faire* : modèles Tripo des six figurines et de leurs instruments (A-pose, plusieurs vues), puis intégration
 un par un ; amplis sur scène.
