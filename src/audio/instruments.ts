@@ -439,6 +439,34 @@ function reponseSalle(frequence: number, duree = 7, predelai = 0.03) {
 /** Pas de quantification de l'effet robot : 5 bits (comme Tone.BitCrusher, bits = 5). */
 const PAS_ROBOT = 0.5 ** (5 - 1)
 
+/**
+ * Vibrato du chant : une note attaquée commence presque droite, puis le vibrato s'installe s'il en a le temps
+ * (comme un chanteur sur une note longue) ; une note brève reste droite. Une note liée repart d'un vibrato
+ * léger plutôt que de zéro (le souffle continue).
+ */
+const VIBRATO_DEBUT = 0.015
+const VIBRATO_LIE = 0.04
+const VIBRATO_PLEIN = 0.1
+/** Temps avant que le vibrato ne commence à s'installer, puis temps pour qu'il soit plein (s). */
+const VIBRATO_ATTENTE = 0.18
+const VIBRATO_MONTEE = 0.45
+function vibrer(profondeur: Tone.Param<'normalRange'>, t: number, d: number, liee: boolean) {
+  const depart = liee ? VIBRATO_LIE : VIBRATO_DEBUT
+  profondeur.cancelScheduledValues(t)
+  profondeur.setValueAtTime(depart, t)
+  if (d <= VIBRATO_ATTENTE) return
+  // Le vibrato atteint sa pleine profondeur au bout de VIBRATO_MONTEE, ou moins s'il reste peu de note.
+  const plein = Math.min(1, (d - VIBRATO_ATTENTE) / VIBRATO_MONTEE)
+  profondeur.setValueAtTime(depart, t + VIBRATO_ATTENTE)
+  profondeur.linearRampToValueAtTime(depart + (VIBRATO_PLEIN - depart) * plein, t + VIBRATO_ATTENTE + VIBRATO_MONTEE * plein)
+}
+/** Glissé de la voix entre deux notes liées (s) : un temps de base, plus un peu par demi-ton d'écart. */
+const GLISSE_VOIX = 0.035
+const GLISSE_VOIX_PAR_DEMITON = 0.01
+const GLISSE_VOIX_MAX = 0.11
+/** Part de la consonne gardée sur une note liée (0 = voyelle seule, 1 = consonne entière). */
+const CONSONNE_LIEE = 0.4
+
 /** Voix synthétique (formants) qui chante sur une syllabe + chaîne d'effets de voix. */
 function chant(): SynthPiste {
   const sortie = new Tone.Gain(0.9)
@@ -462,7 +490,7 @@ function chant(): SynthPiste {
     entree.connect(filtre)
     return [filtre, gain] as const
   })
-  const vibrato = new Tone.Vibrato({ frequency: 5.2, depth: 0.08 }).connect(entree)
+  const vibrato = new Tone.Vibrato({ frequency: 5.2, depth: VIBRATO_DEBUT }).connect(entree)
   const voix = new Tone.MonoSynth({
     oscillator: { type: 'sawtooth' },
     portamento: 0.04,
@@ -490,6 +518,8 @@ function chant(): SynthPiste {
     return { harmonica, souffle, souffler: jeuLie(harmonica), noeuds: [harmonica, souffle, mains, coupe] as Tone.ToneAudioNode[] }
   })
   const chanter = jeuLie(voix)
+  // Dernière note chantée (pour mesurer l'écart du glissé).
+  let noteChantee: string | null = null
 
   return {
     sortie,
@@ -512,18 +542,26 @@ function chant(): SynthPiste {
       // précédente garde le souffle (le son ne s'interrompt pas) : sur une voyelle seule (« ah »), la voix
       // glisse d'une note à l'autre ; sur une syllabe (« la »), la consonne est rejouée à chaque note.
       const s = SYLLABES_VOIX[(ev.son as Syllabe) ?? 'ah'] ?? SYLLABES_VOIX.ah
+      // Glissé expressif : plus l'écart entre deux notes liées est grand, plus la voix prend son temps pour l'atteindre.
+      const ecart = noteChantee ? Math.abs(midi(ev.notes[0]) - midi(noteChantee)) : 0
+      // (une note attaquée, elle, ne glisse presque pas : seulement si la précédente résonne encore).
+      voix.portamento = ev.enchaine ? Math.min(GLISSE_VOIX_MAX, GLISSE_VOIX + ecart * GLISSE_VOIX_PAR_DEMITON) : GLISSE_VOIX
+      noteChantee = ev.notes[0]
       const liee = chanter(ev, t, d, () => {
         voix.envelope.attack = s.attaque
         // Nuance : une note chantée doucement est aussi plus sombre.
         voix.filterEnvelope.baseFrequency = timbre(ev.velocite, 1800, 4200)
       })
+      vibrer(vibrato.depth, t, d, liee)
       if (liee && !s.consonne) return
       filtres.forEach(([filtre, gain], k) => {
         const [f, g] = VOYELLES[s.voyelle][k]
         filtre.frequency.cancelScheduledValues(t)
         if (s.consonne) {
-          filtre.frequency.setValueAtTime(s.consonne[k][0], t)
-          filtre.frequency.linearRampToValueAtTime(f, t + (s.glisse ?? 0.05))
+          // Dans une phrase liée, la consonne n'est qu'effleurée (la voix ne se referme pas entre deux notes).
+          const c = s.consonne[k][0]
+          filtre.frequency.setValueAtTime(liee ? f + (c - f) * CONSONNE_LIEE : c, t)
+          filtre.frequency.linearRampToValueAtTime(f, t + (s.glisse ?? 0.05) * (liee ? 0.6 : 1))
         } else filtre.frequency.setValueAtTime(f, t)
         gain.gain.setValueAtTime(g * 3, t)
       })

@@ -41,15 +41,15 @@
     {"id": "so-pia-08", "instrument": "piano", "nom": "Piano gospel", "intensite": 3, "motif": {"jeu": "accord", "son": "piano", "rythme": "x.xx..x.x.xx..x."}, "fichier": null},
     {"id": "so-pia-09", "instrument": "piano", "nom": "Montée", "intensite": 3, "motif": {"jeu": "arpege", "octave": 1, "rythme": "1.3.5.4.1.3.5.4."}, "fichier": null},
     {"id": "so-pia-10", "instrument": "piano", "nom": "Prière", "intensite": 1, "motif": {"jeu": "arpege", "son": "piano", "rythme": "1...3...5...4..."}, "fichier": null},
-    {"id": "so-cha-01", "instrument": "chant", "nom": "Oh baby", "intensite": 1, "motif": {"melodie": ["E4 - G4 - A4 - G4 -", "E4 - - - . . . .", "F4 - A4 - C5 - A4 -", "G4 - - - . . . ."], "syllabe": "ou"}, "fichier": null},
-    {"id": "so-cha-02", "instrument": "chant", "nom": "Gospel", "intensite": 2, "motif": {"melodie": ["C5 - - - B4 - A4 -", "A4 - - - G4 - - -", "A4 - - - C5 - D5 -", "B4 - - - - - . ."], "syllabe": "ah"}, "fichier": null},
-    {"id": "so-cha-03", "instrument": "chant", "nom": "Question-réponse", "intensite": 2, "motif": {"melodie": [". . . . E4 G4 A4 -", ". . . . A4 G4 E4 -", ". . . . F4 A4 C5 -", ". . . . B4 A4 G4 -"], "syllabe": "la"}, "fichier": null},
-    {"id": "so-cha-04", "instrument": "chant", "nom": "Mélisme", "intensite": 3, "motif": {"melodie": ["G4 A4 C5 - A4 G4 E4 -", "C5 - - - . . . .", "A4 C5 D5 - C5 A4 F4 -", "G4 - - - . . . ."], "syllabe": "ah"}, "fichier": null},
-    {"id": "so-cha-05", "instrument": "chant", "nom": "Murmure soul", "intensite": 1, "motif": {"melodie": ["E4 - - - - - - -", "E4 - - - - - - -", "F4 - - - - - - -", "D4 - - - - - - -"], "syllabe": "ou"}, "fichier": null},
-    {"id": "so-cha-06", "instrument": "chant", "nom": "Yeah yeah soul", "intensite": 3, "motif": {"melodie": ["E5 . E5 . D5 C5 - .", "C5 . C5 . B4 A4 - .", "D5 . D5 . C5 A4 - .", "B4 . B4 . A4 G4 - ."], "syllabe": "da"}, "fichier": null},
-    {"id": "so-cha-07", "instrument": "chant", "nom": "Promesse", "intensite": 2, "motif": {"melodie": ["C5 - B4 - A4 - G4 -", "E4 - - - . . G4 -", "A4 - G4 - F4 - E4 -", "D4 - - - . . . ."], "syllabe": "la"}, "fichier": null},
-    {"id": "so-cha-08", "instrument": "chant", "nom": "Lumière", "intensite": 2, "motif": {"melodie": [". . G4 - C5 - - -", "B4 - - - A4 - . .", ". . A4 - D5 - - -", "B4 - - - G4 - . ."], "syllabe": "ah"}, "fichier": null},
-    {"id": "so-cha-09", "instrument": "chant", "nom": "Hymne", "intensite": 1, "motif": {"melodie": ["C5 - - - - - - -", "A4 - - - - - - -", "A4 - - - - - - -", "B4 - - - - - - -"], "syllabe": "ah"}, "fichier": null},
-    {"id": "so-cha-10", "instrument": "chant", "nom": "Final soul", "intensite": 3, "motif": {"melodie": ["G4 A4 C5 A4 E5 - D5 C5", "A4 - - - . . G4 A4", "A4 C5 D5 C5 F5 - E5 D5", "D5 - B4 - G4 - . ."], "syllabe": "da"}, "fichier": null}
+    {"id": "so-cha-01", "instrument": "chant", "nom": "Oh baby", "intensite": 1, "motif": {"melodie": ["E4 - - - D4 - E4 G4", "A4 - - - G4 E4 - .", "G4 - F4 - - - E4 F4", "D4 - - - B3 - C4 D4"], "syllabe": "ou"}, "fichier": null},
+    {"id": "so-cha-02", "instrument": "chant", "nom": "Gospel", "intensite": 2, "motif": {"melodie": ["G4 - C5 - - - B4 C5", "E5 - - - D5 C5 A4 .", "A4 - D5 - F5 - - E5", "D5 - - - B4 - G4 ."], "syllabe": "ah"}, "fichier": null},
+    {"id": "so-cha-03", "instrument": "chant", "nom": "Question-réponse", "intensite": 2, "motif": {"melodie": [". . . . E4 G4 C5 -", "B4 A4 - - . . . .", ". . . . F4 A4 D5 -", "C5 B4 G4 - . . . ."], "syllabe": "la"}, "fichier": null},
+    {"id": "so-cha-04", "instrument": "chant", "nom": "Mélisme", "intensite": 3, "motif": {"melodie": ["G4 A4 C5 D5 E5 - D5 C5", "D5 C5 A4 - - - G4 A4", "C5 - D5 F5 E5 D5 C5 A4", "B4 - - - D5 C5 B4 A4"], "syllabe": "ah"}, "fichier": null},
+    {"id": "so-cha-05", "instrument": "chant", "nom": "Murmure soul", "intensite": 1, "motif": {"melodie": ["E4 - - - - - D4 -", "C4 - - - - - E4 -", "F4 - - - - - E4 -", "D4 - - - - - . ."], "syllabe": "ou"}, "fichier": null},
+    {"id": "so-cha-06", "instrument": "chant", "nom": "Yeah yeah soul", "intensite": 3, "motif": {"melodie": ["E5 . E5 . D5 C5 - D5", "E5 . C5 . A4 - - .", "F5 . F5 . E5 D5 - C5", "D5 . B4 . G4 - - ."], "syllabe": "da"}, "fichier": null},
+    {"id": "so-cha-07", "instrument": "chant", "nom": "Promesse", "intensite": 2, "motif": {"melodie": ["G4 - - - C5 - B4 -", "A4 - - - - - E4 G4", "A4 - - - D5 - C5 -", "B4 - - - G4 - - ."], "syllabe": "la"}, "fichier": null},
+    {"id": "so-cha-08", "instrument": "chant", "nom": "Lumière", "intensite": 2, "motif": {"melodie": [". . G4 - C5 - - D5", "E5 - - - C5 - . .", ". . A4 - D5 - - E5", "F5 - E5 - D5 - . ."], "syllabe": "ah"}, "fichier": null},
+    {"id": "so-cha-09", "instrument": "chant", "nom": "Hymne", "intensite": 1, "motif": {"melodie": ["E4 - - - G4 - - -", "A4 - - - - - G4 -", "F4 - - - A4 - - -", "G4 - - - - - . ."], "syllabe": "ah"}, "fichier": null},
+    {"id": "so-cha-10", "instrument": "chant", "nom": "Final soul", "intensite": 3, "motif": {"melodie": ["G4 A4 C5 - E5 - D5 C5", "A4 - - - . G4 A4 C5", "D5 - F5 - E5 D5 C5 D5", "B4 - - - G4 - . ."], "syllabe": "da"}, "fichier": null}
   ]
 }
