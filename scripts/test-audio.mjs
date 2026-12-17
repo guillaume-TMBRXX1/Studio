@@ -382,19 +382,22 @@ try {
   const banque = await page.evaluate(async () => {
     const b = await window.__studio.echantillons.chargerBanque()
     if (!b) return null
+    // Compléments (chargés dans un second temps) : voix « ou », orgue, synthé de la house.
+    await window.__studio.echantillons.chargerComplements()
     const notes = (t) => Object.keys(t).length
     const kit = (k) => k.kick.length + k.snare.length + k.hihat.length
     return {
       naturel: kit(b.batterie.naturel), boomBap: kit(b.batterie.poussiere), lofi: kit(b.batterie.feutre), trap: kit(b.batterie.trap), scratch: b.scratch.length,
       basse808: notes(b.basse808), adlibs: notes(b.adlibs), trompette: notes(b.trompette), trompetteTenue: notes(b.trompetteTenue), house: kit(b.batterie.house) + b.batterie.house.ouvert.length, basseSynthe: notes(b.basseSynthe),
       basse: notes(b.basse), contrebasse: notes(b.contrebasse), guitare: notes(b.guitare), guitareFunk: notes(b.guitareFunk), etouffee: notes(b.guitareEtouffee), piano: notes(b.piano),
+      chantOu: notes(b.chantOu ?? {}), orgue: notes(b.orgue ?? {}), synthe: notes(b.synthe ?? {}),
     }
   })
   verifier(!!banque && Object.values(banque).every((n) => n > 0), `la banque de sons se charge ${JSON.stringify(banque)}`)
   // Le synthé de secours et les vrais sons doivent sonner au même volume (pas de saut de niveau
   // quand les sons enregistrés prennent le relais).
   const ecarts = []
-  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05', 'bl-bat-01', 'bl-bas-01', 'bl-gui-02', 'bl-gui-03', 'bl-pia-01']) {
+  for (const id of ['bat-01', 'bas-02', 'gui-01', 'gui-03', 'pia-01', 'pia-03', 'bb-bat-03', 'lf-bat-01', 'bb-bas-02', 'lf-bas-01', 'fk-gui-01', 'fk-gui-04', 'rt-bat-01', 'rt-bat-10', 'rt-bas-01', 'rt-bas-03', 'rt-cha-01', 'so-gui-01', 'so-gui-03', 'so-gui-04', 'so-pia-01', 'ho-bat-01', 'ho-bat-08', 'ho-bas-01', 'ho-bas-04', 'ho-gui-01', 'ho-pia-05', 'bl-bat-01', 'bl-bas-01', 'bl-gui-02', 'bl-gui-03', 'bl-pia-01', 'bl-cha-01', 'mb-cha-01']) {
     const e = await page.evaluate((id) => window.__studio.rendreBoucle(id, true), id)
     const s = await page.evaluate((id) => window.__studio.rendreBoucle(id, false), id)
     const db = 20 * Math.log10(e.rms / s.rms)

@@ -34,11 +34,26 @@ export interface Banque {
   basse808: Record<string, AudioBuffer>
   /** Ad-libs du rappeur (« ayy », « yeah »…), par nom. */
   adlibs: Record<string, AudioBuffer>
+  /**
+   * Compléments, chargés après le reste (le synthé joue ces sons en attendant) : notes tenues qui bouclent
+   * (tenues.ts) de la voix chantée « ou », de l'orgue (soul) et du synthé (house).
+   */
+  chantOu?: Record<string, AudioBuffer>
+  orgue?: Record<string, AudioBuffer>
+  synthe?: Record<string, AudioBuffer>
 }
 
+/** Sons chargés dans un second temps (environ 600 ko), une fois la banque principale prête. */
+const COMPLEMENTS = ['chantOu', 'orgue', 'synthe'] as const
+
 let promesse: Promise<Banque | null> | null = null
+let promesseComplements: Promise<void> | null = null
 /** État du chargement des sons enregistrés (affiché par le diagnostic `?diag`). */
-export const suiviBanque = { etat: 'attente' as 'attente' | 'chargement' | 'pret' | 'echec', erreur: '' }
+export const suiviBanque = {
+  etat: 'attente' as 'attente' | 'chargement' | 'pret' | 'echec',
+  erreur: '',
+  complements: 'attente' as 'attente' | 'chargement' | 'pret' | 'echec',
+}
 let banque: Banque | null = null
 
 /** Contexte de décodage (hors ligne : utilisable sans geste de l'utilisateur). */
@@ -103,6 +118,7 @@ export function chargerBanque(): Promise<Banque | null> {
       ])
       suiviBanque.etat = 'pret'
       banque = { batterie: Object.fromEntries(kits), scratch, basse, contrebasse, guitare, guitareFunk, guitareEtouffee, piano, basse808, adlibs, trompette, trompetteTenue, basseSynthe }
+      void chargerComplements()
       return banque
     } catch (e) {
       console.warn('Sons enregistrés indisponibles, sons de synthèse utilisés.', e)
@@ -112,6 +128,27 @@ export function chargerBanque(): Promise<Banque | null> {
     }
   })()
   return promesse
+}
+
+/**
+ * Charge (une seule fois, après la banque principale) les compléments, qui s'ajoutent à la banque dès qu'ils
+ * sont prêts. Un échec n'y change rien : le synthé continue de jouer ces sons. Résolu dans tous les cas.
+ */
+export function chargerComplements(): Promise<void> {
+  promesseComplements ??= (async () => {
+    const b = await chargerBanque()
+    if (!b) return
+    suiviBanque.complements = 'chargement'
+    try {
+      const tables = await Promise.all(COMPLEMENTS.map((nom) => chargerNotes(liste[nom])))
+      COMPLEMENTS.forEach((nom, i) => (b[nom] = tables[i]))
+      suiviBanque.complements = 'pret'
+    } catch (e) {
+      console.warn('Sons complémentaires indisponibles, sons de synthèse utilisés.', e)
+      suiviBanque.complements = 'echec'
+    }
+  })()
+  return promesseComplements
 }
 
 /** La banque si elle est déjà prête, sinon null (sans attendre). */

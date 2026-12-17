@@ -52,6 +52,7 @@ export function releve(): [string, string][] {
     ['Transport', `${t.state} · ${t.position.toString()}`],
     ['Sortie musique', niveauSortie()],
     ['Sons enregistrés', suiviBanque.etat + (suiviBanque.erreur ? ` · ${suiviBanque.erreur}` : '')],
+    ['Voix, orgue, synthé', suiviBanque.complements],
     ['Rendu', rendu ? `${rendu.ips} i/s · ${rendu.qualite} · dpr ${rendu.dpr}` : '?'],
     ['Carte graphique', `${nomCarteGraphique()}${renduLogiciel() ? ' (logiciel)' : ''}`],
     ['Erreurs', erreurs.length ? erreurs.join(' | ') : 'aucune'],

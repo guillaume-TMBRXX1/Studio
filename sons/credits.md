@@ -27,6 +27,10 @@ et la licence d'origine.
 | VSCO 2 CE – Brass – Trumpet vibrato sustain | sgossner | CC0 | https://freesound.org/people/sgossner/packs/21051/ |
 | TR-909 drum hits | grd-music | CC0 | https://freesound.org/people/grd-music/packs/23395/ |
 | Nubass dry and wet | anillogic | CC0 | https://freesound.org/people/anillogic/packs/7673/ |
+| Female vocal single notes | owstu | CC0 | https://freesound.org/people/owstu/packs/28504/ |
+| Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/people/modularsamples/packs/17502/ |
+| Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/people/modularsamples/packs/17544/ |
+| Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/people/josefpres/packs/38032/ |
 
 ## Sons retenus
 
@@ -155,3 +159,46 @@ et la licence d'origine.
 | `2-basse/synthe/C3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122356/ |
 | `2-basse/synthe/Ds3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122361/ |
 | `2-basse/synthe/Fs3.flac` | Nubass dry and wet | anillogic | CC0 | https://freesound.org/s/122366/ |
+| `5-chant/ou/F3.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508364/ |
+| `5-chant/ou/G3.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508347/ |
+| `5-chant/ou/A3.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508328/ |
+| `5-chant/ou/B3.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508350/ |
+| `5-chant/ou/C4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508357/ |
+| `5-chant/ou/D4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508345/ |
+| `5-chant/ou/E4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508344/ |
+| `5-chant/ou/F4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508361/ |
+| `5-chant/ou/G4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508359/ |
+| `5-chant/ou/A4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508327/ |
+| `5-chant/ou/B4.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508332/ |
+| `5-chant/ou/C5.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508348/ |
+| `5-chant/ou/D5.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508353/ |
+| `5-chant/ou/E5.flac` | Female vocal single notes | owstu | CC0 | https://freesound.org/s/508343/ |
+| `4-piano/orgue/E2.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304136/ |
+| `4-piano/orgue/Gs2.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304140/ |
+| `4-piano/orgue/C3.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304144/ |
+| `4-piano/orgue/E3.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304148/ |
+| `4-piano/orgue/Gs3.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304152/ |
+| `4-piano/orgue/C4.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304156/ |
+| `4-piano/orgue/E4.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304160/ |
+| `4-piano/orgue/Gs4.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304164/ |
+| `4-piano/orgue/C5.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304168/ |
+| `4-piano/orgue/E5.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304172/ |
+| `4-piano/orgue/Gs5.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304176/ |
+| `4-piano/orgue/C6.flac` | Roland Jupiter-4 – Mellow organ | modularsamples | CC0 | https://freesound.org/s/304180/ |
+| `4-piano/synthe/E2.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306296/ |
+| `4-piano/synthe/Gs2.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306300/ |
+| `4-piano/synthe/C3.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306304/ |
+| `4-piano/synthe/E3.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306308/ |
+| `4-piano/synthe/Gs3.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306312/ |
+| `4-piano/synthe/C4.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306316/ |
+| `4-piano/synthe/E4.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306320/ |
+| `4-piano/synthe/Gs4.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306324/ |
+| `4-piano/synthe/C5.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306328/ |
+| `4-piano/synthe/E5.flac` | Roland JX-3P – Funkywhiner | modularsamples | CC0 | https://freesound.org/s/306332/ |
+| `3-guitare/A4.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681931/ |
+| `3-guitare/B4.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681933/ |
+| `3-guitare/Cs5.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681935/ |
+| `3-guitare/Ds5.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681937/ |
+| `3-guitare/F5.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681939/ |
+| `3-guitare/G5.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681941/ |
+| `3-guitare/A5.flac` | Guitar tones 001 string B | josefpres | CC0 | https://freesound.org/s/681943/ |

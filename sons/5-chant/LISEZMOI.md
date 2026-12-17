@@ -1,9 +1,23 @@
 # Chant (Mellow)
 
-Mellow chante encore avec une voix de synthèse (syllabes Ah, Ou, La, Da) : aucun pack ne contient de voyelles
-chantées sur plusieurs hauteurs par une même voix.
+Sur la syllabe « Ou », Mellow chante avec une vraie voix (ci-dessous). Les syllabes « Ah », « La » et « Da » restent
+à la voix de synthèse : aucun pack ne les chante encore note par note, par une même voix.
 
 ## Utilisé par le site
+
+### Voix chantée « ou » (`ou/`)
+
+**Female vocal single notes** (owstu, CC0) : une seule chanteuse, des notes tenues d'environ 2,5 s. Sa voyelle est
+ronde, presque bouche fermée (toute l'énergie sous 1,5 kHz) : c'est un « ou », pas un « ah ». Quatorze notes de fa 3
+à mi 5 (`F3`, `G3`, `A3`, `B3`, `C4`, `D4`, `E4`, `F4`, `G4`, `A4`, `B4`, `C5`, `D5`, `E5`) : les notes les plus
+chantées des boucles ont chacune leur prise, les autres sont à un demi-ton au plus.
+
+- Les noms du pack ne donnent que la lettre de la note : chaque prise a été choisie d'après sa **hauteur mesurée**,
+  puis **réaccordée** (la chanteuse chante parfois jusqu'à un quart de ton à côté).
+- Chaque fichier ne dure que 1,4 s : sa partie tenue **boucle sans couture** aussi longtemps que la note dure
+  (`scripts/preparer-sons-3.py`, `src/audio/tenues.ts`).
+- Deux notes liées (même souffle) s'enchaînent en fondu, sans nouvelle attaque.
+- Elle passe par les mêmes effets de voix que la voix de synthèse (écho, robot, cathédrale…).
 
 ### Ad-libs (`adlibs/`, rap)
 
@@ -29,14 +43,26 @@ chiffres 1 à 8) ; Mellow lève le bras à chacune. Elles passent par les effets
   fa dièse 4, « ooo » en ré dièse 5) : pas assez pour chanter une mélodie.
 - **Scratching samples** (bronxio) : les phrases complètes de scratch contiennent aussi des voix (« ah yeah »).
 
+## Réserve (dans la release sons-bruts-3)
+
+- **Female vocal single notes** (owstu) : les autres prises (une quarantaine de notes, de fa 3 à mi 5, et un do dièse 5
+  tenu 11 s), et huit notes courtes « voc snippets ».
+- **Female voice sing impro** (owstu), même chanteuse : improvisations, fredonnements (« humming »), notes longues,
+  mélodies.
+- **Female vocal words** (owstu), même chanteuse : phrases chantées (« hey », « oh no », « bye bye », « my life »…),
+  possibles ad-libs pour la pop ou la soul. Le pack a été envoyé deux fois (fichiers identiques).
+- **Vocal FX and chants** (cvltiv8r) : voix soul et « angéliques », chœurs en cathédrale (phrases, pas de notes).
+- **Songy songs** (buggly) : mélodies improvisées (format m4a).
+
 ## Écartés
 
 - **Zombie vocals** (jarredgibb), **Beastie girls freebie** (hisoul) : cris et grognements de monstres.
 - **U67 voice acting: generic NPC sounds and words** (sadiquecat) : réactions parlées de jeu vidéo.
 - **Vocal** (pack de 42 sons : bisous, souffles, gémissements) : bruits de bouche.
+- **Woman voice** (mvvoiceacting), **Voice acting** et **VA doublage FR maman** (sadiquecat) : voix parlées, rires, cris.
 
 ## Ce qu'on cherche encore
 
-Des voyelles tenues (« ah », « ou »), chantées sur plusieurs hauteurs (idéalement toutes les 2 ou 3 notes,
+Des voyelles ouvertes tenues (« ah », « oh »), et les syllabes « la », « da », chantées sur plusieurs hauteurs (idéalement toutes les 2 ou 3 notes,
 du la 3 au mi 5), par la même voix. Mots-clés Freesound : `vocal ah sustain`, `choir ah`, `female vocal note`,
 `sung vowel`, `vocal one shot note`.

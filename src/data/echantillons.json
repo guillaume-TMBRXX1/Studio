@@ -92,7 +92,14 @@
     "C#4": "guitare/Cs4.mp3",
     "D#4": "guitare/Ds4.mp3",
     "F4": "guitare/F4.mp3",
-    "G4": "guitare/G4.mp3"
+    "G4": "guitare/G4.mp3",
+    "A4": "guitare/A4.mp3",
+    "B4": "guitare/B4.mp3",
+    "C#5": "guitare/Cs5.mp3",
+    "D#5": "guitare/Ds5.mp3",
+    "F5": "guitare/F5.mp3",
+    "G5": "guitare/G5.mp3",
+    "A5": "guitare/A5.mp3"
   },
   "piano": {
     "F2": "piano/F2.mp3",
@@ -189,5 +196,47 @@
     "C3": "basse-synthe/C3.mp3",
     "D#3": "basse-synthe/Ds3.mp3",
     "F#3": "basse-synthe/Fs3.mp3"
+  },
+  "chantOu": {
+    "F3": "chant-ou/F3.mp3",
+    "G3": "chant-ou/G3.mp3",
+    "A3": "chant-ou/A3.mp3",
+    "B3": "chant-ou/B3.mp3",
+    "C4": "chant-ou/C4.mp3",
+    "D4": "chant-ou/D4.mp3",
+    "E4": "chant-ou/E4.mp3",
+    "F4": "chant-ou/F4.mp3",
+    "G4": "chant-ou/G4.mp3",
+    "A4": "chant-ou/A4.mp3",
+    "B4": "chant-ou/B4.mp3",
+    "C5": "chant-ou/C5.mp3",
+    "D5": "chant-ou/D5.mp3",
+    "E5": "chant-ou/E5.mp3"
+  },
+  "orgue": {
+    "E2": "orgue/E2.mp3",
+    "G#2": "orgue/Gs2.mp3",
+    "C3": "orgue/C3.mp3",
+    "E3": "orgue/E3.mp3",
+    "G#3": "orgue/Gs3.mp3",
+    "C4": "orgue/C4.mp3",
+    "E4": "orgue/E4.mp3",
+    "G#4": "orgue/Gs4.mp3",
+    "C5": "orgue/C5.mp3",
+    "E5": "orgue/E5.mp3",
+    "G#5": "orgue/Gs5.mp3",
+    "C6": "orgue/C6.mp3"
+  },
+  "synthe": {
+    "E2": "synthe/E2.mp3",
+    "G#2": "synthe/Gs2.mp3",
+    "C3": "synthe/C3.mp3",
+    "E3": "synthe/E3.mp3",
+    "G#3": "synthe/Gs3.mp3",
+    "C4": "synthe/C4.mp3",
+    "E4": "synthe/E4.mp3",
+    "G#4": "synthe/Gs4.mp3",
+    "C5": "synthe/C5.mp3",
+    "E5": "synthe/E5.mp3"
   }
 }
