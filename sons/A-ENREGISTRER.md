@@ -4,10 +4,12 @@ Ces sons sont encore **synthétisés** : ce sont eux qui donnent l'impression «
 ce qui manque, combien de boucles en profitent, et le format idéal. Les règles générales (licence, format,
 envoi en release brouillon) sont dans `LISEZMOI.md`.
 
-## 1. Chant — la priorité (≈ 70 boucles sur 80)
+## 1. Chant — la priorité (≈ 75 boucles sur 110 encore synthétisées)
 
-La mélodie chantée est une voix de synthèse (onde en dents de scie filtrée en voyelles). Seuls les ad-libs
-du rap sont de vrais enregistrements.
+Fait (sons-bruts-3) : la syllabe **« ou »** est chantée par une vraie voix (owstu, 23 boucles). Les syllabes « ah »,
+« la » et « da » restent une voix de synthèse (onde en dents de scie filtrée en voyelles) ; les ad-libs du rap sont
+de vrais enregistrements. Ce qui manque : des voyelles **ouvertes** et des syllabes, idéalement par la même chanteuse
+(owstu a publié d'autres packs sur Freesound).
 
 - **Une seule chanteuse ou un seul chanteur** pour tout le jeu de notes (sinon la voix change de personne
   d'une note à l'autre).
@@ -23,14 +25,17 @@ du rap sont de vrais enregistrements.
 | Son | Style où il est par défaut | Boucles | Ce qu'il faut |
 |---|---|---|---|
 | Rhodes (piano électrique) | lo-fi, et quelques boucles ailleurs | 19 | notes isolées, 2 intensités, de do2 à do6 |
-| Orgue (type Hammond) | soul, blues-rock, quelques boucles du blues Chicago | 15 | notes tenues 2–3 s, avec et sans Leslie (rotation) |
+| Orgue (type Hammond) | soul, blues-rock, quelques boucles du blues Chicago | 15 | fait avec un orgue de synthé analogique (Jupiter-4) ; un vrai Hammond, avec et sans Leslie, serait encore mieux |
 | Clavinet | funk | 5 | notes courtes et percussives, 2 intensités |
-| Synthé (pads, accords) | house | 7 | accords tenus ou notes isolées d'un synthé analogique |
+| Synthé (pads, accords) | house | 7 | fait (Roland JX-3P) |
 
 Une note toutes les tierces (ou tous les tons) suffit. Laisser la note sonner jusqu'au bout (la fin est
 coupée à la longueur voulue).
 
 ## 3. Harmonica (4 boucles, blues)
+
+Les deux packs de sons-bruts-3 ne suffisent pas : six notes trop aiguës d'un côté, des harmonicas de toutes les
+tonalités (surtout des accords) de l'autre.
 
 - Harmonica diatonique en la (ou en ré), notes isolées soufflées et aspirées.
 - **Notes tirées** (bends) d'un demi-ton et d'un ton, enregistrées séparément.
@@ -44,7 +49,8 @@ Le jeu humain (forces et placements variés) est d'autant plus crédible qu'il y
   forte) — surtout caisse claire (avec notes fantômes très douces), charleston (fermé, entrouvert, ouvert)
   et grosse caisse. Pareil pour les kits boom bap, lo-fi, trap et house.
 - **Basse, guitare, piano** : une prise tous les 2 à 4 demi-tons aujourd'hui ; idéal : **chaque note**, ou au
-  moins 2 intensités par note. Pour la guitare : quelques **accords grattés** (vers le bas et vers le haut)
+  moins 2 intensités par note. Pour la guitare, chaque note existe désormais dans la release sons-bruts-3 (cordes
+  de la, ré, sol et si de josefpres) : le site n'en charge qu'une sur deux, pour rester léger. Pour la guitare : quelques **accords grattés** (vers le bas et vers le haut)
   et des glissés.
 - **Bruits de jeu** (optionnel, très « humain ») : frottements de cordes, glissés de doigts sur la basse,
   respirations du chanteur, baguettes qui se touchent.

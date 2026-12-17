@@ -7,7 +7,8 @@ import type { Evenement } from './motifs'
 
 import type { EffetVoix, Syllabe } from './voix'
 import { midi } from './notes'
-import { banqueChargee, chargerBanque, sonsEnregistres, type Banque } from './echantillons'
+import { banqueChargee, chargerBanque, chargerComplements, sonsEnregistres, type Banque } from './echantillons'
+import { couper, jeuTenu, type NoteTenue } from './tenues'
 export { EFFETS_VOIX, type EffetVoix } from './voix'
 
 export interface SynthPiste {
@@ -691,6 +692,13 @@ const NIVEAU_SYNTHE = 0.42
 const FILTRE_SYNTHE = 2400
 /** Ad-libs : un peu en retrait de la voix principale. */
 const NIVEAU_ADLIBS = 0.8
+/**
+ * Notes tenues enregistrées (voix « ou », orgue, synthé de la house), préparées au même niveau efficace (−18 à
+ * −20 dBFS) ; le gain de chaque boucle (niveaux.json) les ramène ensuite à la même sonie que les autres.
+ */
+const NIVEAU_CHANT_ENREGISTRE = 2.5
+const NIVEAU_ORGUE_ENREGISTRE = 0.95
+const NIVEAU_SYNTHE_ENREGISTRE = 0.6
 
 /** Échantillonneur : chaque note jouée part de la prise la plus proche, transposée si besoin. */
 function echantillonneur(prises: Record<string, AudioBuffer>, release: number) {
@@ -771,17 +779,37 @@ function basse808(prises: Record<string, AudioBuffer>, sortie: Tone.ToneAudioNod
   }
 }
 
-/** Chant enregistré : la mélodie reste à la voix de synthèse, les ad-libs sont de vraies voix. */
+/**
+ * Chant enregistré : les ad-libs sont de vraies voix, et la mélodie chantée sur « ou » une vraie chanteuse (notes
+ * tenues qui bouclent). Les autres syllabes (« ah », « la », « da ») restent à la voix de synthèse : aucun pack ne
+ * les chante encore note par note. Tout passe par les effets de voix (écho, robot…) de la voix de synthèse.
+ */
 function chantEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPiste): Jeu {
   const gain = new Tone.Gain(NIVEAU_ADLIBS).connect(secours.entree ?? sortie)
   const prises = Object.fromEntries(Object.entries(b.adlibs).map(([nom, t]) => [nom, versTone(t)]))
+  const voix = aLaDemande(() => {
+    const niveau = new Tone.Gain(NIVEAU_CHANT_ENREGISTRE).connect(secours.entree ?? sortie)
+    return { jeu: jeuTenu(b.chantOu!, niveau, 0.12), niveau }
+  })
+  // Note en cours : une note liée (même souffle) la relaie en fondu, sans rejouer d'attaque.
+  let derniere: NoteTenue | null = null
   return {
     jouer(ev, t, d) {
-      if (ev.notes[0] !== 'adlib') return secours.jouer(ev, t, d)
-      const prise = prises[ev.son ?? '']
-      if (prise) new Tone.ToneBufferSource({ url: prise, context: gain.context }).connect(gain).start(t, 0, undefined, ev.velocite)
+      if (ev.notes[0] === 'adlib') {
+        const prise = prises[ev.son ?? '']
+        if (prise) new Tone.ToneBufferSource({ url: prise, context: gain.context }).connect(gain).start(t, 0, undefined, ev.velocite)
+        return
+      }
+      if (ev.son !== 'ou' || !b.chantOu) return secours.jouer(ev, t, d)
+      const liee = !!ev.enchaine && !!derniere && derniere.fin >= t - 0.02
+      if (liee) couper(derniere, t + 0.02)
+      // Une note liée déborde un peu sur la suivante (qui la relaiera) ; sinon, petite respiration.
+      derniere = voix().jeu.jouer(ev.notes[0], t, ev.lie ? d + LIAISON * 2.5 : d * 0.95, ev.velocite, { liee })
     },
-    liberer: () => gain.dispose(),
+    liberer: () => {
+      gain.dispose()
+      voix.deja()?.niveau.dispose()
+    },
   }
 }
 
@@ -946,13 +974,37 @@ function pianoEnregistre(b: Banque, sortie: Tone.ToneAudioNode, secours: SynthPi
   const reverb = freeverb(sortie, { roomSize: 0.6, dampening: 3000, wet: 0.14 })
   const gain = new Tone.Gain(0.9).connect(reverb.entree)
   const s = echantillonneur(b.piano, 0.5).connect(gain)
+  // Orgue (soul) : Roland Jupiter-4, notes tenues qui bouclent ; dans la même salle que le piano.
+  const orgue = aLaDemande(() => {
+    const niveau = new Tone.Gain(NIVEAU_ORGUE_ENREGISTRE).connect(reverb.entree)
+    return { jeu: jeuTenu(b.orgue!, niveau, 0.08), noeuds: [niveau] }
+  })
+  // Synthé (house) : Roland JX-3P, dans le même filtre que le synthé de secours (fermé ou ouvert par le balayage),
+  // puis une salle.
+  const synthe = aLaDemande(() => {
+    const salle = freeverb(sortie, { roomSize: 0.7, dampening: 4000, wet: 0.22 })
+    const filtre = new Tone.Filter({ type: 'lowpass', frequency: FILTRE_SYNTHE, Q: 2, rolloff: -24 }).connect(salle.entree)
+    const niveau = new Tone.Gain(NIVEAU_SYNTHE_ENREGISTRE).connect(filtre)
+    return { jeu: jeuTenu(b.synthe!, niveau, 0.18), filtre, noeuds: [niveau, filtre, ...salle.noeuds] as Tone.ToneAudioNode[] }
+  })
   return {
     jouer: (ev, t, d) => {
-      // Pas d'échantillons de Rhodes, de clavinet, d'orgue ni de synthé : le synthé (de secours) les joue.
-      if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
-      else parNote(ev, t, ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1), (n, tn, v) => s.triggerAttackRelease(n, d, tn, v))
+      const v = ev.velocite * 0.85 * (ev.notes.length === 1 ? ARPEGE : 1)
+      // Les notes d'un accord d'orgue ou de synthé partent ensemble (on ne « roule » pas un accord de clavier tenu).
+      if (ev.son === 'orgue' && b.orgue) ev.notes.forEach((n) => orgue().jeu.jouer(n, t, d * 0.95, v))
+      else if (ev.son === 'synthe' && b.synthe) {
+        const { jeu, filtre } = synthe()
+        // Fermé : ≈ 350 Hz (son sourd) ; ouvert : ≈ 5 kHz (son brillant), comme le synthé de secours.
+        filtre.frequency.setValueAtTime(ev.filtre === undefined ? FILTRE_SYNTHE : 350 * 2 ** (ev.filtre * 3.8), t)
+        ev.notes.forEach((n) => jeu.jouer(n, t, d * 0.9, v))
+      }
+      // Pas d'échantillons de Rhodes ni de clavinet (ni d'orgue ou de synthé avant leur chargement) : le synthé les joue.
+      else if (ev.son === 'rhodes' || ev.son === 'clavinet' || ev.son === 'orgue' || ev.son === 'synthe') secours.jouer(ev, t, d)
+      else parNote(ev, t, v, (n, tn, vn) => s.triggerAttackRelease(n, d, tn, vn))
     },
-    liberer: () => [s, gain, ...reverb.noeuds].forEach((n) => n.dispose()),
+    liberer: () => {
+      ;[s, gain, ...reverb.noeuds, ...(orgue.deja()?.noeuds ?? []), ...(synthe.deja()?.noeuds ?? [])].forEach((n) => n.dispose())
+    },
   }
 }
 
@@ -985,7 +1037,9 @@ function avecEchantillons(synth: SynthPiste, fabrique: Fabrique): SynthPiste {
     }
   }
   brancher(banqueChargee())
-  const charge = reel ? Promise.resolve() : chargerBanque().then(brancher)
+  // Prêt quand la banque principale ET ses compléments (voix, orgue, synthé) sont chargés : un export n'utilise
+  // ainsi jamais le synthé de secours. À l'écoute, les compléments remplacent le synthé dès leur arrivée.
+  const charge = (reel ? Promise.resolve() : chargerBanque().then(brancher)).then(() => chargerComplements())
   return {
     ...synth,
     pret: Promise.all([synth.pret, charge]),

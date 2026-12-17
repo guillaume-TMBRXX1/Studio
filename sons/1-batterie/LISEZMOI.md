@@ -62,6 +62,14 @@ fermé coupe le charleston ouvert qui sonne encore, comme sur une vraie batterie
 | `hihat-1.flac`, `hihat-2.flac` | charleston fermé | classic_tr_909_hatclosed_jdxi_2 et _1 |
 | `ouvert-1.flac`, `ouvert-2.flac` | charleston ouvert | classic_tr_909_hatopen_jdxi_4 et _5 |
 
+## Réserve (dans la release sons-bruts-3)
+
+- **VSCO 1 – Percussion library – Drums** (sgossner) : 244 frappes acoustiques (grosse caisse, caisse claire à
+  plusieurs forces, toms, percussions du monde, bongos) : de quoi passer à 4–6 prises par fût et 3 forces
+  (`A-ENREGISTRER.md`, point 4).
+- **Percussion one shots** (sadiquecat), **VSCO 2 CE – Percussion** (glockenspiel, marimba ; sgossner).
+- **Fender Chroma Polaris « storm drum »** (modularsamples) : percussions de synthé (784 sons).
+
 ## Réserve (dans la release sons-bruts-2)
 
 - **Neezens 808 pack** (reathance) : une 808 sert de basse au rap (voir `2-basse/808/`) ; les 25 autres sont

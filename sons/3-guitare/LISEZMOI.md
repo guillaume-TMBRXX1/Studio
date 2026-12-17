@@ -3,7 +3,10 @@
 ## Utilisé par le site
 
 Notes jouées sur la corde de la : **Guitar tones 001 string A** (josefpres, CC0), une note sur deux de fa 3
-à sol 4 (`F3`, `G3`, `A3`, `B3`, `Cs4` = do dièse 4, `Ds4`, `F4`, `G4`). Les accords sont recomposés note par
+à sol 4 (`F3`, `G3`, `A3`, `B3`, `Cs4` = do dièse 4, `Ds4`, `F4`, `G4`). Au-dessus, la corde de si du même guitariste
+(**Guitar tones 001 string B**, josefpres, CC0), une note sur deux de la 4 à la 5 (`A4`, `B4`, `Cs5`, `Ds5`, `F5`,
+`G5`, `A5`) : les boucles montent jusqu'au la 5, que le site obtenait jusqu'ici en transposant le sol 4 de plus d'une
+octave. Les accords sont recomposés note par
 note (avec un léger décalage entre les cordes, comme un accord gratté). Le son « crunch » passe ces mêmes
 notes dans une saturation.
 
@@ -20,6 +23,17 @@ des accords funk).
 avec vibrato (`trompette-tenue/`, notes de plus de 0,4 s). C'est le son « cuivres » de la guitare dans la soul :
 Nébule y joue de la trompette. Attention : le nom des fichiers d'origine ne correspond pas toujours à la note jouée,
 chaque prise a été rangée d'après sa hauteur mesurée.
+
+## Réserve (dans la release sons-bruts-3)
+
+- **Guitar tones 001 string D, G, B** (josefpres) : toutes les notes des cordes de ré (ré 3 à do 5), de sol (sol 3 à
+  fa 5) et de si (si 3 à la 5) ; avec la corde de la, chaque demi-ton de la 2 à la 5 existe, sur deux ou trois cordes.
+- **Nylon guitar single notes** (speedy) : guitare classique, cordes à vide (piquées, pincées, harmoniques) et
+  glissés de doigts.
+- **Charvel electric bass** (cvltiv8r) : boucles, riffs, notes, accords et effets de basse électrique.
+- **Harmonica multisample notes** (j_e_f_f_g) : six notes, surtout au-dessus de l'étendue des boucles d'harmonica
+  (sol dièse 5, do 6, mi 6) ; **Mixed standard harmonica** (cbeeching) : harmonicas de toutes les tonalités, surtout
+  des accords. Pas assez pour remplacer l'harmonica de synthèse.
 
 ## Réserve (dans la release sons-bruts-2)
 

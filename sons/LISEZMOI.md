@@ -4,14 +4,15 @@ Ce dossier garde les **sons retenus en qualité d'origine** (FLAC, sans perte), 
 l'attaque et mis au même volume. Ils ne sont pas envoyés aux visiteurs : le site utilise leur version
 légère (MP3 mono) rangée dans `public/sons/`, et la liste de `src/data/echantillons.json`.
 
-Les packs complets téléchargés restent dans les releases GitHub en brouillon **sons-bruts-1** et
-**sons-bruts-2** : rien n'est perdu, et la « réserve » de chaque instrument (voir le `LISEZMOI.md` de chaque
+Les packs complets téléchargés restent dans les releases GitHub en brouillon **sons-bruts-1**,
+**sons-bruts-2** et **sons-bruts-3** : rien n'est perdu, et la « réserve » de chaque instrument (voir le `LISEZMOI.md` de chaque
 dossier) peut servir plus tard.
 
 | Lot | Préparation | Ce qu'il apporte |
 |---|---|---|
 | sons-bruts-1 | `scripts/preparer-sons.py` | batterie acoustique, basse au médiator, guitare, piano droit |
 | sons-bruts-2 | `scripts/preparer-sons-2.py` | kits boom bap, lo-fi et trap, scratchs, contrebasse, guitare funk, basse 808, ad-libs, trompette, kit house (TR-909), basse synthé |
+| sons-bruts-3 | `scripts/preparer-sons-3.py` | voix chantée « ou », orgue (Jupiter-4), synthé de la house (JX-3P), notes aiguës de la guitare |
 
 ## Comment les sons sont joués
 
@@ -20,8 +21,11 @@ notes isolées. La grille d'accords, le tempo et les gestes des robots restent a
 
 - Batterie : deux prises par fût, jouées à tour de rôle (le son ne se répète pas mécaniquement).
 - Basse, guitare, piano : une prise toutes les 2 à 4 notes ; les notes intermédiaires sont transposées.
-- Au chargement de la page (environ 1 Mo), un synthé joue en attendant les vrais sons, au même volume.
-- Chant : mélodie encore synthétisée (pas encore de voyelles chantées) ; en rap, de vrais ad-libs.
+- Au chargement de la page (environ 1,2 Mo), un synthé joue en attendant les vrais sons, au même volume. La voix,
+  l'orgue et le synthé (environ 600 ko) arrivent juste après.
+- Notes tenues (voix, orgue, synthé) : chaque prise est courte et sa partie tenue boucle sans couture aussi longtemps
+  que la note dure (`src/audio/tenues.ts`).
+- Chant : vraie voix sur la syllabe « ou » ; « ah », « la » et « da » encore synthétisées ; en rap, de vrais ad-libs.
   Ce qui reste à enregistrer, par priorité : `A-ENREGISTRER.md`.
 - Chaque style a ses sons : kit boom bap, kit lo-fi, kit trap, contrebasse, guitare funk, basse 808
   (voir `src/data/styles.json`).
